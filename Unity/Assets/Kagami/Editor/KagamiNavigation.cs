@@ -121,6 +121,19 @@ public static partial class KagamiLayout
         atlas.pocket.AddComponent<MeshFilter>().sharedMesh=field;
         atlas.pocket.AddComponent<MeshRenderer>().sharedMaterial=ink;
         atlas.pointer=LocalBox(atlas.pocket.transform,"Position",Vector3.zero,new Vector3(.016f,.016f,.006f),coral).transform;
+        // A high-contrast open arrow leaves the exact location square
+        // exposed. Use an unscaled pivot so the tips turn without shear.
+        atlas.bearing=Node("View direction",atlas.pocket.transform,Vector3.zero).transform;
+        for(int side=-1;side<=1;side+=2)
+        {
+            var outer=LocalBox(atlas.bearing,"Arrow rim",new Vector3(.022f,side*.005f,side*.0005f),
+                new Vector3(.019f,.009f,.002f),navy);
+            var inner=LocalBox(atlas.bearing,"Arrow face",new Vector3(.022f,side*.005f,-.003f+side*.0005f),
+                new Vector3(.0155f,.0048f,.0015f),mint);
+            var angle=Quaternion.Euler(0,0,-45*side);
+            outer.transform.localRotation=angle;
+            inner.transform.localRotation=angle;
+        }
         var bar=LocalBox(atlas.pocket.transform,"Position strip",new Vector3(0,-.302f,0),new Vector3(1.08f,.064f,.006f),navy);
         atlas.reading=Label(bar.transform,"",Vector3.back*.006f,.0071f);
         var info=LocalBox(atlas.pocket.transform,"Trail strip",new Vector3(0,-.365f,0),new Vector3(1.08f,.062f,.006f),Paint("17615C"));

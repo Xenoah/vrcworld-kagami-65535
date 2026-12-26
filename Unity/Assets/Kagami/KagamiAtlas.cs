@@ -13,6 +13,7 @@ public class KagamiAtlas : UdonSharpBehaviour
     public Transform[] targetPins;
     public GameObject pocket;
     public Transform pointer;
+    public Transform bearing;
     public TextMesh reading;
     public TextMesh guide;
     public Vector3[] course;
@@ -102,6 +103,25 @@ public class KagamiAtlas : UdonSharpBehaviour
         }
     }
 
+    // North runs to the right of this chart. East is down. Keep the
+    // paper steady and turn just the chevron, even when the user turns
+    // their head independently of the avatar. Looking straight up or down
+    // has no azimuth, so use body yaw for the same fallback as the text.
+    private Vector3 Heading(VRCPlayerApi player)
+    {
+        Vector3 face=player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).rotation*Vector3.forward;
+        if(face.x*face.x+face.z*face.z<.01f)face=player.GetRotation()*Vector3.forward;
+        face.y=0;
+        return face;
+    }
+
+    private void Point(VRCPlayerApi player)
+    {
+        Vector3 d=Heading(player);
+        if (d.sqrMagnitude<.0001f) return;
+        bearing.localRotation=Quaternion.LookRotation(Vector3.forward,new Vector3(d.x,d.z,0));
+    }
+
     private void Guide(VRCPlayerApi player,Vector3 p,int cp)
     {
         // A turn of the head updates the direction without walking the
@@ -143,8 +163,7 @@ public class KagamiAtlas : UdonSharpBehaviour
                 return;
             }
         }
-        Vector3 face=player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).rotation*Vector3.forward;
-        if(face.x*face.x+face.z*face.z<.01f)face=player.GetRotation()*Vector3.forward;
+        Vector3 face=Heading(player);
         Vector3 tangent=course[leg+1]-course[leg];
         float forward=face.x*tangent.x+face.z*tangent.z;
         float right=face.z*tangent.x-face.x*tangent.z;
@@ -166,6 +185,8 @@ public class KagamiAtlas : UdonSharpBehaviour
             if (d<best) { cp=i; best=d; }
         }
         pointer.localPosition=Pin(p,1.08f,-.009f);
+        bearing.localPosition=Pin(p,1.08f,-.014f);
+        Point(player);
         if (atRung==0) Guide(player,p,cp);
         else guide.text="E    /    "+(atRung>0?"UP "+atRung:"DOWN "+(-atRung))+" OF 24    /    K OR R GRIP";
         reading.text="NEAR "+Code(cp)+"    /    "+Altitude(p.y+5649f)+" m    /    "+(seen<0?"LOADING":"BEST "+Code(seen));
@@ -176,9 +197,7 @@ public class KagamiAtlas : UdonSharpBehaviour
         VRCPlayerApi player=Networking.LocalPlayer;
         if (!Utilities.IsValid(player)) return;
         VRCPlayerApi.TrackingData view=player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
-        Vector3 ahead=view.rotation*Vector3.forward;
-        ahead.y=0;
-        if (ahead.sqrMagnitude<.0001f) ahead=player.GetRotation()*Vector3.forward;
+        Vector3 ahead=Heading(player);
         if (ahead.sqrMagnitude<.0001f) return;
         Quaternion facing=Quaternion.LookRotation(ahead);
         // A world-anchored map avoids steering a viewer's head or hands.
@@ -197,6 +216,9 @@ public class KagamiAtlas : UdonSharpBehaviour
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.J)) _Toggle();
+        if (!pocket.activeSelf) return;
+        VRCPlayerApi player=Networking.LocalPlayer;
+        if (Utilities.IsValid(player)) Point(player);
     }
     public override void InputGrab(bool value,UdonInputEventArgs args)
     {

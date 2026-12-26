@@ -46,6 +46,9 @@ public static class KagamiAudit
         }
         var atlas=All<KagamiAtlas>().Single();
         Require(atlas.log==log && atlas.pocket && !atlas.pocket.activeSelf && atlas.pointer && atlas.reading && atlas.guide,"personal map");
+        Require(atlas.bearing && atlas.bearing.parent==atlas.pocket.transform &&
+            atlas.bearing.childCount==4 && atlas.bearing.GetComponentsInChildren<Collider>(true).Length==0 &&
+            atlas.bearing.GetComponentsInChildren<MeshRenderer>(true).Length==4,"chart heading");
         Require(atlas.course.Length==2681 && atlas.sideRemaining.Length==280 && atlas.sideCP.SequenceEqual(new[]{11,14,25,17,19}),"course samples");
         for(int i=0;i<33;i++)
             Require(Vector3.Distance(atlas.course[75*i]+Vector3.up*.12f,log.stations[i].position)<.01f,"chart registration "+i);

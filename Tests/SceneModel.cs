@@ -490,6 +490,29 @@ public class SceneTest
             Vector3 pin=atlas.pointer.localPosition;
             Assert(Mathf.Abs(pin.x-player.pos.z*1.08f/13920)<.0001f && Mathf.Abs(pin.y-(.035f-player.pos.x/13920)*1.08f)<.0001f,"personal projection");
             if(k==14) Export(chartFile,atlas.pocket.transform);
+            // Independent head tracking on a stationary chart, including
+            // looking down at the feet and looking vertically upwards.
+            var paper=atlas.pocket.transform.rotation;
+            var sheet=atlas.pocket.transform.position;
+            var words=atlas.guide.text;
+            player.independentHead=true;
+            foreach(int pitch in new[]{-90,-60,0,60,90})
+            for(int azimuth=0;azimuth<360;azimuth+=15)
+            {
+                player.trackedHead=Quaternion.Euler(pitch,azimuth,0);
+                update.Invoke(atlas,null);
+                var d=(Math.Abs(pitch)==90?player.facing:player.trackedHead)*Vector3.forward;
+                var mark=atlas.bearing.localRotation*new Vector3(1,0,0);
+                Assert(Vector3.Dot(mark,new Vector3(d.z,-d.x,0).normalized)>.99999f,"head azimuth and vertical fallback");
+                Assert(Vector3.Distance(sheet,atlas.pocket.transform.position)<.0001f &&
+                       Vector3.Dot(paper.w,atlas.pocket.transform.forward)>.99999f && atlas.guide.text==words,
+                       "the heading must not turn the paper or run a course search");
+                Assert(Vector3.Distance(pin,atlas.pointer.localPosition)<.0001f &&
+                       Vector3.Distance(pin-.005f*Vector3.forward,atlas.bearing.localPosition)<.0001f,
+                       "heading stays attached to personal position");
+            }
+            player.independentHead=false;
+            atlas._Pulse();
             var anchor=atlas.pocket.transform.position;
             player.pos+=Vector3.forward;
             atlas._Pulse();
@@ -505,6 +528,7 @@ public class SceneTest
         atlas.OnPlayerRespawn(new VRCPlayerApi());Assert(atlas.pocket.activeSelf,"remote menu ignored");
         atlas.OnPlayerRespawn(player);Assert(!atlas.pocket.activeSelf,"local menu clears chart");
         player.headset=false;
+        Console.WriteLine("PASS 3960 independent yaw and pitch readings at 33 CPs, stable chart and vertical fallback.");
         int writesAtOpen=PlayerData.writes;
         int checks=0;
         string[] turn={"AHEAD","LEFT","BEHIND","RIGHT"};
@@ -518,6 +542,11 @@ public class SceneTest
                 player.facing=facing*Quaternion.Euler(0,j*90,0);
                 if(j==0)atlas._Toggle();else atlas._Pulse();
                 string expected="MAIN   /   UP "+turn[j]+"   /   CP"+next.ToString("00")+" ~"+(10*(75-i%75))+" m";
+                var face=player.facing*Vector3.forward;
+                var heading=atlas.bearing.localRotation*new Vector3(1,0,0);
+                Assert(Vector3.Dot(heading,new Vector3(face.z,-face.x,0).normalized)>.99999f,"chart pointer on main trail");
+                var q=atlas.bearing.localPosition;
+                Assert(Math.Abs(q.x)<.504f && Math.Abs(q.y)<.234f,"rotating pointer clears chart rim");
                 Assert(atlas.guide.text==expected,"main chart at "+i+" got "+atlas.guide.text+" expected "+expected);
                 checks++;
             }

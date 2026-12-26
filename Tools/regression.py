@@ -43,6 +43,7 @@ def main():
         run('compile',*compiler,'-out:'+str(exe),'Tests/Offline.cs',*sorted((root/'Unity/Assets/Kagami').glob('*.cs')))
         run('mono',runtime,exe)
     run('entry',python,'Tests/import_entry.py')
+    run('heading',python,'Tests/heading.py')
     run('talus',python,'Tests/talus.py')
     run('arrivals',python,'Tests/arrivals.py')
     run('treads',python,'Tests/treads.py')

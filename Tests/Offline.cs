@@ -50,6 +50,7 @@ namespace UnityEngine
     #if !LAYOUT
     public struct Quaternion {
         public static Quaternion LookRotation(Vector3 v){return new Quaternion();}
+        public static Quaternion LookRotation(Vector3 v,Vector3 up){return new Quaternion();}
         public static Vector3 operator *(Quaternion q,Vector3 v){return v;}
         public static Quaternion Euler(float x,float y,float z){return new Quaternion();} }
     #endif
@@ -81,7 +82,9 @@ namespace VRC.SDKBase
         public enum TrackingDataType {Head}
         public struct TrackingData {public Vector3 position;public Quaternion rotation;}
         public Quaternion GetRotation(){return facing;}
-        public TrackingData GetTrackingData(TrackingDataType type){return new TrackingData{position=pos+new Vector3(0,1.60f,0),rotation=facing};}
+        public bool independentHead;
+        public Quaternion trackedHead;
+        public TrackingData GetTrackingData(TrackingDataType type){return new TrackingData{position=pos+new Vector3(0,1.60f,0),rotation=independentHead?trackedHead:facing};}
         public bool IsPlayerGrounded(){return grounded;}
         public Vector3 GetPosition(){return pos;}
         public void TeleportTo(Vector3 dest,Quaternion q){pos=dest;facing=q;warps++;}
