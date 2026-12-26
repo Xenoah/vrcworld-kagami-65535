@@ -55,15 +55,42 @@ def install(park):
         toe=inner-right*(.28*gap[:,None])-up*(.11+blend*8)
         strip(inner,toe,-side,'73766A')
         strip(toe,toe-up*32-right*(.41*gap[:,None]),-side,'73766A')
-        for i in [0,-1]:
-            q=outer[i];r=inner[i];b=far[i]
-            park.geom('73766A',[r,q,b,b-up*34,r-up*34],[(0,1,2,3,4)[::(-side if i==0 else side)]])
+        # A graded stone bank returns the spur to the original hillside.
+        # This sits below the landing. The only level entry is the shared seam.
+        for i,step in [(0,-1),(-1,1)]:
+            a=outer[i];b=far[i];c=outer[i]+right[i]*14-up*38
+            along=v(-right[i,1],right[i,0],0)*side*step
+            last=inner[i]
+            for length,drop in [(1.5,.86),(4.6,4.7),(7.1,12.3),(9.2,29.9)]:
+                r=inner[i]+along*length-up*(drop+.46)
+                q=r+right[i]*(3.66-.184*length)
+                edge=q+right[i]*3-up*1.36
+                foot=q+right[i]*10-up*38
+                park.geom('73766A',[a,b,c,q,edge,foot,r,last],
+                    [face[::side*step] for face in [(0,1,4,3),(1,2,5,4),(7,0,3,6)]])
+                a,b,c,last=q,edge,foot,r
+        rng=random.Random(3321+cp)
+        park.group='Flora%02d'%cp
+        rock=['435450','545B54','625D50'] if cp==11 else ['7493AE','BBD1DF','DAECF4']
+        for i in range(11,len(outer)-10,2):
+            if rng.random()<.19:continue
+            sign=rng.choice([-1,1]);s=rng.uniform(.32,1.31)
+            if sign<0 and gap[i]<2.5:continue
+            p=(inner[i] if sign<0 else outer[i])+sign*right[i]*(s*.71+.051)-up*s*.26
+            for j in range(rng.choice([1,1,2])):
+                h=rng.uniform(.72,1.37)*s
+                along=v(-right[i,1],right[i,0],0)
+                q=p+along*rng.uniform(-.67,.63)
+                pts=[q+right[i]*(s*cos(tau*k/5))+along*h*sin(tau*k/5)-up*s*.78 for k in range(5)]
+                pts.extend([q+right[i]*(s*.56*cos(tau*k/3))+along*h*.71*sin(tau*k/3)+up*h*rng.uniform(.42,1.20) for k in range(3)])
+                park.geom(rng.choice(rock),pts,[(0,1,5),(1,2,6,5),(2,3,6),(3,4,7,6),(4,0,5,7),(5,6,7)])
+        # Slightly wider bands identify the two junctions.
         # Twin amber blazes mark the loop, single orange poles mark the
         # primary. These are outside the standing envelope.
         park.group='Guides%02d'%cp
         for i in range(4,len(outer)-2,10):
             base=outer[i]-.218*right[i];axis=right[i]
-            for high in (.78,1.03):park.box('FFCC7B',base+up*high,(.153,.153,.117))
+            for high in (.78,1.03):park.box('FFCC7B',base+up*high,(.168,.168,.164 if i in (4,214) else .117))
             park.box('193643',base+up*.557,(.102,.102,1.114))
         for i,d in [(4,1),(-5,-1)]:
             a=outer[i]-.226*right[i]
@@ -78,7 +105,7 @@ def install(park):
                 p=center-fwd*.064-ax*(.315*side*d*turn)
                 park.beam('F2F6F8',p-up*.29,p+up*.29,.035)
                 way=[p-up*.23,p+right[i]*.51-up*.11,p+right[i]*.51+up*.11,p+up*.23]
-                for q,r in zip(way,way[1:]):park.beam('FFCC7B',q,r,.032)
+                for q,r in zip(way,way[1:]):park.beam('FF691D',q,r,.054)
                 for s in [-1,1]:
                     park.beam('F2F6F8',p+up*.303,p+up*.197+axis*.09*s,.032)
 

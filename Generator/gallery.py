@@ -1,5 +1,5 @@
 """Render real, named camera views from the reopened, dual-state study.
-Example: blender -b work/delivery5/Kagami-8849.blend -P Generator/gallery.py -- relay lab24
+Example: blender -b work/study6g/Kagami-8849.blend -P Generator/gallery.py -- relay lab24
 """
 import bpy,os,sys
 from pathlib import Path
@@ -19,8 +19,11 @@ names=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else default
 assert names and all(name in views for name in names)
 scene.cycles.samples=int(os.getenv('SAMPLES','64'))
 scene.render.resolution_percentage=100
+scene.render.use_persistent_data=True
+scene.render.resolution_x=int(os.getenv('WIDTH','1280'))
+scene.render.resolution_y=scene.render.resolution_x*9//16
 for key in names:
-    output=target/('Kagami-M5-'+key+'.png')
+    output=target/('Kagami-M6-'+key+'.png')
     if output.exists():raise FileExistsError(output.name)
     initial=key in ('begin','direct')
     for title,hide in [('01 Arrival',not initial),('02 Experiment',initial)]:

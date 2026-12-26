@@ -41,13 +41,88 @@ sky=add('TexSky');sky.sky_type='NISHITA';sky.sun_elevation=.31;sky.sun_rotation=
 sky.altitude=2000;sky.air_density=1.12;sky.dust_density=2.4;sky.sun_disc=False
 bg=world.node_tree.nodes.get('Background')
 bg.inputs[1].default_value=.31
-wire(sky,0,bg,0)
+# A pale, diffuse lower hemisphere fills the nadir of the analytic sky
+# when looking downhill over a distant ridge from above the cloud deck.
+sky_dir=add('TexCoord')
+z=add('SeparateXYZ');wire(sky_dir,'Generated',z,'Vector')
+fade=add('MapRange');wire(z,'Z',fade,'Value')
+fade.inputs['From Min'].default_value=-.158
+fade.inputs['From Max'].default_value=.006
+veil=add('MixRGB');wire(fade,0,veil,0)
+veil.inputs[1].default_value=(.67,1.08,1.55,1)
+wire(sky,0,veil,2);wire(veil,0,bg,0)
 sun=bpy.data.lights.new('West light','SUN');sun.energy=4.6;sun.angle=.065;sun.color=(1,.72,.46)
 obj=link(bpy.data.objects.new('Sun',sun),'Light')
 obj.rotation_euler=Vector((.35,.56,-.98)).to_track_quat('-Z','Y').to_euler()
+def mountain(bs,add,wire,c):
+    """Mottled height zones, exposed rock on steep faces and distance haze."""
+    g=add('NewGeometry')
+    def op(mode,a,b):
+        n=add('Math',operation=mode)
+        for i,m in enumerate((a,b)):
+            if isinstance(m,tuple):wire(*m,n,i)
+            else:n.inputs[i].default_value=m
+        return n,0
+    def channel(key):
+        n=add('SeparateXYZ');wire(g,key,n,0)
+        return n,'Z'
+    def grain(size,detail):
+        n=add('TexNoise');wire(g,'Position',n,0)
+        n.inputs['Scale'].default_value=size
+        n.inputs['Detail'].default_value=detail
+        n.inputs['Roughness'].default_value=.648
+        return n,0
+    def color(source,levels):
+        ramp=add('ValToRGB');r=ramp.color_ramp
+        r.interpolation='EASE'
+        r.elements.remove(r.elements[1])
+        for i,(pos,col) in enumerate(levels):
+            v=r.elements.new(pos) if i else r.elements[0]
+            v.position=pos;v.color=col if isinstance(col,tuple) else rgb(col)
+        wire(*source,ramp,0)
+        return ramp,0
+    def mix(f,a,b,method='MIX'):
+        m=add('MixRGB',blend_type=method)
+        for i,v in enumerate((f,a,b)):
+            if isinstance(v,tuple) and len(v)==2:wire(*v,m,i)
+            else:m.inputs[i].default_value=v
+        return m,0
+    broad=grain(.0047,5);middle=grain(.090,4);fine=grain(1.54,3)
+    height=op('ADD',channel('Position'),2465)
+    height=op('ADD',height,op('MULTIPLY',broad,1040))
+    height=op('ADD',height,op('MULTIPLY',middle,430))
+    height=op('DIVIDE',height,6400.)
+    vegetation=color(height,[((h-2449)/6400,c) for h,c in (
+        (2560,'173D35'),(2960,'254F42'),(3420,'637644'),(3650,'989D50'),
+        (3940,'847445'),(4240,'645B4E'),(4600,'545C63'),(4920,'73949F'),
+        (5130,'A4C5D2'),(5510,'DFEBF0'),(7200,'EFF8FD'))])
+    grade=op('ADD',channel('Normal'),op('MULTIPLY',middle,.113))
+    cover=color(grade,[(.444,'282828'),(.84,'FFFFFF')])
+    base=mix(cover,rgb('3D4A5B'),vegetation)
+    tint=mix(.069,base,c)
+    shade=color(middle,[(.26,'565C63'),(.48,'C7CBD0'),(.71,'FFFFFF')])
+    base=mix(.82,tint,shade,'MULTIPLY')
+    mottled=color(fine,[(.26,'5F5348'),(.66,'FFFFFF')])
+    base=mix(.58,base,mottled,'MULTIPLY')
+    wire(*base,bs,'Base Color')
+    for field,distance,strength in [(middle,1.13,.43),(fine,.094,.66)]:
+        b=add('Bump')
+        b.inputs['Strength'].default_value=strength
+        b.inputs['Distance'].default_value=distance
+        wire(*field,b,'Height')
+        if field==fine:wire(layer,0,b,'Normal')
+        layer=b
+    wire(layer,0,bs,'Normal')
+    cam=add('CameraData')
+    mist=op('MINIMUM',op('MULTIPLY',(cam,'View Distance'),.000029),.29)
+    bs.inputs['Emission Color'].default_value=rgb('BED9EC')
+    wire(*mist,bs,'Emission Strength')
+
 materials={}
 def shader(col,name):
     kind='gravel' if name.startswith('Deck_') else 'meadow' if name.startswith('Meadow') else 'ice' if name.startswith(('Glacier','Lab16')) and col not in ['CA873D','193643','884932','384853','FFCC7B','FF691D','F2F6F8'] else 'water' if name=='Lake' else 'wood' if col in ['9B6245','AC7953','A26B48','B27D55','955B3D','884932'] else 'relief' if name.startswith(('Massif','Skirt','Flora','Ridge')) else 'solid'
+    alpine=name.startswith(('Ridge','Skirt','Massif','Berm','Byway','Crags','Backbank','Horizon')) or (name.startswith('Deck_') and col=='706E64')
+    if alpine:kind='alpine'
     if name.startswith('Falls_') and col in ('87CEDE','9CCFDE','C3EBF5','DAF5FF'):kind='cascade'
     if name.startswith('Falls_') and col in ('354841','364143','2A4840','505C52','567643'):kind='relief'
     if (kind,col) in materials:return materials[(kind,col)]
@@ -72,6 +147,8 @@ def shader(col,name):
     if kind=='ice':
         inp['Roughness'].default_value=.32;inp['Metallic'].default_value=.085
         inp['Subsurface Weight'].default_value=.085
+    if kind=='alpine':
+        mountain(bs,add,wire,c)
     if kind in ('wood','water','relief','meadow','gravel','ice','cascade'):
         coords=add('TexCoord');scale=add('VectorMath',operation='MULTIPLY')
         scale.inputs[1].default_value={'cascade':(3.6,3.6,.31),'wood':(1,17,11),'water':(.31,1.2,.4),'relief':(.055,.055,.06),'meadow':(.58,.55,.68),'gravel':(1.24,1.24,.77),'ice':(.73,.73,2.85)}[kind]
@@ -112,7 +189,7 @@ with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
         mesh.materials.append(shader(col,name))
         key=name.split('_')[0].rstrip('0123456789')
         o=link(bpy.data.objects.new(name,mesh),key)
-        if key in ('Massif','Lake','Skirt','Ridge','CloudBelt'):
+        if key in ('Massif','Lake','Skirt','Ridge','CloudBelt','Cloud','Crags','Horizon','Backbank','Berm','Byway'):
             for p in mesh.polygons:p.use_smooth=True
         if key in ('BC','Peak','Rotor','Falls') and col in ('CA873D','FFCC7B','193643','884932','384853'):
             b=o.modifiers.new('Fine edge','BEVEL');b.width=.009;b.segments=2;b.limit_method='ANGLE'
@@ -194,6 +271,9 @@ softbox('falls',(7,7,8),(-3,-3,-6),6,2700,(.63,.82,1.0))
 softbox('ice',(2,1,6),(0,3,-6),4,1450,(.51,.85,1.))
 softbox('ice',(-4,6,6),(2,0,-6),8,2600,(.22,.61,1.))
 softbox('grass',(-1,-3,5),(0,6,-7),6,2150,(1,.71,.49))
+if str(root/'Generator') not in sys.path:sys.path.insert(0,str(root/'Generator'))
+import transect
+transect.setup()
 s.camera=views['begin']
 s.view_settings.exposure=-.25
 for screen in bpy.data.screens:
