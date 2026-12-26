@@ -53,9 +53,10 @@ public static partial class KagamiLayout
                     LocalBox(carriage,"Foot plate",new Vector3(0,-.035f,0),new Vector3(1.32f,.07f,1.32f),dark,true);
                     for (int side=-1;side<=1;side+=2)
                         LocalBox(carriage,"Plate trim",new Vector3(.633f*side,.002f,0),new Vector3(.042f,.004f,1.30f),color);
-                    LocalBox(carriage,"Counter post",new Vector3(-.63f,.564f,.61f),new Vector3(.043f,1.13f,.043f),dark);
-                    var meter=LocalBox(carriage,"Rung gauge",new Vector3(-.81f,1.24f,.63f),new Vector3(.68f,.344f,.054f),tint);
-                    log.rungDisplay=Label(meter.transform,"UP   1 / 24",Vector3.back*.036f,.0081f);
+                    LocalBox(carriage,"Counter post",new Vector3(-.543f,.645f,.645f),new Vector3(.052f,1.29f,.056f),dark);
+                    var meter=LocalBox(carriage,"Rung gauge",new Vector3(-.324f,1.385f,.765f),new Vector3(.54f,.252f,.026f),tint);
+                    meter.transform.Rotate(0,-20,0);
+                    log.rungDisplay=Label(meter.transform,"UP   1 / 24",Vector3.back*.019f,.0069f);
                     carriage.gameObject.SetActive(false);
                 }
             }

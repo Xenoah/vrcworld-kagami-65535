@@ -158,6 +158,37 @@ for group,part,key,minimum in [('04 Rung 12','Rung gauge','rung',125),('05 Rung 
     assert size>minimum
 print('PASS approach and three visitor views at rung 12, 1.60 m eye and chart framing.')
 
+# Test the device-specific counter on the actual 12th step with the paper
+# closed. Eye offsets use the camera's horizontal axis at 64 mm spacing.
+for key,group,h,legend in [('ahead','04 Rung 12',1.6,'UP   12 / 24|K   NEXT|L   BACK'),
+                           ('lowstep','08 VR return',1.1,'DOWN   12 / 24|R TAP   NEXT|HOLD 0.8s   BACK')]:
+    cam=s.objects['19 • '+key]
+    assert abs(support.ray_cast(cam.location,Vector((0,0,-1)),2)[3]-h)<.001
+    assert abs(cam.data.lens-17.537)<.001
+    layer=bpy.data.collections[group]
+    layer.hide_viewport=False
+    bpy.context.view_layer.update()
+    gauge,=[o for o in layer.objects if o.name.startswith('Rung gauge')]
+    word,=[o for o in layer.objects if o.type=='FONT']
+    assert word.data.body==legend.replace('|','\n')
+    board=[v.co for v in gauge.data.vertices]
+    bounds=[word.matrix_world@Vector(q) for q in word.bound_box]
+    basis=word.matrix_world.to_3x3()
+    # The panel is turned by 20 degrees. Check the margins in its own basis.
+    for a in (0,1):
+        axis=basis.col[a].normalized()
+        rim=[p.dot(axis) for p in board]
+        lettering=[p.dot(axis) for p in bounds]
+        assert min(lettering)-min(rim)>.014 and max(rim)-max(lettering)>.014,(key,a,rim,lettering)
+    horizontal=cam.matrix_world.to_3x3().col[0]
+    for offset in (-.032,0.,.032):
+        height=project(cam,[p-horizontal*offset for p in board])
+        assert height>135,(key,height)
+        assert project(cam,[p-horizontal*offset for p in bounds])>70
+    layer.hide_viewport=True
+    print('CP19',key,'eye',h,'m. Label:',legend)
+print('PASS 6 desktop and seated VR projections of the rung counter, 64 mm spacing. Model font only.')
+
 # Both lake views are on the real, flat apron in front of the rail.
 with Path('work/layout.tsv').open() as h:
     apron,=[line for line in csv.reader(h,delimiter='\t') if line[1]=='Apron' and float(line[3])<-3000]

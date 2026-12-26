@@ -824,7 +824,7 @@ public class SceneTest
         var initial=original.landings;
         PlayerData.available=true;
         var atlas=All<KagamiAtlas>().Single();
-        int stops=0,trips=0,faults=0,maps=0;
+        int stops=0,trips=0,faults=0,maps=0,stale=0;
         foreach(int from in new[]{2,3})
         {
             var key=keys.Single(b=>b.mode==13+from);
@@ -858,6 +858,10 @@ public class SceneTest
                         Vector3.Distance(dest+Vector3.up*.045f,user.pos)<.001f &&
                         Vector3.Distance(user.facing.w,facing)<.001f && user.velocity.sqrMagnitude==0 &&
                         log.rungDisplay.text.Contains((level+1)+" / 24"),"support, step count or facing");
+                    string action=n==23?"EXIT":"NEXT";
+                    string help=vr?"R TAP   "+action+"\nHOLD 0.8s   BACK":"K   "+action+"\nL   BACK";
+                    Assert(log.rungDisplay.text==(from==2?"UP   ":"DOWN   ")+(level+1)+" / 24\n"+help,"device control legend");
+                    if(from==3 && vr && level==11 && saved==0)Export(root+"/vrdown.tsv",plate);
                     if(from==2 && !vr && saved==0)Export(root+"/step"+n.ToString("00")+".tsv",plate);
                     user.pos=dest;
                     atlas._Pulse();
@@ -920,12 +924,32 @@ public class SceneTest
                         Vector3.Distance(user.pos,fault<3?lips.position:original.stations[0].position)<.001f,"abort "+fault);
                     faults++;
                 }
+                // A separate long teleport can beat Update by one frame.
+                // Neither the back key nor a pending grip release owns the new location.
+                for(int attempt=0;attempt<2;attempt++)
+                {
+                    user.pos=start;user.grounded=true;key.Interact();
+                    if(attempt!=0)Time.time+=.23f;
+                    if(vr)log.InputGrab(true,right);
+                    var elsewhere=log.stations[20].position;
+                    user.pos=elsewhere;
+                    int prior=user.warps;
+                    if(vr){Time.time+=.83f;log.InputGrab(false,right);}
+                    else{Input.back=true;update.Invoke(log,null);Input.back=false;}
+                    Assert(log._Flight()==0 && !plate.gameObject.activeSelf && user.warps==prior &&
+                        Vector3.Distance(user.pos,elsewhere)<.001f,"stale return over external teleport");
+                    stale++;
+                }
                 Assert(log._Highest()==saved && PlayerData.saved==saved && PlayerData.writes==0,"step credit");
             }
             key.crossing=original;
         }
         atlas.log=original;atlas._Pulse();
         user.headset=false;user.grounded=true;
+        Assert(stops==3168,"step legend count");
+        Console.WriteLine("PASS 3168 local ladder legends, both devices and directions with final exit prompts.");
+        Assert(stale==264,"return guard matrix");
+        Console.WriteLine("PASS 264 delayed return inputs after a separate relocation, no stale warp.");
         Console.WriteLine("PASS "+maps+" ladder chart openings and automatic closures, height and direction readouts.");
         Console.WriteLine("PASS "+trips+" manual flights, "+stops+" rung stops, "+faults+" interruptions and no saved credit.");
     }

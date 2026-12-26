@@ -60,8 +60,12 @@ def shaft(lip,frame):
         # All solid props must clear this envelope. The counter is off to the side.
         for t in local:
             if t.kind=='text' or t is foot:continue
-            assert np.allclose(t.rotation,frame,atol=.0001)
-            d=(t.p-p)@frame.T
+            d=(t.p-p)@t.rotation.T
+            if t.name=='Rung gauge':
+                angle=np.radians(20)
+                turn=np.array([[np.cos(angle),0,np.sin(angle)],[0,1,0],[-np.sin(angle),0,np.cos(angle)]])
+                assert np.allclose(t.rotation,turn@frame,atol=.0001)
+            else:assert np.allclose(t.rotation,frame,atol=.0001)
             assert np.linalg.norm(np.maximum(np.abs(d[[0,2]])-t.extent[[0,2]],0))>(.6 if t.name=='Plate trim' else bound)
         slab(p,x,z,.60,-.60,.60)
         slab(p,x,z,bound,-bound,bound)

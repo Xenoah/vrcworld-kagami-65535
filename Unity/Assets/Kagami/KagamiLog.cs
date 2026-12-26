@@ -47,8 +47,24 @@ public class KagamiLog : UdonSharpBehaviour
         if (Utilities.IsValid(foothold)) foothold.gameObject.SetActive(false);
     }
 
+    // A release or an L key can arrive after another relocation but before
+    // the next Update. A stale cancel must not take over the new position.
+    private bool StillOnFlight(VRCPlayerApi p)
+    {
+        if (rungFrom<0) return false;
+        if (!Utilities.IsValid(p) || !Utilities.IsValid(foothold) ||
+            (p.GetPosition()-foothold.position).sqrMagnitude>100f)
+        {
+            Stow();
+            recovery=-1;
+            return false;
+        }
+        return true;
+    }
+
     private void LeaveFlight(int pad)
     {
+        if (!StillOnFlight(Networking.LocalPlayer)) return;
         Stow();
         recovery=pad;
         ReturnToStation();
@@ -60,7 +76,10 @@ public class KagamiLog : UdonSharpBehaviour
         Vector3 pos=rungOrigin.position+new Vector3(0f,.1815f+.30f*rungIndex,0f);
         foothold.gameObject.SetActive(false);
         foothold.position=pos;
-        rungDisplay.text=(rungFrom==2?"UP   ":"DOWN   ")+(rungIndex+1)+" / 24\nK   /   R TAP\nL / R HOLD  BACK";
+        bool last=rungFrom==2?rungIndex==23:rungIndex==0;
+        string action=last?"EXIT":"NEXT";
+        string controls=p.IsUserInVR()?"R TAP   "+action+"\nHOLD 0.8s   BACK":"K   "+action+"\nL   BACK";
+        rungDisplay.text=(rungFrom==2?"UP   ":"DOWN   ")+(rungIndex+1)+" / 24\n"+controls;
         p.SetVelocity(Vector3.zero);
         p.TeleportTo(pos+new Vector3(0f,.045f,0f),first?foothold.rotation:p.GetRotation());
         foothold.gameObject.SetActive(true);
@@ -85,11 +104,8 @@ public class KagamiLog : UdonSharpBehaviour
 
     private bool OnStep(VRCPlayerApi p)
     {
-        if (rungFrom<0) return false;
-        if (!Utilities.IsValid(p)) { Stow(); return false; }
+        if (!StillOnFlight(p)) return false;
         Vector3 d=p.GetPosition()-foothold.position;
-        // A respawn or an independent long teleport supersedes this activity.
-        if (d.sqrMagnitude>100f) { Stow(); recovery=-1; return false; }
         if (Time.time<nextRung) return false;
         if (d.x*d.x+d.z*d.z>.28f*.28f || d.y<-.15f || d.y>.42f)
         {
