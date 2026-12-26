@@ -174,6 +174,11 @@ public class Offline
         Networking.now=108.81;automatic._Sample();
         Check(!automatic.arrival.active && !automatic.replyFlash.active && !automatic.ack.active && automatic.summit.text.Contains("AUTO"),"no blue for automatic receive");
         late._Sample();Check(late.lamps.All(l=>!l.active),"lights expire");
+        Networking.now=110;late._Sample();automatic._Sample();
+        Check(late.replyFlash.active && late.ack.active && !late.arrival.active &&
+              late.summit.text.Contains("HUMAN") && !automatic.replyFlash.active &&
+              !automatic.ack.active && !automatic.arrival.active &&
+              automatic.summit.text.Contains("AUTO"),"paired summit readouts ten seconds after sending");
         Networking.now=115;late._Sample();Check(!late.ack.active && !late.replyFlash.active,"reply expires");
         hub._Sample();Check(!hub.chime.isPlaying,"timeout should not play alignment cue");
         hub.log.OnPlayerRespawn(p);hub.Interact();Check(hub.serializations==1,"respawn clears current location");

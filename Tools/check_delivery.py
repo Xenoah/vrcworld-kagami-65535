@@ -60,15 +60,20 @@ def check(source, expected=None):
         assert len(data['QA/Positions/phase%02d.tsv' % index]) > 100
     assert data['QA/pack.txt'] == data['QA/repeat.txt']
     assert sha(payload).encode() in data['QA/pack.txt']
-    images = [key for key in data if key.endswith('.png')]
+    images = [key for key in data if key.startswith('Blender/Views/') and key.endswith('.png')]
     assert len(images) == 18
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
         assert struct.unpack('>II', raw[16:24]) == (1280, 720)
         assert data['index.html'].count(('src="' + key + '"').encode()) == 1
+    for status in ['auto', 'reply']:
+        name = 'QA/Kagami-M5-' + status + '.png'
+        assert struct.unpack('>II', data[name][16:24]) == (1920, 1080)
+        assert ('href="' + name + '"').encode() in data['index.html']
+    assert b'PASS paired Cycles frames' in data['QA/photometry.txt']
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified 9 sites, 18 images, 25 states, guide and Worlds payload')
+    print('Verified 9 sites, 18 views, 2 signal frames, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)
