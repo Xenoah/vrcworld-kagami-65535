@@ -185,3 +185,9 @@ for key in ('cove','banks','cedar'):
     assert rock>500 and wet>60 and lake>30
     if key!='cedar':assert wet>180 and lake>1500
 print('PASS 15552 bank sight samples at three eyes. Opaque needle cards and local shore geometry only.')
+
+# Exercise both states of CP00 against the actual static mesh and layout boxes.
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import trailhead
+trailhead.check()

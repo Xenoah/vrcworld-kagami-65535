@@ -146,11 +146,15 @@ def altitude_label(height):
     # Match Mathf.RoundToInt on a decimetre value, including half-even ties.
     return ('%.1f'%(round(float(height)*10)/10)).removesuffix('.0')
 
+def register(i):
+    # Clear the sight fan from the arrival apron to all four portal buttons.
+    return (-4.60,3.70) if i==0 else (3.14 if i==32 else -3.14,.08)
+
 def install(stations,frame,box,geom):
     dark='143440';accent='F38F3A';wood='884932'
     for i,row in enumerate(stations):
         frame(i*300,'Board%02d'%i)
-        x=3.14 if i==32 else -3.14;y=3.49 if i==0 else .08
+        x,y=register(i)
         for j in [-1,1]:
             box(wood,(x+j*.86,y,.61),(.097,.108,1.22))
             box(dark,(x+j*.86,y,.14),(.135,.14,.28))

@@ -3,7 +3,7 @@ from pathlib import Path
 from math import sin,cos,tau,pi,sqrt
 import random,struct,collections,sys,biomes,ravine,ranges,byways,crossings
 import numpy as np
-import landforms,talus
+import landforms,talus,lettering
 
 ROOT=Path(__file__).resolve().parents[1]
 G=ROOT/'Generator'
@@ -167,7 +167,7 @@ def camp():
     box('9B6245',(0,-4,-.111),(28,8.02,.22))
     lodge(-8.5,8.5)
     tent(8.1,7.8);tent(10.2,2.1)
-    banner((-4.4,3,0),3.8,-1);banner((6.4,11.5,0))
+    banner((-5.90,3.70,0),3.8,-1);banner((6.4,11.5,0))
     mirror((4.03,11.04,0))
     for s in [-1,1]:rail(s*13.4,-6,10,8)
     for i in range(-32,76):
@@ -192,7 +192,7 @@ def camp():
     ravine.lakeside(sys.modules[__name__],shore)
     for x in [-4,4]:
         for y in [-4,6,12]:
-            p=v(x,y,0)
+            p=v(-5.64,5.12,0) if (x,y)==(-4,6) else v(x,y,0)
             tube(navy,p,p+up*.78,.09);tube(gold,p+up*.78,p+up*.84,.14)
             tube(lamp,p+up*.84,p+up*1.08,.103);tube(navy,p+up*1.08,p+up*1.2,.157,.037)
 def backcountry():
@@ -651,8 +651,7 @@ def furniture():
             box(gold,(x,y-.01,z+k*height*.5),(width+.045,.113,.029))
     for cp in range(0,33,4):
         frame(cp*300,'Mount%02d'%cp)
-        x=3.14 if cp==32 else -3.14
-        y=3.49 if cp==0 else .08
+        x,y=lettering.register(cp)
         box(navy,(x,y,2.085),(.64,.21,.14))
         box(gold,(x,y,2.299),(.545,.19,.038))
         for s in [-1,1]:box(iron,(x+s*.269,y,2.195),(.04,.18,.204))
@@ -742,7 +741,6 @@ if __name__=='__main__':
     byways.stones(sys.modules[__name__])
     byways.install(sys.modules[__name__])
     crossings.install(sys.modules[__name__])
-    import lettering
     lettering.install(P[::300],frame,box,geom)
     talus.seat(sys.modules[__name__])
     save()

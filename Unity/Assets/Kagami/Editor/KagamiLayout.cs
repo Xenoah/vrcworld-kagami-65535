@@ -205,6 +205,21 @@ public static partial class KagamiLayout
             var b=Node("Camp boundary",pts[0],pts[0].TransformPoint(p)).AddComponent<BoxCollider>();
             b.size=p.x<0?new Vector3(6.3f,3.28f,5.5f):new Vector3(3.4f,1.7f,3.9f);
         }
+        // Supports beside the register and on the pier. Anchor to floor,
+        // 12 cm below the respawn transform. Never use the visible flag as a wall.
+        var camp=pts[0];
+        foreach(var p in new[]{new Vector3(-5.90f,1.83f,3.70f),new Vector3(6.4f,1.68f,11.5f)})
+        {
+            var b=Node("Camp banner",camp,camp.TransformPoint(p)).AddComponent<BoxCollider>();
+            b.size=new Vector3(.118f,2*(p.y+.12f),.118f);
+        }
+        foreach(float x in new[]{-4f,4f})
+            foreach(float z in new[]{-4f,6f,12f})
+            {
+                var p=(x<0 && z==6f)?new Vector3(-5.64f,.48f,5.12f):new Vector3(x,.48f,z);
+                var b=Node("Camp lantern",camp,camp.TransformPoint(p)).AddComponent<BoxCollider>();
+                b.size=new Vector3(.32f,1.2f,.32f);
+            }
         var rail=Node("Camp lake rail",pts[0],pts[0].TransformPoint(0,.34f,-7.67f)).AddComponent<BoxCollider>();
         rail.size=new Vector3(27.2f,.94f,.13f);
         var stop=Node("Turbine boundary",pts[4],pts[4].TransformPoint(5.02f,1.39f,0)).AddComponent<BoxCollider>();
@@ -298,7 +313,7 @@ public static partial class KagamiLayout
             t.rotation=Quaternion.LookRotation(dir);pts[i]=t;
             if(i==0||i==32)
                 Block("Apron",geo,p+(i==0?-1:1)*dir*4f-Vector3.up*.11f,t.rotation,new Vector3(28,.22f,8.02f),Paint("9D7047"),true).GetComponent<MeshRenderer>().enabled=false;
-            float boardX=i==32?3.14f:-3.14f, boardZ=i==0?3.49f:.08f;
+            float boardX=i==0?-4.60f:(i==32?3.14f:-3.14f), boardZ=i==0?3.70f:.08f;
             var board=Node("Board support",t,t.TransformPoint(boardX,.89f,boardZ)).AddComponent<BoxCollider>();
             board.size=new Vector3(2.13f,2.03f,.19f);
             if(i>0 && i<32)

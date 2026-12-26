@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study26')
+out=root/'work'/os.getenv('SHOOT','study27')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -537,6 +537,8 @@ if state!='none':
                             ('pre14','06 Approaching CP14'),('post14','07 Leaving CP14')]:
             fixtures.install(root/'work'/(table+'.tsv'),link,shader,title)
             coll[title].hide_viewport=coll[title].hide_render=True
+if str(root/'Generator') not in sys.path:sys.path.insert(0,str(root/'Generator'))
+from lettering import register
 points=list(csv.reader((root/'Generator/Stations.csv').open()))[1:]
 def camera(name,index,pos,target,lens):
     row=list(map(float,points[index]))
@@ -562,10 +564,13 @@ views={'base':camera('00 • Mirror camp',0,(.2,-6.9,2.8),(-.8,14,7.75),18.5),
        'overlook':camera('32 • Looking back',32,(7,-21,49),(-65,-165,-91),21),
        'falls':camera('04 • Turbine',4,(.72,-6.5,1.61),(4.24,1,2.35),24)}
 for i in range(0,33,4):
-    x=3.14 if i==32 else -3.14;y=3.49 if i==0 else .08
+    x,y=register(i)
     views['cp%02d'%i]=camera('%02d • Trail register'%i,i,(x+.32,y-2.33,1.57),(x,y,1.52),32)
 views['descent']=camera('19 • Descent',19,(-3.18,2.38,1.66),(-3.14,.08,1.51),32)
 views['begin']=camera('00 • First waypoint',0,(-.58,-1.45,1.6),(-1.55,5.6,2.67),23)
+# 60 degrees vertically at 16:9. Eye heights follow the floor after settling.
+views['arrival']=camera('00 • Arrival',0,(0,0,1.65),(0,8,1.65),17.537)
+views['seated']=camera('00 • Seated',0,(0,0,1.10),(-4,7,1.10),17.537)
 views['cloud']=camera('12 • Cloud shelf',12,(.33,-4.07,1.58),(3.72,.79,1.9),27)
 views['stars']=camera('20 • Stars',20,(2.11,-2.7,1.43),(3.65,.96,1.82),32)
 for cp,eye,target,lens in [

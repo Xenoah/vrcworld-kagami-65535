@@ -7,7 +7,7 @@ from access import objects,station,work,visibility
 from approach import ground,flood
 from sightlines import local,scene,stations
 sys.path.insert(0,str(work.parent/'Generator'))
-from lettering import direction,spur,NAMES
+from lettering import direction,spur,NAMES,register
 
 def check():
     models=[(n,v,t,v.min(0),v.max(0)) for n,v,t in scene('Park.bytes')]
@@ -23,8 +23,7 @@ def check():
             d,j=tree.query(local(i,x,0,z))
             assert d<=step*.72,(i,x,z,d)
             return j
-        x=3.14 if i==32 else -3.14
-        z=3.49 if i==0 else .08
+        x,z=register(i)
         targets=[]
         for side in [1,-1]:
             title,km,arrow=direction(i,side)
@@ -55,6 +54,21 @@ def check():
             region=flood(i,data,boxes)
             start=region[cell(0,0)]
             assert start,(i,key,'centre')
+            board,=[b for b in boxes if b.name=='Board support' and b.kind=='solid']
+            assert np.linalg.norm(board.p-local(i,x,1.01,z))<.002,(i,board.p)
+            if i==0:
+                lights=[b for b in boxes if b.name=='Camp lantern']
+                posts=[b for b in boxes if b.name=='Camp banner']
+                assert len(lights)==6 and len(posts)==2
+                points=np.concatenate([v for n,v,*_ in near if n.startswith('BC_')])
+                for b in lights+posts:
+                    assert b.kind=='solid'
+                    inside=(points-b.p)@b.rotation.T
+                    vertices=inside[(np.abs(inside)<=b.extent+.002).all(1)]
+                    assert len(vertices)==(72 if b.name=='Camp lantern' else 45),(b.name,b.p)
+                    assert abs(vertices[:,1].min()+b.extent[1])<.002
+                    assert abs(vertices[:,1].max()-b.extent[1])<.002
+                print('PASS 6 CP00 lanterns and 2 poles fitted to 522 vertices',key)
             if 0<i<32:
                 for part,p,q in [('Bench',-3.84,-1.14),('Rest rail',-4.37,-.1),('Rest banner',-3.94,1.6)]:
                     box,=[b for b in boxes if b.name==part and b.kind=='solid']

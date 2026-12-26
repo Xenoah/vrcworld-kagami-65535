@@ -10,7 +10,7 @@ from sightlines import folder, local, scene, stations
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root/'Generator'))
-from lettering import altitude_label, painter
+from lettering import altitude_label, painter, register
 
 def check():
     route = np.loadtxt(root/'Generator/Route.csv', delimiter=',', skiprows=1)
@@ -59,7 +59,7 @@ def check():
             expected = []
             def record(colour,pts,faces):
                 expected.extend(local(i,x,h,z).astype('<f4') for x,z,h in pts)
-            _, write = painter(3.14 if i==32 else -3.14,3.49 if i==0 else .08,side,record)
+            _, write = painter(*register(i),side,record)
             write(metres+' m',-.946,1.209,.158 if '.' in metres else .194)
             assert expected and all(tuple(pt) in glyphs for pt in expected), (i,side,metres)
     print('66 physical altitude labels, 33 stations and decimetre rounding agree')
