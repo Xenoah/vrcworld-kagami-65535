@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study33')
+out=root/'work'/os.getenv('SHOOT','study37')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -563,26 +563,63 @@ def hill_normals(objects,outer=False):
     normals/=np.linalg.norm(normals,axis=2,keepdims=True)
     for mesh,row,col in samples:
         target=normals[row,col]
+        split_normals(mesh,target)
+
+
+def split_normals(mesh,target):
+    import numpy as np
+    mesh.normals_split_custom_set_from_vertices(target.tolist())
+    mesh.update()
+    # Nearly parallel smooth fans can round to the default normal.
+    # Split only their corner frames and feed the same DEM normal to
+    # both sides. Positions, triangles and the lighting target are fixed.
+    idx=np.empty(len(mesh.loops),dtype=np.int32)
+    mesh.loops.foreach_get('vertex_index',idx)
+    actual=np.empty(3*len(idx),dtype=np.float32)
+    edges=np.empty(2*len(mesh.edges),dtype=np.int32)
+    mesh.edges.foreach_get('vertices',edges)
+    active=np.any(target[idx]!=0,axis=1)
+    for _ in range(3):
+        mesh.corner_normals.foreach_get('vector',actual)
+        err=np.linalg.norm(actual.reshape(-1,3)-target[idx],axis=1)
+        bad=idx[active & (err>.00238)]
+        if not len(bad):break
+        for i in np.flatnonzero(np.isin(edges.reshape(-1,2),bad).any(axis=1)):
+            mesh.edges[int(i)].use_edge_sharp=True
+        mesh.update()
         mesh.normals_split_custom_set_from_vertices(target.tolist())
         mesh.update()
-        # On both the inner and outer grids nearly parallel smooth fans round to the default normal.
-        # Split only their corner frames and feed the same DEM normal to
-        # both sides. Positions, triangles and the lighting target are fixed.
-        idx=np.empty(len(mesh.loops),dtype=np.int32)
-        mesh.loops.foreach_get('vertex_index',idx)
-        actual=np.empty(3*len(idx),dtype=np.float32)
-        edges=np.empty(2*len(mesh.edges),dtype=np.int32)
-        mesh.edges.foreach_get('vertices',edges)
-        for _ in range(3):
-            mesh.corner_normals.foreach_get('vector',actual)
-            err=np.linalg.norm(actual.reshape(-1,3)-target[idx],axis=1)
-            bad=idx[err>.00238]
-            if not len(bad):break
-            for i in np.flatnonzero(np.isin(edges.reshape(-1,2),bad).any(axis=1)):
-                mesh.edges[int(i)].use_edge_sharp=True
-            mesh.update()
-            mesh.normals_split_custom_set_from_vertices(target.tolist())
-            mesh.update()
+
+
+def shoulder_normals():
+    """Use the same angular bisector as the Unity importer at all 9,601 rows."""
+    import numpy as np
+    def points(mesh):
+        p=np.empty(len(mesh.vertices)*3,np.float32)
+        mesh.vertices.foreach_get('co',p)
+        return p.reshape(-1,3)
+    def unit(v):
+        return v/np.linalg.norm(v,axis=-1,keepdims=True)
+    deck=[bpy.data.meshes['Deck_%02d'%i] for i in range(32)]
+    bank=[next(m for m in bpy.data.meshes if m.name.startswith('Skirt%02d_'%i)) for i in range(32)]
+    centre=np.vstack([points(m)[:-2] for m in deck]+[points(deck[-1])[-2:]]).reshape(-1,2,3)
+    along=np.gradient(centre,axis=0)
+    across=centre[:,1:]-centre[:,:1]
+    deck_up=unit(np.cross(across,along))
+    for s,(trail,slope) in enumerate(zip(deck,bank)):
+        sl=slice(300*s,300*s+301)
+        bank_pts=points(slope).reshape(2,301,7,3).transpose(1,0,2,3)
+        assert np.array_equal(centre[sl],bank_pts[:,:,0])
+        assert np.array_equal(centre[sl].reshape(-1,3),points(trail))
+        out=(bank_pts[:,:,1]-bank_pts[:,:,0])*np.array([-1.,1.],np.float32)[None,:,None]
+        shared=unit(deck_up[sl]+unit(np.cross(out,along[sl])))
+        assert shared[...,2].min()>.94
+        split_normals(trail,shared.reshape(-1,3))
+        # Zero selects Blender's automatic normal on the rest of the bank.
+        target=np.zeros((2,301,7,3),np.float32)
+        target[:,:,0]=shared.transpose(1,0,2)
+        split_normals(slope,target.reshape(-1,3))
+
 
 with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
     assert f.read(4)==b'KAG1'
@@ -647,6 +684,7 @@ with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
             for p in mesh.polygons:p.use_smooth=True
         if key in ('BC','Peak','Rotor','Falls') and col in ('CA873D','FFCC7B','193643','884932','384853'):
             b=o.modifiers.new('Fine edge','BEVEL');b.width=.009;b.segments=2;b.limit_method='ANGLE'
+shoulder_normals()
 hill_normals(coll['Ridge'].objects)
 hill_normals(coll['Massif'].objects,True)
 state=os.getenv('FIXTURES','none')

@@ -172,7 +172,20 @@ namespace UnityEngine
     {
         public string name;public Rendering.IndexFormat indexFormat;
         public Vector3[] vertices,normals;public Vector2[] uv,uv2;public int[] triangles;public Bounds bounds;
-        public void RecalculateNormals(){}
+        public void RecalculateNormals()
+        {
+            // Supply conventional area-weighted input for the bank stitching
+            // exercise. Keep this separate from testing Unity's own shading.
+            if(!name.Contains("Skirt"))return;
+            normals=new Vector3[vertices.Length];
+            for(int i=0;i<triangles.Length;i+=3)
+            {
+                int a=triangles[i],b=triangles[i+1],c=triangles[i+2];
+                var n=Vector3.Cross(vertices[b]-vertices[a],vertices[c]-vertices[a]);
+                normals[a]+=n;normals[b]+=n;normals[c]+=n;
+            }
+            for(int i=0;i<normals.Length;i++)normals[i]=normals[i].normalized;
+        }
         public void RecalculateBounds()
         {
             bounds.low=bounds.high=vertices[0];foreach(var v in vertices)bounds.Add(v);
@@ -1231,6 +1244,52 @@ public class SceneTest
         }
         throw new InvalidDataException("missed corrupted fixture "+target);
     }
+    static void CheckShoulders(Mesh[] meshes)
+    {
+        int joins=0, corners=0, boundaries=0;
+        var previous=new Vector3[2];
+        for(int s=0;s<32;s++)
+        {
+            string id=s.ToString("00");
+            var deck=meshes.Single(x=>x.name=="Deck_"+id);
+            Assert(deck.normals.Length==602,"deck normals");
+            for(int side=0;side<2;side++)
+            {
+                if(s>0)
+                {
+                    Assert((previous[side]-deck.normals[side]).sqrMagnitude==0,"checkpoint normal");
+                    boundaries++;
+                }
+                previous[side]=deck.normals[600+side];
+            }
+            foreach(string prefix in new[]{"","Mid","Far"})
+            {
+                int width=prefix==""?7:prefix=="Mid"?4:3;
+                var bank=meshes.Single(x=>x.name.StartsWith(prefix+"Skirt"+id+"_"));
+                for(int i=0;i<602;i++)
+                {
+                    int j=((i%2)*301+i/2)*width;
+                    var normal=bank.normals[j];
+                    Assert((normal-deck.normals[i]).sqrMagnitude==0 && normal.y>.94f &&
+                        Mathf.Abs(normal.sqrMagnitude-1)<.00001f,"fixed bank normal");
+                    Assert((deck.vertices[i]-bank.vertices[j]).sqrMagnitude==0,"bank edge position");
+                    joins++;
+                }
+                var tri=bank.triangles;var p=bank.vertices;
+                for(int i=0;i<tri.Length;i+=3)
+                {
+                    var face=Vector3.Cross(p[tri[i+1]]-p[tri[i]],p[tri[i+2]]-p[tri[i]]).normalized;
+                    for(int j=i;j<i+3;j++)if(tri[j]%width==0)
+                    {
+                        Assert(Vector3.Dot(face,bank.normals[tri[j]])>.006f,"back-facing bank normal");
+                        corners++;
+                    }
+                }
+            }
+        }
+        Assert(joins==57792 && boundaries==62 && corners==172800,"shared trail edges");
+        Console.WriteLine("PASS 57792 bank normals across three tiers, 62 section joins and 172800 front-facing edge corners.");
+    }
     static void CheckMeshWidths()
     {
         var meshes=All<MeshFilter>().Select(f=>f.sharedMesh).Distinct().ToArray();
@@ -1264,6 +1323,7 @@ public class SceneTest
             Assert(stream.BaseStream.Position==stream.BaseStream.Length,"whole stream");
         }
         Assert(count==meshes.Length && count==expected && bytes==expectedBytes,"compact geometry");
+        CheckShoulders(meshes);
         var seen=new bool[291*1131];
         var normals=new Vector3[seen.Length];
         int patches=0,joins=0;

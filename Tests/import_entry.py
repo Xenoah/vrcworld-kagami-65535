@@ -14,7 +14,7 @@ def compiler():
         return [runtime,str(compiler_dll),'-lib:'+str(compiler_dll.parent)]
     return ['mcs']
 
-with tempfile.TemporaryDirectory(prefix='Import-',dir=output) as temp:
+with tempfile.TemporaryDirectory(prefix='Kagami-Import-') as temp:
     stage=Path(temp)
     with zipfile.ZipFile(kit) as z:
         assert not z.testzip()

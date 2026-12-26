@@ -66,6 +66,48 @@ for key in tread:
         checks+=1
 assert checks==3600
 print('PASS 3600 snow profile corners on 2 of 39 floors. No change to the walking surface.')
+def shoulder_check():
+    # Re-read the actual split normals after saving and reopening. Use the
+    # analytic illumination direction of the first metre on both sides.
+    def points(mesh):
+        v=np.empty(len(mesh.vertices)*3,np.float32)
+        mesh.vertices.foreach_get('co',v)
+        return v.reshape(-1,3).astype(float)
+    def unit(v):
+        return v/np.linalg.norm(v,axis=-1,keepdims=True)
+    decks=[meshes['Deck_%02d'%s].data for s in range(32)]
+    banks=[next(o.data for k,o in meshes.items() if k.startswith('Skirt%02d_'%s)) for s in range(32)]
+    rows=np.vstack([points(m)[:-2] for m in decks]+[points(decks[-1])[-2:]]).reshape(-1,2,3)
+    tangent=np.gradient(rows,axis=0)
+    flat=unit(np.cross(rows[:,1:]-rows[:,:1],tangent))
+    tested=0
+    worst=0.
+    for s,(trail,slope) in enumerate(zip(decks,banks)):
+        sl=slice(300*s,300*s+301)
+        shoulder=points(slope).reshape(2,301,7,3).transpose(1,0,2,3)
+        outward=shoulder[:,:,1]-shoulder[:,:,0]
+        outward[:,0]*=-1
+        target=unit(flat[sl]+unit(np.cross(outward,tangent[sl])))
+        for m in (trail,slope):
+            assert m.has_custom_normals
+            idx=np.empty(len(m.loops),np.int32)
+            m.loops.foreach_get('vertex_index',idx)
+            actual=np.empty(len(m.loops)*3,np.float32)
+            m.corner_normals.foreach_get('vector',actual)
+            actual=actual.reshape(-1,3)
+            if m==slope:
+                keep=idx%7==0
+                idx=idx[keep]//7
+                actual=actual[keep]
+                expected=target[idx%301,idx//301]
+            else:expected=target[idx//2,idx%2]
+            err=np.linalg.norm(expected-actual,axis=1)
+            worst=max(worst,err.max())
+            assert err.max()<.0024,(m.name,err.max())
+            tested+=len(err)
+    assert tested==115200
+    print('PASS 115200 trail and bank corners from the saved scene. Maximum unit vector difference',round(float(worst),6))
+shoulder_check()
 tile=bpy.data.images['KAGAMI • trail field']
 assert tile.packed_file and tile.colorspace_settings.name=='Non-Color' and tile.alpha_mode=='CHANNEL_PACKED'
 values=np.empty(512*512*4,np.float32)

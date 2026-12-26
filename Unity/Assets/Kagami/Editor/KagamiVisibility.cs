@@ -340,6 +340,70 @@ public static partial class KagamiLayout
         }
     }
 
+    // At a shared edge use the bisector of the trail and the first metre of
+    // bank. All three scenery bands reuse the same lighting normal, even
+    // though the two coarser bands omit this first row of vertices.
+    static void ShoulderNormals(Transform parent)
+    {
+        const int rows=301, sections=32;
+        var decks=new Mesh[sections];
+        var banks=new Mesh[sections,3];
+        foreach(var f in parent.GetComponentsInChildren<MeshFilter>(true))
+        {
+            var m=f.sharedMesh;
+            string name=m.name;
+            if(name.StartsWith("Deck_"))decks[int.Parse(name.Substring(5))]=m;
+            int tier=name.StartsWith("Skirt")?0:name.StartsWith("MidSkirt")?1:name.StartsWith("FarSkirt")?2:-1;
+            if(tier>=0)banks[int.Parse(name.Substring(tier==0?5:8,2)),tier]=m;
+        }
+        const int last=2*300*sections;
+        var trail=new Vector3[last+2];
+        for(int s=0;s<sections;s++)
+        {
+            if(decks[s]==null)throw new InvalidDataException("Incomplete trail");
+            var p=decks[s].vertices;
+            if(p.Length!=rows*2)throw new InvalidDataException("Cross-section count");
+            int offset=600*s;
+            if(s>0 && ((p[0]-trail[offset]).sqrMagnitude!=0 || (p[1]-trail[offset+1]).sqrMagnitude!=0))
+                throw new InvalidDataException("Discontinuous trail");
+            Array.Copy(p,0,trail,offset,p.Length);
+        }
+        for(int s=0;s<sections;s++)
+        {
+            var shared=new Vector3[rows*2];
+            for(int tier=0;tier<3;tier++)
+            {
+                var m=banks[s,tier];
+                if(m==null)throw new InvalidDataException("Missing bank");
+                int width=tier==0?7:tier==1?4:3;
+                var p=m.vertices;
+                var shading=m.normals;
+                if(p.Length!=width*rows*2 || shading.Length!=p.Length)throw new InvalidDataException(m.name);
+                for(int i=0;i<rows*2;i++)
+                {
+                    int side=i%2, k=i+600*s;
+                    int j=width*(side*rows+i/2);
+                    if((trail[k]-p[j]).sqrMagnitude!=0)throw new InvalidDataException("Detached bank "+m.name);
+                    if(tier==0)
+                    {
+                        var advance=trail[Mathf.Min(k+2,last+side)]-trail[Mathf.Max(side,k-2)];
+                        var across=trail[k-side+1]-trail[k-side];
+                        var outward=(side==0?-1f:1f)*(p[j+1]-p[j]);
+                        var a=Vector3.Cross(advance,across).normalized;
+                        var b=Vector3.Cross(advance,outward).normalized;
+                        shared[i]=(a+b).normalized;
+                        if(!(shared[i].y>.93f))throw new InvalidDataException("Shoulder gradient "+m.name);
+                    }
+                    shading[j]=shared[i];
+                }
+                m.normals=shading;
+                EditorUtility.SetDirty(m);
+            }
+            decks[s].normals=shared;
+            EditorUtility.SetDirty(decks[s]);
+        }
+    }
+
     static void ObjectBands(Transform parent)
     {
         // 750 m trail sections and 1080 m relief tiles retain independent scenery meshes.
@@ -379,6 +443,7 @@ public static partial class KagamiLayout
                 groups[key].byLevel[tier].Add(renderer);
             }
         }
+        ShoulderNormals(parent);
         HillNormals(parent,false);
         HillNormals(parent,true);
         foreach(var pair in groups)

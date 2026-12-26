@@ -34,7 +34,6 @@ angles={
     'bluewall':(11907.5,-.24,38),
     'crest':(20652.5,-.12,32),
     'sole':(20652.5,-.12,5.),
-    'traceCheck':(20622.5,.04,2.5),
     'foot':(20622.5,.04,2.5),
     'fading':(21585.,-.1,2.5),
     'crestwalk':(20660.,.11,7.5),
@@ -108,7 +107,7 @@ for capture in args:
     if original:assert label=='stonebed'
     if capture in weather:assert not prior and not original
     capture='oldbed' if original else 'before' if prior else capture
-    name=dest/('Kagami-M36-'+capture+'.png')
+    name=dest/('Kagami-M37-'+capture+'.png')
     cloud=None
     if capture in weather and capture!='quietbend':
         import runpy
