@@ -23,7 +23,9 @@ public static partial class KagamiLayout
             terrainField=new Texture2D(512,512,TextureFormat.RGBA32,true,true);
             terrainField.name="Strata";terrainField.wrapMode=TextureWrapMode.Repeat;
             terrainField.filterMode=FilterMode.Trilinear;terrainField.anisoLevel=2;
-            terrainField.LoadRawTextureData(data);terrainField.Apply(true,false);
+            // The file stores mip 0 only. Unity generates the remaining levels.
+            terrainField.SetPixelData<byte>(data,0);
+            terrainField.Apply(true,false);
             AssetDatabase.CreateAsset(terrainField,dest+"/Strata.asset");
         }
         var shader=Shader.Find("Kagami/Landscape");

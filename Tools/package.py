@@ -25,7 +25,7 @@ with (src/'Editor/Park.bytes').open('rb') as f:
     assert all('Deck_%02d'%i in names for i in range(32))
     assert all(any(x.startswith(key) for x in names) for key in ['Rotor_','BC_','Peak_','Cloud','Lab16','Lab28'])
 def sha(b):return hashlib.sha256(b).hexdigest()
-manifest={str(p.relative_to(root/'Unity')):sha(p.read_bytes()) for p in sorted(paths)}
+manifest={p.relative_to(root/'Unity').as_posix():sha(p.read_bytes()) for p in sorted(paths)}
 # A fixed DOS timestamp and explicit Unix mode avoid machine-specific file
 # metadata. Identical source and generated files can produce identical imports.
 def write(z,name,payload):

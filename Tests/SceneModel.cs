@@ -211,8 +211,18 @@ namespace UnityEngine
         public FilterMode filterMode;
         readonly int length;
         public Texture2D(int w,int h,TextureFormat type,bool mipmap,bool linear){length=w*h*4;}
-        public void LoadRawTextureData(byte[] bytes){if(bytes.Length!=length)throw new Exception("Invalid texture");}
-        public void Apply(bool mipmaps,bool discard){}
+        bool supplied;
+        public static int generated;
+        public void SetPixelData<T>(T[] data,int level) where T:struct
+        {
+            if(typeof(T)!=typeof(byte)||level!=0||data.Length!=length)throw new Exception("Expected RGBA32 mip zero");
+            supplied=true;
+        }
+        public void Apply(bool mipmaps,bool discard)
+        {
+            if(!mipmaps||!supplied)throw new Exception("Generate lower levels after writing the base");
+            generated++;
+        }
     }
     public class Material:Object
     {
@@ -390,6 +400,8 @@ public class SceneTest
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
         KagamiLayout.Create();
         KagamiAudit.CheckBindings();
+        Assert(Texture2D.generated==1,"shared terrain data");
+        Console.WriteLine("PASS base texture byte count and request to generate mipmaps. No GPU upload.");
         var log=All<KagamiLog>().Single();
         var gates=All<KagamiGate>().OrderBy(g=>g.number).ToArray();
         var signal=All<KagamiSignal>().Single();
