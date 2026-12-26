@@ -253,6 +253,7 @@ public static partial class KagamiLayout
         BuildHydro(pts[4],blades);
         BuildLink(pts,lamps,misc);
         GuardFurniture(pts);
+        Weather(pts,geo,misc);
         AssetDatabase.SaveAssets();
         if (!EditorSceneManager.SaveScene(scene,dest+"/Kagami.unity")) throw new IOException("Scene save failed.");
         Selection.activeTransform=start;

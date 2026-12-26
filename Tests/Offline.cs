@@ -10,7 +10,7 @@ using VRC.SDK3.Persistence;
 namespace UnityEngine
 {
     public enum Space { Self }
-    public class GameObject { public bool active; public void SetActive(bool value){active=value;} }
+    public class GameObject { public Transform transform=new Transform(); public bool active; public bool activeSelf {get{return active;}} public void SetActive(bool value){active=value;} }
     public class AudioClip {}
     public class AudioSource
     {
@@ -30,6 +30,7 @@ namespace UnityEngine
     {
         public float x,y,z;
         public Vector3(float a,float b,float c){x=a;y=b;z=c;}
+        public static Vector3 operator +(Vector3 a,Vector3 b){return new Vector3(a.x+b.x,a.y+b.y,a.z+b.z);}
         public static Vector3 operator -(Vector3 a,Vector3 b){return new Vector3(a.x-b.x,a.y-b.y,a.z-b.z);}
         public static float Distance(Vector3 a,Vector3 b){return (float)Math.Sqrt((a-b).sqrMagnitude);}
         public float sqrMagnitude {get{return x*x+y*y+z*z;}}
@@ -167,6 +168,14 @@ public class Offline
         var mix=new KagamiSound{stations=log.stations,radio=new AudioSource(),chime=new AudioSource(),display=new TextMesh(),beds=Enumerable.Range(0,5).Select(i=>new AudioSource()).ToArray()};
         mix.Interact();mix.Interact();mix._Listen();
         Check(mix.radio.volume==0 && mix.chime.volume==0 && mix.beds.All(b=>b.volume==0),"local mute");
+        var climate=new KagamiClimate{drift=new GameObject(),optional=Lights(4),notices=new[]{new TextMesh()}};
+        p.pos.y=1000; Networking.now=161;climate._Follow();
+        Check(climate.drift.active,"mountain flurry");
+        climate._Snow();climate._Follow();
+        Check(!climate.drift.active,"snow off");
+        climate._Snow();p.pos.y=3200;climate._Follow();
+        Check(!climate.drift.active,"summit stays calm");
+        climate._Vista();climate._Vista();Check(climate.optional.All(o=>o.active),"vista restoration");
         Console.WriteLine("PASS "+checks+" offline assertions. SDK, Udon VM, real time and network transport not exercised.");
     }
 }
