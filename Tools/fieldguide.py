@@ -1,4 +1,4 @@
-"""Create the offline M36 field guide from the R3 route and Cycles views."""
+"""Create the offline M37 field guide from the R3 route and Cycles views."""
 import csv
 from html import escape
 import io
@@ -6,7 +6,14 @@ import re
 
 VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze","before","snowbend","chute","fallreturn","stonebed","oldbed","heathsoil","bluesnow","pre14","post14","cedar","oldcedar","begin","lab00","map00","map16","oldrung","cove","banks","barebank","oldstart","arrival","seated","register00","previous","kiosk","ready","bareheath","shelter","reedline","tawny","grassfall","uppergrass","icefall","lab16","bridge","oldice","core0","midspan","return","oldbridge","oldreturn","ahead","lowstep","whitebend","quietbend","driftcrest","skyopen","stars","powder","foot","crestwalk"]
 
+LABS=[f'{state}{cp:02d}' for cp in range(0,33,4) for state in ('idle','read')]
+NEW={'bank':'powder','bend':'crestwalk','soil':'stonebed'}
+SIGNAL=['reply','auto','lowblue','lowauto','amber','standby']
+VIEWS+=LABS+list(NEW)+SIGNAL
+
 def image_path(name):
+    if name in LABS:return 'Blender/Views/Kagami-M37-'+name+'.webp'
+    if name in NEW or name in SIGNAL:return 'Blender/Views/Kagami-M37-'+NEW.get(name,name)+'.png'
     if name in ('powder','foot','crestwalk'):return 'Blender/Views/Kagami-M36-'+name+'.png'
     return _original_path(name).removesuffix('.png')+'.webp'
 
@@ -59,8 +66,10 @@ header .stamp,footer .stamp{color:var(--orange)}
 .hero{grid-template-columns:1fr 1fr;align-items:center}
 .half{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:20px}
 .tiles{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:24px}
-.post{grid-template-columns:1.12fr 1fr;align-items:center;border-top:1px solid var(--line);padding:24px 0}
+.post{grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start;border-top:1px solid var(--line);padding:24px 0}
 .post:target{background:#e4ebe0;outline:10px solid #e4ebe0}
+.post .pair{margin:0}.post svg{margin:14px 0}.post .pair label{padding:11px 12px;margin:6px 5px 12px 0;background:#e3e8df;border-radius:4px}
+.post .pair label:has(input:checked){background:var(--green);color:white}.post .pair input{accent-color:var(--orange)}
 .post h3{font-size:1.6rem}.post .title{font-weight:700;color:var(--green)}
 .facts{grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);padding:24px 0}
 .facts strong{display:block;font-size:clamp(1.15rem,2.1vw,1.65rem);font-variant-numeric:tabular-nums}
@@ -144,7 +153,7 @@ def field_guide(data,rev):
     assert len(stations)==33 and len(route)==9601
     assert stations==route[::300] and float(stations[-1]['altitude_m'])==6553.5
     labels=[
-      ('鏡湖','光を受け取る','受光器を開いて山頂からの光を待ちます。信号の到着後にもう一度 OPEN を押すと、山頂に青い返信が届きます。写真は返信直後です。'),
+      ('鏡湖','光を受け取る','受光器を開いて山頂からの光を待ちます。信号の到着後にもう一度 OPEN を押すと、山頂に青い返信が届きます。'),
       ('裏見の滝','水量と電力を比べる','水門で流量を変えてから LOAD で負荷を調整します。落差 5 m、効率 60% なら、流量 3 L/s で約 88.3 W。25 W の電灯を何灯点けられるでしょうか。'),
       ('風の草原','風上を見つける','吹流しの先端が風下です。WIND を押すと風向計が 60 度ずつ回ります。矢印を風上に向けると、風速 6 m/s の表示が現れます。'),
       ('白雲デッキ','雲から出ている峰を数える','CLOUDS で白い雲の層を上げます。模型には高さの違う五つの峰があります。雲の上に残った数を表示と比べてください。'),
@@ -163,6 +172,8 @@ def field_guide(data,rev):
         assert path in data and name not in seen
         seen.add(name)
         w,h=(1920,1080) if name in ('powder','foot','crestwalk','whitebend','quietbend','driftcrest','skyopen','stars','ahead','lowstep','icefall','lab16','bridge','oldice','core0','oldbridge','oldreturn','midspan','return','cedar','oldcedar','begin','lab00','cove','banks','barebank','oldstart','arrival','seated','register00','previous','kiosk','ready') else (1440,810) if navigation else (1280,720)
+        if name in LABS:w,h=1440,810
+        if name in NEW or name in SIGNAL:w,h=1920,1080
         lazy='' if name=='gallery' else ' loading="lazy"'
         return (f'<figure><a href="{path}"><img{lazy} src="{path}" width="{w}" height="{h}" '
                 f'alt="{escape(caption)}"></a><figcaption>{escape(caption)}</figcaption></figure>')
@@ -176,7 +187,7 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M36</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M37</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
 <p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。足元の踏み跡、登りと下りの道標、谷の森、雲海、携帯地図を Blender Cycles で撮影しました。全 37 枚のうち雪の折り返しの 2 枚と鏡湖で座った 1 枚は目の高さ 1.10 m、ほかの写真は約 1.60 m です。Unity と VRChat の動作は未確認です。</p>
 </div>{photo('gallery','氷壁の間を通る本線　11.33 km・標高 '+altitude(route[4532])+' m')}</div>
@@ -254,8 +265,10 @@ def field_guide(data,rev):
 <p>本線 10,020 m 地点で少し下を向き、石の間を通る踏み跡を見てください。土や岩が顔を出す区間でも足元には歩ける余裕があります。狭く見える跡に沿って一列で進む必要はありません。</p>
 <fieldset class="pair gravel"><legend>岩壁の手前で足元を比べる</legend>
 <label><input name="pebbles" type="radio" value="new" checked>石と踏み跡</label>
+<label><input name="pebbles" type="radio" value="sky">斜面を調整する前</label>
 <label><input name="pebbles" type="radio" value="old">元の路面</label>'''
-    page+='<div class="current">'+photo('stonebed','M22　標高 3,851.7 m。石が露出する路肩と踏み固めた部分を見比べてください。')+'</div>'
+    page+='<div class="current">'+photo('soil','M37　石の粒が残る中央から左の斜面へ、光の変化をたどれます。')+'</div>'
+    page+='<div class="haze">'+photo('stonebed','M22　標高 3,851.7 m。石が露出する路肩と踏み固めた部分を見比べてください。')+'</div>'
     page+='<div class="prior">'+photo('oldbed','M21　同じ地点で撮影した旧路面。')+'</div></fieldset>'
     page+='''<h3>草原から岩場へ</h3>
 <p>風の草原を過ぎたら、土の色と草丈の変化を見てください。7,015 m 地点からは、左に穂のついた草、右に橙の道標が見えます。</p>
@@ -290,10 +303,15 @@ def field_guide(data,rev):
 <p>CP27 から測量所を経て CP29 へ。風で雪がかぶると、足跡はところどころ途切れます。杭の白い帯が次の目印です。進行方向に迷ったら、携帯地図で次の番号と自分の向きを確かめてください。</p>
 <fieldset class="pair snowtrack"><legend>標高 5,976 m の稜線・眼高 1.60 m</legend>
 <label><input name="snowtrack" type="radio" value="new" checked>雪に残る足跡</label>
+<label><input name="snowtrack" type="radio" value="sky">光の境目を直す前</label>
 <label><input name="snowtrack" type="radio" value="old">以前の縁取り</label>'''
-    page+='<div class="current">'+photo('powder','M36　測量所へ続く斜面。足元から遠くの杭に目を移します。')+'</div>'
+    page+='<div class="current">'+photo('bank','M37　左の青い氷の手前で、斜面から登山道にかけて影の境目が薄くなります。')+'</div>'
+    page+='<div class="haze">'+photo('powder','M36　測量所へ続く斜面。足元から遠くの杭に目を移します。')+'</div>'
     page+='<div class="prior">'+photo('driftcrest','M34　同じ 20,652.5 m 地点で左右の縁取りがあったとき。')+'</div></fieldset>'
     page+='<div class="half">'+photo('foot','20,622.5 m　浅く残る爪先とかかと。現地のプレイヤーの履歴とは無関係です。')+photo('crestwalk','20,660 m　青い氷と白帯のついた杭が見えてきます。')+'</div>'
+    page+='<div class="half">'+photo('bend','M37　同じ 20,660 m 地点です。左の崖と道のつながりを見比べてください。')+'''<article><h3>稜線の雪の光り方</h3>
+<p>道の両側にあった濃い線は、道と斜面の境目で光の当たり方を別々に計算していたためです。M37 では境界の頂点で法線をそろえました。道幅や崖の位置は同じです。</p>
+<p><a href="QA/shoulders.txt">2 枚の雪道を測った結果</a></p></article></div>'''
     page+='''<article><h3>地図を開くと雪が止まります</h3><p>PC は J を 1 回、VR は左グリップを続けて 2 回押すと携帯地図を開けます。表示中は降雪が止まり、閉じると再び現地の天候に戻ります。チェックポイントと梯子の近くでも自動で止まります。</p>
 <p>各キャンプの SNOW で降雪を自分だけオフにできます。VISTA は雲と遠景の切り替えです。</p>
 <p>上の比較と稜線の写真は、Unity 用の発生量・大きさ・落下速度を使って Blender で撮影した静止画です。実機の雪の動きとステレオでの見え方は未確認です。</p></article>'''
@@ -378,26 +396,55 @@ def field_guide(data,rev):
     page+='<p>下りは 24 から 1 へ進みます。最終段で NEXT が EXIT に変わります。どちらも Blender で撮影した操作例です。</p>'
     page+='''<p>実機での足場への接地と視点移動は未検証です。</p></section><section id="labs"><div class="stamp">05　 /　 FIELD STATIONS</div>
 <h2>9 つのキャンプで試すこと</h2><p>調べたい装置に照準を合わせると操作案内が出ます。各図には観測地点の間を結ぶ 3 km の本線を示しています。右が北で、縮尺は図ごとに異なります。橙の丸を選ぶと、その地点の説明に移ります。</p>'''
+    page+='''<p>各装置で「操作する前」と「試した結果」を選ぶと、同じ場所で撮った 2 枚を切り替えられます。写真を選ぶと拡大します。操作例は初期状態からの回数です。水門と光通信は他の人と共有するため、途中で参加すると表示が変わっていることがあります。</p>'''
+    states=[
+        ('OPEN で受光器を開きます。','信号が届いてから OPEN でもう一度応答すると、REPLY SENT と表示されます。'),
+        ('流量は 0 L/s。電灯 3 個が負荷としてつながっています。','水門を 3 回、LOAD を 1 回操作。出力は 88.3 W で、接続した電灯 1 個が光ります。'),
+        ('目盛り 0 度から始めます。','WIND を 3 回。180 度で風上を向き、風速 6 m/s を読み取れます。'),
+        ('雲の上に 5 座すべてが出ています。','CLOUDS を 3 回。雲が 51 cm 上がり、2 座が残ります。'),
+        ('左端の第 1 層で気泡は 2 個です。','ICE を 3 回。第 4 層の白い気泡は 11 個です。'),
+        ('遮光板が開いていると北斗七星の 7 個が見えます。','SKY を 1 回。遮光板を閉じると、ミザールの左上にアルコルが見えます。'),
+        ('尾根に遮られた上段の経路です。','RADIO を 1 回。下段の中継経路が選ばれ、受信を示す印が光ります。'),
+        ('二つの印が左右にずれています。','SURVEY を 3 回。目盛り 4 で照準が重なり、斜距離 1,979 m が表示されます。'),
+        ('CP32 を通過して、展望台で照準を合わせます。','ASSIST を押してから鏡を押し、湖畔で手動返信したときの青い表示です。')]
     for k,(name,title,body) in enumerate(labels):
         i=k*4
         row=stations[i]
-        page+=f'''<article class="post" id="cp{i:02d}">{plan(route,min(i,28),min(i+4,32))}
+        idle,active=states[k]
+        page+=f'''<article class="post" id="cp{i:02d}">
 <div><small>CP{i:02d}　 /　 {3*k} km　 /　 {altitude(row)} m</small><h3>{name}</h3>
-<p class="title">{title}</p><p>{body}</p><a href="#profile">行程に戻る</a></div></article>'''
-
+<p class="title">{title}</p><p>{body}</p>{plan(route,min(i,28),min(i+4,32))}
+<a href="#profile">行程に戻る</a></div>
+<fieldset class="pair lab"><legend>{name}の操作例</legend>
+<label><input type="radio" name="lab{i:02d}" value="old" checked>操作する前</label>
+<label><input type="radio" name="lab{i:02d}" value="new">試した結果</label>
+<div class="prior">{photo(f'idle{i:02d}',idle)}</div>
+<div class="current">{photo(f'read{i:02d}',active)}</div>
+</fieldset></article>'''
     page+='''</section><section id="signal"><div class="stamp">06　 /　 LIGHT LINK</div>
 <h2>山頂から見た青い返信</h2>
 <p>湖畔と山頂の光路は約 13.06 km。山頂からの送信後 6.4 秒で湖畔の表示が変わります。15 秒になるまでに湖畔で OPEN を押すと山頂に青い光が届きます。返信がなければ自動受信となり、青は点きません。時間は展示用の演出です。</p>
 '''
 
-    page+='''<p><a href="QA/beacons.txt">観測位置の遮蔽検査</a></p></section>
+    page+='''<p>写真を切り替える前に、中央から少し右下を探してみてください。点灯と消灯を見比べるには、画像を開いて原寸で見ると分かりやすくなります。</p>'''
+    for lit,dark,caption,left,right in [
+        ('amber','standby','鏡湖・目高 1.65 m','待機中','山頂の送信光'),
+        ('reply','auto','山頂・右へ 1.50 m・目高 1.65 m','返信なし','湖畔の手動返信'),
+        ('lowblue','lowauto','山頂・左へ 2.25 m・目高 1.10 m','低い目線で返信なし','低い目線で手動返信')]:
+        page+=f'''<fieldset class="pair beam"><legend>{caption}</legend>
+<label><input name="{lit}" type="radio" value="old" checked>{left}</label>
+<label><input name="{lit}" type="radio" value="new">{right}</label>
+<div class="prior">{photo(dark,caption+'　'+left)}</div>
+<div class="current">{photo(lit,caption+'　'+right)}</div></fieldset>'''
+    page+='''<p>3 組とも垂直視野 60 度で、視線を水平方向に 10 度、上下に 5 度ずらしています。霧と光点は Blender による近似です。Unity での描画、通信と VR での見え方は未検証です。</p>
+<p><a href="QA/photometry.txt">光点の大きさと色の比較</a>　<a href="QA/beacons.txt">観測位置の遮蔽検査</a></p></section>
 <section id="files"><div class="stamp">07　 /　 WORKSHOP</div><h2>制作データを開く</h2>
 <p>まず <a href="README.md">導入手順</a> を確認します。新しい Worlds プロジェクトには <a href="Kagami-Worlds-Import.zip">インポート用 ZIP</a> の Assets/Kagami を展開します。既存の Unity を終了したり、別のプロジェクトの上に展開したりしないでください。</p>
 <p><a href="Blender/Kagami-6553p5.blend">Blender ファイル</a> には 98 台のカメラがあります。展示を切り替えるときは「01 Arrival」と「02 Experiment」の片方だけを表示します。</p>
 <p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/hillside.txt">斜面の境界</a>　<a href="QA/seracs.txt">氷の柱</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/talus.txt">岩と氷の接地</a>　<a href="QA/arrivals.txt">着地点</a>　<a href="QA/heading.txt">方位表示</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M36　 /　 ROUTE 3</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M37　 /　 ROUTE 3</div>
 <p>作品識別名は KAGAMI 65535、山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')

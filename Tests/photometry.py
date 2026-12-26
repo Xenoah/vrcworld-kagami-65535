@@ -40,7 +40,7 @@ for on,off in [('reply','auto'),('lowblue','lowauto'),('amber','standby')]:
     assert len(X)>140,len(X)
     bounds=(np.ptp(X)+1,np.ptp(Y)+1)
     print('Changed pixels within 13 px of target',len(X),'bounds %d x %d'%bounds)
-    for tag,mask in [('core',core),('blue band',band),('dark rim',rim),('background',outer)]:
+    for tag,mask in [('core',core),('amber band' if on=='amber' else 'blue band',band),('dark rim',rim),('background',outer)]:
         print(tag,'mean linear RGB on',np.round(lit[mask].mean(axis=0),3),
               'off',np.round(dark[mask].mean(axis=0),3))
     print('Median brightness lit core %.3f / dark rim %.3f'%(np.median(luma[core]),np.median(luma[rim])))
