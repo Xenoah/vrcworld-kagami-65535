@@ -7,7 +7,7 @@ import subprocess,tempfile
 shader=Path(__file__).resolve().parents[1]/'Unity/Assets/Kagami/Landscape.shader'
 src=shader.read_text()
 assert 'float above=i.worldPos.y+3201.45' in src and 'o.Albedo=saturate(cover*(.41+.59*dry)*bed)' in src
-assert '#pragma shader_feature_local _ KAGAMI_PATH KAGAMI_SHORE' in src
+assert '#pragma shader_feature_local _ KAGAMI_PATH KAGAMI_SHORE KAGAMI_FIRN' in src
 assert src.count('CGPROGRAM')==src.count('ENDCG')==1
 assert 'half4 chips=tex2D(_Gravel,field*.219);' in src
 assert 'abs(i.uv_Field.x-drift)' in src and 'max(.14,patina)' in src
@@ -36,9 +36,10 @@ with tempfile.TemporaryDirectory() as temp:
     binary=Path(temp)/'check.spv'
     code.write_text(header+body+wrapper)
     for gamma in [False,True]:
-        for mode in ('base','path','shore'):
+        for mode in ('base','path','shore','firn'):
             path=mode=='path'
             keywords=(['-DUNITY_COLORSPACE_GAMMA=1'] if gamma else [])+(['-DKAGAMI_PATH=1'] if path else [])
+            if mode=='firn':keywords.append('-DKAGAMI_FIRN=1')
             if mode=='shore':keywords.append('-DKAGAMI_SHORE=1')
             test=subprocess.run(['glslangValidator','-D','-S','frag','-e','main','--hlsl-dx9-compatible',
                 '--auto-map-bindings','-V',*keywords,'-o',str(binary),str(code)],capture_output=True)
@@ -48,6 +49,7 @@ with tempfile.TemporaryDirectory() as temp:
             reads=listing.count('OpImageSample')
             assert reads==(4 if path else 3),reads
             print('gamma',gamma,'surface',mode,'texture sample instructions',reads)
+print('PASS 2 firn variants, three field reads and no extra texture sample instruction.')
 print('PASS 2 shore variants using three shared field reads, HLSL and SPIR-V only.')
 print('PASS 4 extracted surface-function variants, glslang and SPIR-V validation. No Unity shader import.')
 fir=shader.with_name('Bough.shader').read_text()

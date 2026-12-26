@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study29')
+out=root/'work'/os.getenv('SHOOT','study30')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -368,6 +368,67 @@ def heath_surface(bs,add,wire):
     wire(cut,0,bs,'Alpha')
     bs.inputs['Roughness'].default_value=.85
 
+def ice_surface(bs,add,wire,tone):
+    import numpy as np
+    ice=bpy.data.images.get('KAGAMI • firn')
+    if not ice:
+        data=np.fromfile(root/'Unity/Assets/Kagami/Editor/Firn.bytes',np.uint8)
+        ice=bpy.data.images.new('KAGAMI • firn',512,512,alpha=True)
+        ice.alpha_mode='CHANNEL_PACKED'
+        ice.colorspace_settings.name='Non-Color'
+        ice.pixels.foreach_set(data.astype('f')/255.)
+        ice.update();ice.pack()
+    pos=add('NewGeometry')
+    def layer(tag,u,v):
+        pt=add('CombineXYZ')
+        for index,(x,y,z) in enumerate((u,v)):
+            axis=add('VectorMath',operation='DOT_PRODUCT')
+            axis.inputs[1].default_value=(x,z,y)
+            wire(pos,'Position',axis,0);wire(axis,'Value',pt,index)
+        img=add('TexImage');img.image=ice;img.extension='REPEAT'
+        img.label=tag;wire(pt,0,img,0)
+        rgba=add('SeparateXYZ');wire(img,'Color',rgba,0)
+        return (rgba,0),(rgba,1),(rgba,2),(img,'Alpha')
+    deep=layer('Depth',(.093,.019,.063),(.004,.21,.007))
+    seam=layer('Seam',(-.13,.031,.212),(-.015,.226,-.007))
+    dust=layer('Dust',(.63,.057,-.34),(.38,.098,.61))
+    def link(value,node,key):
+        if isinstance(value,tuple) and len(value)==2:wire(*value,node,key)
+        else:node.inputs[key].default_value=value
+    def op(mode,a,b):
+        n=add('Math',operation=mode)
+        link(a,n,0);link(b,n,1)
+        return n,0
+    def sum3(a,b,c):return op('ADD',a,op('ADD',b,c))
+    def mul(a,b):return op('MULTIPLY',a,b)
+    def cap(x):return op('MINIMUM',1.,x)
+    def mix(a,b,t):
+        m=add('MixRGB');link(t,m,0);link(a,m,1);link(b,m,2)
+        return m,0
+    def smooth(a,b,t):
+        blend=add('MapRange',interpolation_type='SMOOTHSTEP');link(t,blend,0)
+        blend.inputs[1].default_value=a;blend.inputs[2].default_value=b
+        return blend,0
+    crack=cap(sum3(deep[0],mul(.77,seam[0]),mul(.32,dust[0])))
+    lip=cap(sum3(deep[3],mul(.66,seam[3]),mul(.27,dust[3])))
+    frost=smooth(.39,.87,sum3(mul(.55,seam[2]),mul(.32,deep[2]),mul(.13,dust[2])))
+    normal=add('SeparateXYZ');wire(pos,'Normal',normal,0)
+    slope=smooth(.27,.82,(normal,2))
+    wash=sum3(mul(.26,frost),mul(.53,slope),mul(.38,lip))
+    hue=mix(tone,(.90**2.2,.966**2.2,1.,1.),cap(wash))
+    clr=mix(hue,(.126**2.2,.341**2.2,.47**2.2,1.),mul(.77,crack))
+    gain=sum3(.41,sum3(mul(.46,deep[1]),mul(.39,seam[1]),mul(.22,dust[1])),mul(.36,lip))
+    shade=add('VectorMath',operation='SCALE')
+    wire(*clr,shade,0);wire(*gain,shade,'Scale')
+    wire(shade,0,bs,'Base Color');wire(shade,0,bs,'Emission Color')
+    bs.inputs['Emission Strength'].default_value=.065
+    # Blender-only bump, transmission colour remains opaque as in Unity.
+    ridge=add('Bump');ridge.inputs['Strength'].default_value=.64;ridge.inputs['Distance'].default_value=.072
+    wire(*sum3(mul(.53,deep[1]),mul(.32,lip),mul(-.83,crack)),ridge,'Height')
+    chips=add('Bump');chips.inputs['Strength'].default_value=.37;chips.inputs['Distance'].default_value=.014
+    wire(*dust[1],chips,'Height');wire(ridge,0,chips,'Normal');wire(chips,0,bs,'Normal')
+    wire(*op('ADD',.25,mul(.46,frost)),bs,'Roughness')
+
 materials={}
 def shader(col,name):
     kind='gravel' if name.startswith('Deck_') else 'meadow' if name.startswith('Meadow') else 'ice' if name.startswith(('Glacier','Lab16','IceCut')) and col not in ['CA873D','193643','884932','384853','FFCC7B','FF691D','F2F6F8'] else 'water' if name=='Lake' else 'wood' if col in ['9B6245','AC7953','A26B48','B27D55','955B3D','884932'] else 'relief' if name.startswith(('Massif','Skirt','Flora','Ridge')) else 'solid'
@@ -413,6 +474,9 @@ def shader(col,name):
     if kind=='ice':
         inp['Roughness'].default_value=.32;inp['Metallic'].default_value=.085
         inp['Subsurface Weight'].default_value=.085
+        if not name.startswith('Lab16') or col in ('2C627C','438AA9','5CABC5','6EC5D9','ACECF0','84CDD9','9AD5E3','BEE5EF','E7F6FC'):
+            ice_surface(bs,add,wire,c)
+            return ma
     if kind=='shore':island(bs,add,wire,c,.096 if name.startswith('Foreshore') else 1.72)
     if kind=='sedge':heath_surface(bs,add,wire)
     if kind=='fir':fir_surface(bs,add,wire,c)

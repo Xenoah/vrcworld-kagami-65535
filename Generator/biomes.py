@@ -22,7 +22,11 @@ def serac(emit,a,b,r,t,k):
             f=angle+.125*h
             width=(r*(1-h)+t*h)*rad
             dz=(slope*width*cos(f)+rng.uniform(-.45,.58)) if j==3 else .24*sin(2*angle+k)
-            ring.append(center+np.array([width*cos(f),width*sin(f),dz]))
+            p=center+np.array([width*cos(f),width*sin(f),dz])
+            # Blunt fragments break unevenly but the crest must not fold
+            # back through the narrow, pale compression seam below it.
+            if j==3:p[2]=max(p[2],previous[len(ring)][2]+.105)
+            ring.append(p)
         if previous:
             for i in range(n):
                 m=(i+1)%n

@@ -1205,7 +1205,7 @@ public class SceneTest
         KagamiLayout.Create();
         KagamiAudit.CheckBindings();
         CheckImportGuards();CheckMeshWidths();
-        Assert(Texture2D.generated==5,"shared terrain data");
+        Assert(Texture2D.generated==6,"shared terrain data");
         var heath=All<MeshRenderer>().Where(r=>r.name.EndsWith("_BFA153")).ToArray();
         Assert(heath.Length==5 && heath.Select(r=>r.sharedMaterial).Distinct().Count()==1,"sedge grouping");
         int clumps=0;
@@ -1241,6 +1241,37 @@ public class SceneTest
         }
         Assert(outcrops.Length==115 && blue==9 && outcrops.Select(x=>x.sharedMaterial).Distinct().Count()==9,"rock inventory");
         Console.WriteLine("PASS 106 scree and 9 layered ice meshes, 9 shared materials and no colliders.");
+        var iceFaces=All<MeshRenderer>().Where(r=>r.sharedMaterial &&
+            r.sharedMaterial.IsKeywordEnabled("KAGAMI_FIRN")).ToArray();
+        Assert(iceFaces.Length==40 && iceFaces.Count(r=>r.name.StartsWith("IceCut17"))==10 &&
+            iceFaces.Count(r=>r.name.StartsWith("Flora"))==9 && iceFaces.Count(r=>r.name.StartsWith("Lab16"))==9 &&
+            iceFaces.Count(r=>r.name.StartsWith("Glacier"))==12,"ice placements");
+        Assert(iceFaces.All(r=>r.sharedMaterial.GetFloat("_Ice")==1 &&
+            !r.sharedMaterial.IsKeywordEnabled("KAGAMI_PATH") && !r.GetComponent<Collider>()),"ice field scope");
+        foreach(var title in new[]{"CP16 Seracs","CP16 Fragments"})
+        {
+            var group=All<LODGroup>().Single(g=>g.name==title);
+            var tier=group.levels.Single();
+            Assert(group.size==2 && tier.draw.Length==9 && tier.draw.Distinct().Count()==9,"ice draw group");
+            bool large=title=="CP16 Seracs";
+            string zone=large?"Lab16_":"Glacier_";
+            int sum=0;
+            var center=group.transform.TransformPoint(group.localReferencePoint);
+            foreach(var renderer in tier.draw)
+            {
+                var mesh=renderer.GetComponent<MeshFilter>().sharedMesh;
+                Assert(renderer.name.StartsWith(zone) && renderer.sharedMaterial.IsKeywordEnabled("KAGAMI_FIRN"),"ice layer");
+                sum+=mesh.triangles.Length/3;
+                foreach(var pt in mesh.vertices)
+                    Assert(Vector3.Distance(pt,center)+(large?339f:177f)<=1f/tier.ratio+.001f,"ice reach");
+            }
+            Assert(sum==(large?14560:8784),"whole seracs visible");
+        }
+        Console.WriteLine("PASS 2 CP16 groups keep all nine layers of each ice formation together.");
+        var sheet=iceFaces.Select(r=>r.sharedMaterial.maps["_Field"]).Distinct().Single();
+        Assert(sheet.wrapMode==TextureWrapMode.Repeat &&
+            sheet.uploaded.SequenceEqual(File.ReadAllBytes("Assets/Kagami/Editor/Firn.bytes")),"ice field data");
+        Console.WriteLine("PASS 40 ice meshes. One repeated firn field and no additional colliders.");
         var shoreRocks=All<MeshRenderer>().Where(r=>r.name.StartsWith("Foreshore") ||
             new[]{"BC_364C44","BC_45584B","BC_4D6150","BC_3F5148"}.Contains(r.name)).ToArray();
         Assert(shoreRocks.Length==6 && shoreRocks.Select(x=>x.sharedMaterial).Distinct().Count()==5,"shoreline inventory");

@@ -18,7 +18,7 @@ Shader "Kagami/Landscape"
         CGPROGRAM
         #pragma target 3.0
         #pragma surface surf Lambert noforwardadd
-        #pragma shader_feature_local _ KAGAMI_PATH KAGAMI_SHORE
+        #pragma shader_feature_local _ KAGAMI_PATH KAGAMI_SHORE KAGAMI_FIRN
         sampler2D _Field;
         #if defined(KAGAMI_PATH)
             sampler2D _Gravel;
@@ -36,6 +36,27 @@ Shader "Kagami/Landscape"
         };
         void surf(Input i,inout SurfaceOutput o)
         {
+            #if defined(KAGAMI_FIRN)
+                // Ice layers cross the material seams of the three separate
+                // bands. Keep the metre-scale projection in full precision.
+                float3 x=i.worldPos;
+                half4 deep=tex2D(_Field,float2(dot(x,float3(.093,.019,.063)),dot(x,float3(.004,.21,.007))));
+                half4 layer=tex2D(_Field,float2(dot(x,float3(-.13,.031,.212)),dot(x,float3(-.015,.226,-.007))));
+                half4 grain=tex2D(_Field,float2(dot(x,float3(.63,.057,-.34)),dot(x,float3(.38,.098,.61))));
+                half crack=saturate(deep.r+.77*layer.r+.32*grain.r);
+                half lip=saturate(deep.a+.66*layer.a+.27*grain.a);
+                half frost=smoothstep(.39,.87,.55*layer.b+.32*deep.b+.13*grain.b);
+                half up=smoothstep(.27,.82,normalize(i.worldNormal).y);
+                half3 snow=half3(.90,.966,1.);
+                half3 cobalt=half3(.126,.341,.47);
+                #ifndef UNITY_COLORSPACE_GAMMA
+                    snow=GammaToLinearSpace(snow);
+                    cobalt=GammaToLinearSpace(cobalt);
+                #endif
+                half3 hue=lerp(_Color.rgb,snow,saturate(.26*frost+.53*up+.38*lip));
+                half gain=.41+.46*deep.g+.39*layer.g+.22*grain.g+.36*lip;
+                o.Albedo=saturate(lerp(hue,cobalt,.77*crack)*gain);
+            #else
             float3 w=i.worldPos*_Scale;
             float2 p=w.xz+float2(.191,-.294)*w.y;
             half4 broad=tex2D(_Field,p*.039);
@@ -118,6 +139,7 @@ Shader "Kagami/Landscape"
                 half patina=.976+.32*(chips.r-.5)+.16*(chips.a-.5)-.09*tread
                     +exposure*(2.07*(chips.g-.48)+.39*(chips.b-.278));
                 o.Albedo=lerp(o.Albedo,saturate(ground*max(.14,patina)),track);
+            #endif
             #endif
             o.Emission=.065*_Ice*o.Albedo;
             o.Alpha=1;

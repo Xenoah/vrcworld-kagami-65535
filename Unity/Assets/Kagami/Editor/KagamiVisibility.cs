@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 
 public static partial class KagamiLayout
 {
-    static Texture2D terrainField, boughField;
+    static Texture2D terrainField, boughField, firnField;
     static bool Needles(string name,string hex)
     {
         return (name.StartsWith("Flora") || name.StartsWith("BC_")) && (hex=="123737" || hex=="1F5141" ||
@@ -162,6 +162,21 @@ public static partial class KagamiLayout
         palette[key]=mat;
         return mat;
     }
+    static Texture2D CompressedIce()
+    {
+        if(firnField)return firnField;
+        var bytes=File.ReadAllBytes(Source+"Firn.bytes");
+        if(bytes.Length!=512*512*4)throw new InvalidDataException("Ice detail size");
+        firnField=new Texture2D(512,512,TextureFormat.RGBA32,true,true);
+        firnField.name="Firn";
+        firnField.wrapMode=TextureWrapMode.Repeat;
+        firnField.filterMode=FilterMode.Trilinear;
+        firnField.anisoLevel=2;
+        firnField.SetPixelData<byte>(bytes,0);
+        firnField.Apply(true,false);
+        AssetDatabase.CreateAsset(firnField,dest+"/Firn.asset");
+        return firnField;
+    }
     static bool Lakeshore(string name,string hex)
     {
         return (name.StartsWith("BC_") && (hex=="364C44" || hex=="45584B" ||
@@ -209,6 +224,11 @@ public static partial class KagamiLayout
             AssetDatabase.CreateAsset(grit,dest+"/Gravel.asset");
             mat.SetTexture("_Gravel",grit);
             mat.EnableKeyword("KAGAMI_PATH");
+        }
+        if(ice)
+        {
+            mat.SetTexture("_Field",CompressedIce());
+            mat.EnableKeyword("KAGAMI_FIRN");
         }
         if(shore)mat.EnableKeyword("KAGAMI_SHORE");
         mat.SetFloat("_Ice",ice?1:0);

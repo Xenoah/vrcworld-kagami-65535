@@ -749,6 +749,7 @@ if __name__=='__main__':
     biomes.decorate(sys.modules[__name__])
     import icefield
     icefield.place(sys.modules[__name__],pending)
+    icefield.bury(sys.modules[__name__])
     byways.stones(sys.modules[__name__])
     byways.install(sys.modules[__name__])
     crossings.install(sys.modules[__name__])

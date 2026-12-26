@@ -140,6 +140,29 @@ for o in shore:
     assert sum(n.type=='MATH' and n.operation=='ADD' and abs(n.inputs[1].default_value-3201.45)<.001 for n in nodes)==1
     assert len([x for x in nodes if x.type=='MAP_RANGE' and x.interpolation_type=='SMOOTHSTEP'])==5
 print('PASS 6 island and foreshore meshes with three shared field reads and the actual lake elevation.')
+firn=bpy.data.images['KAGAMI • firn']
+assert firn.packed_file and firn.alpha_mode=='CHANNEL_PACKED' and firn.colorspace_settings.name=='Non-Color'
+samples=np.empty(512*512*4,np.float32)
+firn.pixels.foreach_get(samples)
+assert np.array_equal(np.rint(samples*255),np.fromfile('Unity/Assets/Kagami/Editor/Firn.bytes',np.uint8))
+outcrops=0
+for name,obj in meshes.items():
+    if not (name.startswith(('Glacier_','IceCut17_')) or
+            (name.startswith('Flora') and name[-6:] in ('42789E','64B7CF','98D6E5')) or
+            (name.startswith('Lab16_') and name[-6:] in ('2C627C','438AA9','5CABC5','6EC5D9','ACECF0','84CDD9','9AD5E3','BEE5EF','E7F6FC'))):continue
+    mat=obj.data.materials[0]
+    layers={n.label:n for n in mat.node_tree.nodes if n.type=='TEX_IMAGE' and n.image==firn}
+    assert set(layers)=={'Depth','Seam','Dust'},name
+    for key,(u,v) in {'Depth':[(.093,.063,.019),(.004,.007,.21)],'Dust':[(.63,-.34,.057),(.38,.61,.098)],
+                       'Seam':[(-.13,.212,.031),(-.015,-.007,.226)]}.items():
+        coord=layers[key].inputs[0].links[0].from_node
+        for j,axis in enumerate([u,v]):
+            dot=coord.inputs[j].links[0].from_node
+            assert dot.operation=='DOT_PRODUCT' and dot.inputs[0].links[0].from_socket.name=='Position'
+            assert np.allclose(dot.inputs[1].default_value,axis,atol=1.e-7)
+    outcrops+=1
+assert outcrops==40
+print('PASS 40 ice meshes with matching firn bytes and 240 world projection vectors.')
 bedrock=[]
 for name,obj in meshes.items():
     if not name.startswith('Flora'):continue

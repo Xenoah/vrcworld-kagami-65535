@@ -226,6 +226,24 @@ public static partial class KagamiLayout
         stop.size=new Vector3(3.44f,3f,4.93f);
     }
 
+    // Keep the nine colours of each ice field together. Independent
+    // cutoffs by tint could leave a bright rim with its base missing.
+    static void IceBands(Transform parent,string title,List<Renderer> layers,float reach)
+    {
+        if(layers.Count!=9)throw new InvalidDataException("Missing ice colour band");
+        var bounds=layers[0].bounds;
+        var group=Node(title,parent,Vector3.zero);
+        foreach(var r in layers)
+        {
+            bounds.Encapsulate(r.bounds);
+            r.transform.SetParent(group.transform,true);
+        }
+        var lod=group.AddComponent<LODGroup>();
+        lod.localReferencePoint=group.transform.InverseTransformPoint(bounds.center);
+        lod.size=2f;
+        lod.SetLODs(new[]{new LOD(1f/(reach+bounds.extents.magnitude),layers.ToArray())});
+    }
+
     static void ConfigureVisibility(GameObject go,string name)
     {
         // Keep collision, checkpoint functions and the terrain independent of visual culling.
@@ -253,17 +271,19 @@ public static partial class KagamiLayout
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)
             throw new InvalidOperationException("Wait until edit mode and compilation are complete.");
-        if(!File.Exists(Source+"Park.bytes") || !File.Exists(Source+"Stations.csv") || !File.Exists(Source+"Views.bytes") || !File.Exists(Source+"Strata.bytes") || !File.Exists(Source+"Gravel.bytes") || !File.Exists(Source+"Bough.bytes") || !File.Exists(Source+"Sedge.bytes") || !File.Exists(Source+"Atlas.bytes"))
+        if(!File.Exists(Source+"Park.bytes") || !File.Exists(Source+"Stations.csv") || !File.Exists(Source+"Views.bytes") || !File.Exists(Source+"Strata.bytes") || !File.Exists(Source+"Gravel.bytes") || !File.Exists(Source+"Bough.bytes") || !File.Exists(Source+"Sedge.bytes") || !File.Exists(Source+"Firn.bytes") || !File.Exists(Source+"Atlas.bytes"))
             throw new FileNotFoundException("Place Kagami directly inside Assets before running.");
         if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         dest=AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets","KagamiStudy"));
-        palette.Clear();terrainField=null;boughField=null;
+        palette.Clear();terrainField=null;boughField=null;firnField=null;
         var geo=Node("01   Relief + walkway",null,Vector3.zero).transform;
         var cp=Node("02   Stations",null,Vector3.zero).transform;
         var misc=Node("03   Signals",null,Vector3.zero).transform;
         var passes=new Dictionary<string,Vector3[]>();
         var walks=new Dictionary<string,Vector3[]>();
+        var towers=new List<Renderer>();
+        var chips=new List<Renderer>();
         var blades=new List<Transform>();
         var names=new HashSet<string>();
         using(var r=new BinaryReader(File.OpenRead(Source+"Park.bytes")))
@@ -291,7 +311,12 @@ public static partial class KagamiLayout
                 go.AddComponent<MeshFilter>().sharedMesh=mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterial=Surface(name,color);
                 if(name.StartsWith("Rotor_")) blades.Add(go.transform);
-                ConfigureVisibility(go,name);
+                bool facet=color=="2C627C"||color=="438AA9"||color=="5CABC5"||
+                    color=="6EC5D9"||color=="84CDD9"||color=="9AD5E3"||
+                    color=="BEE5EF"||color=="E7F6FC"||color=="ACECF0";
+                if(facet && name.StartsWith("Lab16_"))towers.Add(go.GetComponent<MeshRenderer>());
+                else if(facet && name.StartsWith("Glacier_"))chips.Add(go.GetComponent<MeshRenderer>());
+                else ConfigureVisibility(go,name);
                 if(name.StartsWith("Pass"))passes.Add(name.Split('_')[0],verts);
                 if(name.StartsWith("Deck_") || name.StartsWith("Byway") || name.StartsWith("Pass"))
                 {
@@ -300,6 +325,8 @@ public static partial class KagamiLayout
                 }
             }
         }
+        IceBands(geo,"CP16 Seracs",towers,339f);
+        IceBands(geo,"CP16 Fragments",chips,177f);
         ObjectBands(geo);
         var rows=File.ReadAllLines(Source+"Stations.csv");
         if (rows.Length!=34) throw new InvalidDataException();
