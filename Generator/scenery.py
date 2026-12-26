@@ -3,7 +3,7 @@ from pathlib import Path
 from math import sin,cos,tau,pi,sqrt
 import random,struct,collections,sys,biomes,ravine,ranges,byways,crossings
 import numpy as np
-import landforms
+import landforms,talus
 
 ROOT=Path(__file__).resolve().parents[1]
 G=ROOT/'Generator'
@@ -444,10 +444,7 @@ def alpine():
                 height=13*ridge
                 reach=rnd(3.5,6.31)
                 gap=rnd(2.31,5.2)
-                for k,tint in enumerate(['42789E','64B7CF','98D6E5']):
-                    s=reach*(1-.15*k)
-                    rock(tint,(j*(w+gap+reach),rnd(-2,2),(.326*k-.149)*height),
-                         (s,rnd(8,13.3),height*.412+1.23),i+k)
+                talus.shelf(sys.modules[__name__],i,j,w+gap+reach,height,reach)
     R.seed(897246)
     for i in range(1,32):
         frame(i*300,'Rest%02d'%i)
@@ -712,4 +709,5 @@ if __name__=='__main__':
     crossings.install(sys.modules[__name__])
     import lettering
     lettering.install(P[::300],frame,box,geom)
+    talus.seat(sys.modules[__name__])
     save()
