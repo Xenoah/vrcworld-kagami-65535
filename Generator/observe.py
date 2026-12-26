@@ -1,6 +1,6 @@
 """Blender visual check for the apparent-size aid. Run after photograph.py,
 with the saved .blend open. No Unity shaders, Udon or VRChat are run here."""
-import bpy,csv,math,os
+import bpy,csv,math,os,sys
 from bpy_extras.object_utils import world_to_camera_view
 from pathlib import Path
 from mathutils import Vector
@@ -31,13 +31,40 @@ pair=os.getenv('PAIR')=='1'
 if pair:
     # At t=10s the amber pulse has passed. The handled reply alone should
     # show the blue aid. This is a visual study, not a network simulation.
-    shots=[('M30-reply',at(32,-20.74,-37.28,1.65),b-axis*675,True)]
-    bpy.data.collections['01 Arrival'].hide_render=True
-    bpy.data.collections['02 Experiment'].hide_render=False
+    options={'reply':(at(32,-20.74,-37.28,1.65),b-axis*675,True),
+             'lowblue':(at(32,-24.49,-37.10,1.10),b-axis*675,True),
+             'amber':(at(0,4.26,7.50,1.65),a+axis*720,False)}
+    names=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else list(options)
+    assert names and len(set(names))==len(names)
+    shots=[(n,*options[n]) for n in names]
+    controls={'reply':'auto','lowblue':'lowauto','amber':'standby'}
+    experiment=bpy.data.collections['02 Experiment']
+    arrival=bpy.data.collections['01 Arrival']
+    ack,=[o for o in experiment.objects if 'Blue return' in o.name]
+    labels=[(o,o.data.body) for o in experiment.objects if o.type=='FONT'
+            and ('HUMAN REPLY' in o.data.body or 'REPLY SENT' in o.data.body)]
+    assert len(labels)==2
+    # The snapshot of the interactive exhibit was taken at 6.5 seconds.
+    # Its three short-lived ridge lights have finished by t=10.
+    pulse=[o for o in experiment.objects if 'Ridge beacon' in o.name or
+           any(o.name.startswith('Relay '+str(i)) for i in (0,1,2))]
+    for o in pulse:o.hide_render=True
+    s.render.use_stamp=False
+    s.render.use_stamp_filename=False
     s.render.resolution_percentage=100
     s.cycles.seed=447
     s.render.use_persistent_data=True
 for name,eye,center,blue in shots:
+    if pair:
+        experiment.hide_render=not blue
+        arrival.hide_render=blue
+        ack.hide_render=False
+        for label,original in labels:label.data.body=original
+        print('EYE',name,'relative to station',tuple(round(v,3) for v in eye-(b if blue else a)),flush=True)
+        assert (eye-(b if blue else a)).length<18.
+        control='M37-'+controls[name]
+        name='M37-'+name
+    if (out/('Kagami-'+name+'.png')).exists():raise FileExistsError(name)
     cam=bpy.data.cameras.new(name)
     cam.sensor_fit='VERTICAL';cam.sensor_height=24;cam.lens=12/math.tan(math.radians(30))
     cam.clip_start=.05;cam.clip_end=14500
@@ -56,7 +83,8 @@ for name,eye,center,blue in shots:
         pixel=(xy.x*1920,xy.y*1080)
         print('PAIR target, pixels from bottom left',*pixel,flush=True)
         assert 130<abs(pixel[0]-960)<220 and 60<abs(pixel[1]-540)<120
-        assert not any((out/('Kagami-'+n+'.png')).exists() for n in [name,'M30-auto'])
+        assert not any((out/('Kagami-'+n+'.png')).exists() for n in [name,control])
+    if os.getenv("CHECK_ONLY")=="1":continue
     objects=[]
     for k,(radius,color) in enumerate([
         (.011,(.008,.022,.038)),(.0084,(.025,.43,1.) if blue else (1.,.35,.015)),
@@ -64,6 +92,9 @@ for name,eye,center,blue in shots:
         bpy.ops.mesh.primitive_circle_add(vertices=64,radius=radius*(center-eye).length,
             fill_type='NGON',location=center-k*.15*(center-eye).normalized())
         disk=bpy.context.object;disk.rotation_euler=view.rotation_euler
+        # Emissive geometry represents an unlit overlay with depth testing.
+        # It must not cast a shadow on the terrain or brighten other objects.
+        disk.visible_shadow=disk.visible_diffuse=disk.visible_glossy=disk.visible_transmission=False
         mat=bpy.data.materials.new('Signal layer');mat.use_nodes=True
         graph=mat.node_tree;node=graph.nodes.new('ShaderNodeEmission');node.inputs[0].default_value=(*color,1)
         graph.links.new(node.outputs[0],graph.nodes['Material Output'].inputs[0])
@@ -72,13 +103,9 @@ for name,eye,center,blue in shots:
     bpy.ops.render.render(write_still=True)
     for ob in objects:ob.hide_render=True
     if pair:
-        c=bpy.data.collections['02 Experiment']
-        lamp=[o for o in c.objects if 'Blue return' in o.name]
-        assert len(lamp)==1,[(o.name) for o in c.objects if 'return' in o.name]
-        lamp[0].hide_render=True
-        for o in c.objects:
-            if o.type!='FONT':continue
-            if 'HUMAN REPLY' in o.data.body:o.data.body='WHITE  /  AUTO RECEIVE'
-            elif 'REPLY SENT' in o.data.body:o.data.body='SIGNAL   /   REPLY'
-        s.render.filepath=str(out/'Kagami-M30-auto.png')
+        if blue:
+            ack.hide_render=True
+            for label,original in labels:
+                label.data.body='WHITE  /  AUTO RECEIVE' if 'HUMAN REPLY' in original else 'SIGNAL   /   REPLY'
+        s.render.filepath=str(out/('Kagami-'+control+'.png'))
         bpy.ops.render.render(write_still=True)
