@@ -266,7 +266,7 @@ public static partial class KagamiLayout
                 go.AddComponent<MeshRenderer>().sharedMaterial=Surface(name,color);
                 if(name.StartsWith("Rotor_")) blades.Add(go.transform);
                 ConfigureVisibility(go,name);
-                if(name.StartsWith("Deck_")) go.AddComponent<MeshCollider>().sharedMesh=mesh;
+                if(name.StartsWith("Deck_") || name.StartsWith("Byway")) go.AddComponent<MeshCollider>().sharedMesh=mesh;
             }
         }
         ObjectBands(geo);

@@ -1,7 +1,7 @@
 """Procedural art shared by Blender and Unity. Work in each station's X/right Y/forward Z/up frame."""
 from pathlib import Path
 from math import sin,cos,tau,pi,sqrt
-import random,struct,collections,sys,biomes,ravine
+import random,struct,collections,sys,biomes,ravine,ranges,byways
 import numpy as np
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -184,13 +184,7 @@ def backcountry():
     M=np.eye(3);O=np.zeros(3)
     # Forested banks extend beyond the edge of the lake. A distant shelf of
     # clouds below the summit leaves the main optical path entirely open.
-    for j in range(5):
-        group='Backbank%02d'%j
-        for i in range(44):
-            x=rnd(-3850,3850);y=-6260-j*530+sin(x/411)*163+rnd(-115,115)
-            h=-3230+j*300+rnd(0,72+j*140)
-            extent=rnd(320,900)
-            spire(v(x,y,-4560),v(x+rnd(-200,200),y,h),extent,4345+43*j+i)
+    R.seed(884941)
     for side in (-1,1):
         group='Foreshore%d'%(side+1)
         for j in range(50):
@@ -413,13 +407,16 @@ def alpine():
                     nt.extend([(m,m+1,m+w)[::side],(m+1,m+w+1,m+w)[::side]])
     for i in range(22,9564,8):
         frame(i,'Flora%02d'%(i//300))
+        R.seed(882122+i*21)
         side=R.choice([-1,1]);w=P[i,7]
+        if byways.fork(i):side=-byways.trails[i//300][0]
         for j in range(2):
             size=rnd(.7,2.7)
             x=side*(w+size*1.7)
-            c=R.choice(['435450','545B54','625D50'] if i<4400 else ['7493AE','BBD1DF','DAECF4'])
+            limit=4320+225*sin(i*.024)+94*sin(i*.19)+rnd(-235,235)
+            c=R.choice(['435450','545B54','625D50'] if i<limit else ['7493AE','BBD1DF','DAECF4'])
             rock(c,(x,rnd(-2,2),-.82*size),(size,size*1.8,size*1.4),i+j)
-        if i<2130:
+        if i<2130 and (i<1500 or sin(i*2.339)>(i-1500)/360-1):
             for j in [-1,1]:
                 px=j*(w+rnd(5,11));py=rnd(-3,3);ph=rnd(8,21)*(1-.38*i/2130);pk=R.choice([0,1,1,2,3])
                 pine(px,py,-4.7,ph,pk)
@@ -428,10 +425,19 @@ def alpine():
                 off=len(nv)
                 nv.extend([base+v(cos(tau*k/4)*.22*ph,sin(tau*k/4)*.22*ph,0) for k in range(4)]+[tip])
                 nt.extend([(off+k,off+(k+1)%4,off+4) for k in range(4)])
-        if 4310<i<4980:
+        if 4220<i<5100 and not byways.fork(i):
             for j in (-1,1):
-                for k in range(3):
-                    rock(['42789E','64B7CF','98D6E5'][k],(j*(w+6.7),rnd(-4,4),k*3.8-2),(4.7,12.5,6),i)
+                taper=max(0,min(1,(i-4250)/305,(5070-i)/211))
+                ridge=taper*(.59+.29*sin(i*.056+j*2.53)+.19*sin(i*.136+j))
+                if ridge<.137:continue
+                height=13*ridge
+                reach=rnd(3.5,6.31)
+                gap=rnd(2.31,5.2)
+                for k,tint in enumerate(['42789E','64B7CF','98D6E5']):
+                    s=reach*(1-.15*k)
+                    rock(tint,(j*(w+gap+reach),rnd(-2,2),(.326*k-.149)*height),
+                         (s,rnd(8,13.3),height*.412+1.23),i+k)
+    R.seed(897246)
     for i in range(1,32):
         frame(i*300,'Rest%02d'%i)
         banner((-3.94,1.6,0),3.98,-1)
@@ -544,64 +550,17 @@ def instruments():
                 tube('9CDFEC',q+fwd*j*.61,q+fwd*j*.618,.197,n=32)
             for j in [-1,1]:tube(iron,q+right*j*.13,q+right*j*.369,.09,n=16)
 
-def spire(base,tip,r,seed):
-    # Stratified rock with a wind-scoured cap and an asymmetric silhouette.
-    n=6 if abs(base[0])>2420 else 8
-    rng=random.Random(seed)
-    a0=rng.random()*tau
-    ring=[(a0+tau*(i+rng.uniform(-.27,.27))/n,rng.uniform(.64,1.28)) for i in range(n)]
-    drifts=[rng.uniform(-.06,.09) for i in range(n)]
-    previous=[]
-    for j,(level,w) in enumerate([(0,1.27),(.34,.91),(.64,.55),(.85,.31),(.98,.084)]):
-        layer=[]
-        for i,(a,r0) in enumerate(ring):
-            t=level+drifts[i]*(.11 if j==4 else 1)+rng.uniform(-.024,.024)
-            radius=r*w*r0*rng.uniform(.84,1.15)
-            layer.append(base*(1-t)+tip*t+v(radius*cos(a+level*.31),radius*sin(a+level*.31),0))
-        if j:
-            for i in range(n):
-                k=(i+1)%n
-                c=rng.choice(['637384','49586F','657886','566E82'])
-                if tip[2]>-540 and (j==4 or (j==3 and rng.random()<.48)):
-                    c=rng.choice(['BADEE7','D3EBF5','EDF5FA'])
-                geom(c,[previous[i],previous[k],layer[k],layer[i]],[(0,1,2,3)])
-        previous=layer
-    geom('D3EBF5' if tip[2]>-540 else '637384',previous,[list(range(n))])
-
 def strata():
     global group,M,O
     M=np.eye(3);O=np.zeros(3)
-    # Broken cloud banks, with a gap over the sight line between receiver and summit.
-    for j in range(12):
-        group='Cloud%02d'%j
-        for i in range(47):
-            x=rnd(1720 if j%6<=1 else 910,4120)*(-1 if j<6 else 1)
-            y=-1640+(j%6)*1130+rnd(-390,390)
-            h=-1470+rnd(-92,44)
-            rock(R.choice(['AEC5DB','DEE9F2','CBDDEB']),(x,y,h),(rnd(155,440),rnd(210,610),rnd(65,187)),i)
-    # Layered spires, visible in both directions, outside the playable corridor.
-    for side in [-1,1]:
-        for j in range(8):
-            group='Crags%d%02d'%(side+1,j)
-            for i in range(22):
-                y=rnd(-4700+j*1320,-3400+j*1320)
-                x=side*rnd(1560,4890)
-                base=np.interp(y,P[:,3],P[:,2])-rnd(980,1480)
-                height=rnd(650,2150);peak=min(base+height,3070)
-                q=v(x,y,base);r=rnd(215,550)
-                tip=v(x+rnd(-300,300),y+rnd(-290,290),peak)
-                for k in range(4):
-                    p=q+v(rnd(-.68,.68)*r,rnd(-.68,.68)*r,-160)
-                    end=tip+v(rnd(-.25,.25)*r,rnd(-.25,.25)*r,-rnd(0,232))
-                    if end[2]-p[2]<10 or (k>=(2 if abs(x)<3200 else 1)):continue
-                    spire(p,end,r,9388+side*5000+j*120+i*4+k)
+    ranges.ranges(P,buckets)
 
     # Three circumferential ranges close the far clip under a downward-looking sky.
     for j in range(3):
         radii=[7780,9580,11600]
         n=480
-        rs=[radii[j]+260*sin(k*tau*7/n+j*3)+430*sin(k*tau*4/n)+rnd(-170,170) for k in range(n)]
-        hs=[430+j*920+370*sin(k*tau*13/n+j)+270*sin(k*tau*31/n+3*j)+rnd(-270,270)for k in range(n)]
+        rs=[radii[j]+260*sin(k*tau*7/n+j*3)+430*sin(k*tau*4/n)+111*sin(k*tau*17/n+j) for k in range(n)]
+        hs=[430+j*920+370*sin(k*tau*13/n+j)+270*sin(k*tau*31/n+3*j)-216*abs(cos(k*tau*47/n+1.65*j))+93*sin(k*tau*71/n+j) for k in range(n)]
         for i in range(n):
             southern=max(0,-sin(tau*i/n))**2
             hs[i]-=southern*(2990-200*j+360*cos(6*tau*i/n))
@@ -624,7 +583,7 @@ def guides():
     for i in range(9600):
         group='Guides%02d'%(i//300)
         p=P[i:i+2]
-        if i<8 or i>=9592:continue
+        if i<8 or i>=9592 or byways.raw(i):continue
         for side in (-1,1):
             if i<4500 and i%10>2:continue
             # Two lines run inside the actual road edge, raised only 14 mm.
@@ -684,6 +643,7 @@ def save():
             if name.startswith(b'Deck_'):
                 k=int(name.split(bytes(1))[0][-2:])
                 col=[b'93603B',b'906541',b'927956',b'888073',b'85939D',b'92AABA',b'93AFC0',b'B6CAD6'][k//4]
+                if k in byways.wild:col=b'706E64'
                 h=struct.pack('<40s6sii',name,col,n,t)
             if name.startswith(b'Lake'):
                 vv=np.frombuffer(data,'<f4',count=3*n).reshape(-1,3).copy()
@@ -710,6 +670,8 @@ def save():
 if __name__=='__main__':
     camp();summit();falls();alpine();foothills();instruments();strata();guides();balcony();backcountry();furniture()
     biomes.decorate(sys.modules[__name__])
+    byways.stones(sys.modules[__name__])
+    byways.install(sys.modules[__name__])
     import lettering
     lettering.install(P[::300],frame,box,geom)
     save()

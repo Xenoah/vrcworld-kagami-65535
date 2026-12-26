@@ -52,6 +52,11 @@ public static class KagamiAudit
         Require(All<KagamiSound>().Single().beds.All(x=>x.clip),"sound clips");
         var floors=All<MeshCollider>().Where(x=>x.name.StartsWith("Deck_")).OrderBy(x=>x.name).ToArray();
         Require(floors.Length==32,"deck count");
+        foreach(string trail in new[]{"11","14","25"})
+        {
+            var fork=All<MeshCollider>().Single(x=>x.name.StartsWith("Byway"+trail+"_"));
+            Require(fork.sharedMesh!=null && !fork.convex && fork.sharedMesh.vertices.Length==442,"fork "+trail);
+        }
         foreach(var deck in floors)
             Require(deck.GetComponent<MeshRenderer>().sharedMaterial.shader.name=="Kagami/Landscape","trail material");
     }

@@ -48,7 +48,7 @@ def main():
             args.study.resolve(),'--python-exit-code','1','-P','Tests/blender_entry.py','-P','Tests/visitors.py')
     run('cost',python,'Tests/budget.py',*([args.reference.resolve()] if args.reference else []))
     run('scan',python,'Tools/traverse.py')
-    for name in ['visibility','volume','lookout','access','summit','approach','rests','transitions','sightlines','optics','beacons']:
+    for name in ['visibility','volume','lookout','access','summit','approach','rests','forks','transitions','sightlines','optics','beacons']:
         run(name,python,'Tests/'+name+'.py')
     print('PASS offline checks. Import SHA-256',digest)
     print('Logs in work/review. Unity Editor, PhysX, Udon compilation, VRChat and network transport were not run.')

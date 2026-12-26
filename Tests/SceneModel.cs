@@ -505,7 +505,9 @@ public class SceneTest
         var labs=All<KagamiInstrument>().OrderBy(l=>l.checkpoint).ToArray();
         var start=All<VRCSceneDescriptor>().Single().spawns.Single();
         Assert(start.name=="CP00" && log.stations.Length==33 && gates.Length==33,"entrance");
-        Assert(All<MeshCollider>().Length==32 && All<MeshCollider>().All(m=>m.sharedMesh.name.StartsWith("Deck_")),"solid decks");
+        var floors=All<MeshCollider>();
+        Assert(floors.Count(m=>m.sharedMesh.name.StartsWith("Deck_"))==32,"solid decks");
+        Assert(floors.Length==35 && new[]{"11","14","25"}.All(k=>floors.Count(m=>m.sharedMesh.name.StartsWith("Byway"+k+"_"))==1),"solid forks");
         Assert(controls.Length==23 && labs.Length==6 && sound.beds.All(b=>b.clip),"wiring");
         local.pos=start.position;local.grounded=true;Networking.now=110;
         foreach(var behaviour in All<UdonSharpBehaviour>())
