@@ -6,8 +6,10 @@ out=root/'work'
 out.mkdir(exist_ok=True)
 src=root/'Unity/Assets/Kagami'
 bundle=out/'Kagami-Worlds-Import.zip'
-paths=[*src.glob('*.cs'),*src.glob('*.shader'),*src.glob('Editor/*.cs'),src/'Editor/Park.bytes',src/'Editor/Views.bytes',src/'Editor/Stations.csv',*src.glob('Sound/*.wav')]
+paths=[*src.glob('*.cs'),*src.glob('*.shader'),*src.glob('Editor/*.cs'),src/'Editor/Park.bytes',src/'Editor/Views.bytes',src/'Editor/Strata.bytes',src/'Editor/Stations.csv',*src.glob('Sound/*.wav')]
 assert len(list(src.glob('Sound/*.wav')))==8
+assert (src/'Editor/Strata.bytes').stat().st_size==512*512*4
+assert all((src/name).is_file() for name in ['Landscape.shader','Signal.shader','Flurry.shader','AlpineWater.shader'])
 for audio in src.glob('Sound/*.wav'):
     with wave.open(str(audio)) as w:
         assert w.getframerate()==24000 and w.getnchannels()==1 and w.getsampwidth()==2 and w.getnframes()>0
@@ -33,4 +35,3 @@ with zipfile.ZipFile(bundle) as z:
     for key,digest in manifest.items():assert sha(z.read(key))==digest
 print(len(names),'meshes',tris,'triangles')
 print(bundle.name,bundle.stat().st_size,'bytes',sha(bundle.read_bytes()))
-

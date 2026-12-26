@@ -8,8 +8,44 @@ using UnityEngine.Rendering;
 
 public static partial class KagamiLayout
 {
+    static Texture2D terrainField;
+    static Material Ground(string name,string hex)
+    {
+        bool leaves=name.StartsWith("Meadow") || name.StartsWith("Flora") || name.StartsWith("MidFlora");
+        bool ice=name.StartsWith("Glacier") || name.StartsWith("Lab16");
+        bool slope=name.Contains("Skirt") || name.Contains("Ridge") || name.StartsWith("Massif");
+        string key=(leaves?"Grass":ice?"Serac":slope?"Relief":"Track")+hex;
+        if(palette.TryGetValue(key,out var existing))return existing;
+        if(!terrainField)
+        {
+            var data=File.ReadAllBytes(Source+"Strata.bytes");
+            if(data.Length!=512*512*4)throw new InvalidDataException("Terrain detail size");
+            terrainField=new Texture2D(512,512,TextureFormat.RGBA32,true,true);
+            terrainField.name="Strata";terrainField.wrapMode=TextureWrapMode.Repeat;
+            terrainField.filterMode=FilterMode.Trilinear;terrainField.anisoLevel=2;
+            terrainField.LoadRawTextureData(data);terrainField.Apply(true,false);
+            AssetDatabase.CreateAsset(terrainField,dest+"/Strata.asset");
+        }
+        var shader=Shader.Find("Kagami/Landscape");
+        if(!shader)throw new InvalidDataException("Missing landscape shader");
+        var mat=new Material(shader);
+        ColorUtility.TryParseHtmlString("#"+hex,out var c);mat.color=c;
+        mat.SetTexture("_Field",terrainField);
+        mat.SetFloat("_Ice",ice?1:0);
+        mat.SetFloat("_Scale",slope ? .073f : leaves ? .71f : ice ? .45f : 1.34f);
+        mat.SetFloat("_CullMode",leaves?0:2);
+        AssetDatabase.CreateAsset(mat,dest+"/"+key+".mat");
+        palette[key]=mat;
+        return mat;
+    }
+
     static Material Surface(string name,string hex)
     {
+        if(name.StartsWith("Deck_") || name.StartsWith("Meadow") || name.StartsWith("Glacier") ||
+           name.StartsWith("Massif") || name.Contains("Skirt") || name.Contains("Ridge") || name.Contains("Flora") ||
+           (name.StartsWith("Lab16") && (hex=="2C627C"||hex=="5CABC5"||hex=="438AA9"||hex=="6EC5D9"||
+             hex=="ACECF0"||hex=="84CDD9"||hex=="9AD5E3"||hex=="BEE5EF"||hex=="E7F6FC")))
+            return Ground(name,hex);
         bool stream=name.StartsWith("Falls_") && (hex=="87CEDE"||hex=="9CCFDE"||hex=="C3EBF5"||hex=="DAF5FF");
         if(name!="Lake" && !stream)return Paint(hex,hex=="FFDB88"||hex=="FB6929"||hex=="FF691D");
         string key="Water"+hex;
@@ -64,7 +100,7 @@ public static partial class KagamiLayout
                 AssetDatabase.CreateAsset(mesh,dest+"/"+name+".asset");
                 var go=Node(name,groups[key].root,Vector3.zero);
                 go.AddComponent<MeshFilter>().sharedMesh=mesh;
-                var renderer=go.AddComponent<MeshRenderer>();renderer.sharedMaterial=Paint(hex);
+                var renderer=go.AddComponent<MeshRenderer>();renderer.sharedMaterial=Surface(name,hex);
                 renderer.shadowCastingMode=ShadowCastingMode.Off;
                 groups[key].byLevel[tier].Add(renderer);
             }

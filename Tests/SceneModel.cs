@@ -179,10 +179,24 @@ namespace UnityEngine
         public string name;
         public static Shader Find(string n){return new Shader{name=n};}
     }
+    public enum TextureFormat {RGBA32}
+    public enum TextureWrapMode {Repeat}
+    public enum FilterMode {Trilinear}
+    public class Texture2D:Object
+    {
+        public string name;public int anisoLevel;
+        public TextureWrapMode wrapMode;
+        public FilterMode filterMode;
+        readonly int length;
+        public Texture2D(int w,int h,TextureFormat type,bool mipmap,bool linear){length=w*h*4;}
+        public void LoadRawTextureData(byte[] bytes){if(bytes.Length!=length)throw new Exception("Invalid texture");}
+        public void Apply(bool mipmaps,bool discard){}
+    }
     public class Material:Object
     {
         public Color color;public Shader shader;
         public Material(Shader s){shader=s;}
+        public void SetTexture(string key,Texture2D data){if(!data)throw new Exception(key);}
         public void SetFloat(string x,float f){}
         public void SetVector(string x,Vector4 v){}
         public void SetColor(string x,Color c){}
