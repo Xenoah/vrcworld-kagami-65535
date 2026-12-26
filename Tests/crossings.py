@@ -28,6 +28,17 @@ def shaft(lip,frame):
     top=caps.max(1)[:,1]
     assert np.allclose(top,.1815+.3*np.arange(24),atol=.001)
     assert all(b.name!='Foot plate' for b in boxes)
+    # Bound a level chart turning about the support centre. The reference
+    # camera faces out into the valley. No head translation in this test.
+    panel=list(objects(work/'climbmap.tsv'))
+    actual,=[b for b in panel if b.kind=='atlas']
+    assert np.allclose(actual.extent[:2],[.3861,.19305])
+    lower=lip-z*1.34+UP*top[11]
+    assert np.allclose((actual.p-lower)@frame.T,[.5863,1.554955,0.],atol=.001)
+    bound=max(np.linalg.norm((b.p-lower)[[0,2]]+i*b.extent[0]*b.rotation[0,[0,2]]
+                  +j*b.extent[2]*b.rotation[2,[0,2]]) for b in panel if b.kind!='text'
+                  for i in [-1,1] for j in [-1,1])
+    assert .701<bound<.71
     for k,h in enumerate(top):
         local=list(objects(work/('step%02d.tsv'%k)))
         foot,=[b for b in local if b.kind=='solid']
@@ -43,10 +54,12 @@ def shaft(lip,frame):
             if t.kind=='text' or t is foot:continue
             assert np.allclose(t.rotation,frame,atol=.0001)
             d=(t.p-p)@frame.T
-            assert np.linalg.norm(np.maximum(np.abs(d[[0,2]])-t.extent[[0,2]],0))>.6
+            assert np.linalg.norm(np.maximum(np.abs(d[[0,2]])-t.extent[[0,2]],0))>(.6 if t.name=='Plate trim' else bound)
         slab(p,x,z,.60,-.60,.60)
+        slab(p,x,z,bound,-bound,bound)
         # The plate sits inside this whole visible and physical envelope.
         slab(p-.13*UP,x,z,.66,-.66,.66)
+    print('Chart radius on axis %.4f m across 24 stops, no room-scale lean'%bound)
     print('PASS 24 cap heights match the 24 local plates, 0.28 m drift plus 0.32 m radius clear.')
 
 def check(cp,side):

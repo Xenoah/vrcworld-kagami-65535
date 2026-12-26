@@ -369,10 +369,10 @@ public class SceneTest
                 if(!b&&!draw&&!(m&&o.visible)&&!chart)continue;
                 var p=o.transform;
                 var size=b?p.scale.product(b.size):p.scale;
-                if(chart)size=o.name=="Camp chart"?new Vector3(2.68f,1.34f,.001f):new Vector3(1.08f,.54f,.001f);
+                if(chart)size=o.name=="Camp chart"?new Vector3(2.68f,1.34f,.001f):p.scale.product(new Vector3(1.08f,.54f,.001f));
                 string kind=chart?"atlas":m?"text":b&&b.isTrigger?"trigger":b&&u?"button":b?"solid":"detail";
                 w.WriteLine(String.Join("\t",kind,o.name,p.position,p.rotation.u,p.rotation.v,p.rotation.w,size,
-                    chart?"FFFFFF":draw?r.sharedMaterial.color.hex:"-",m?m.text.Replace("\n","|"):"-",m?m.characterSize:0));
+                    chart?"FFFFFF":draw?r.sharedMaterial.color.hex:"-",m?m.text.Replace("\n","|"):"-",m?m.characterSize*(subtree?p.scale.y:1f):0));
             }
         }
     }
@@ -614,7 +614,8 @@ public class SceneTest
         var datum=original.rungOrigin;
         var initial=original.landings;
         PlayerData.available=true;
-        int stops=0,trips=0,faults=0;
+        var atlas=All<KagamiAtlas>().Single();
+        int stops=0,trips=0,faults=0,maps=0;
         foreach(int from in new[]{2,3})
         {
             var key=keys.Single(b=>b.mode==13+from);
@@ -637,6 +638,7 @@ public class SceneTest
                 Assert(user.warps==first && !plate.gameObject.activeSelf,"remote or midair boarding");
                 user.grounded=true;
                 key.Interact();
+                atlas.log=log;
                 var facing=plate.forward;
                 for(int n=0;n<24;n++)
                 {
@@ -648,6 +650,16 @@ public class SceneTest
                         Vector3.Distance(user.facing.w,facing)<.001f && user.velocity.sqrMagnitude==0 &&
                         log.rungDisplay.text.Contains((level+1)+" / 24"),"support, step count or facing");
                     if(from==2 && !vr && saved==0)Export(root+"/step"+n.ToString("00")+".tsv",plate);
+                    user.pos=dest;
+                    atlas._Pulse();
+                    Assert(!atlas.pocket.activeSelf,"stale chart after climbing");
+                    atlas._Toggle();
+                    Assert(atlas.pocket.activeSelf && atlas.guide.text.Contains((from==2?"UP ":"DOWN ")+(level+1)+" OF 24") &&
+                           Math.Abs(double.Parse(atlas.reading.text.Split('/')[1].Trim().Split(' ')[0],CultureInfo.InvariantCulture)-(dest.y+5649))<.051,
+                           "rung map readout");
+                    Assert(Math.Abs(atlas.pocket.transform.localScale.x-.715f)<.0001f,"rung chart size");
+                    if(from==2 && !vr && saved==19 && level==11)Export(root+"/climbmap.tsv",atlas.pocket.transform);
+                    maps++;
                     if(n==7){ user.facing=Quaternion.LookRotation(plate.right); facing=plate.right; }
                     user.pos=dest;log.CheckFooting();key.Interact();log._Cross(from);
                     Input.step=true;update.Invoke(log,null);Input.step=false;
@@ -662,6 +674,12 @@ public class SceneTest
                     else { Input.step=true;update.Invoke(log,null);Input.step=false; }
                     stops++;
                 }
+                atlas._Pulse();
+                Assert(!atlas.pocket.activeSelf && log._Flight()==0,"stale chart at landing");
+                atlas._Toggle();
+                Assert(atlas.pocket.activeSelf && atlas.guide.text.Contains("CLIFF LADDER") &&
+                    atlas.pocket.transform.localScale.x==1f,"landing chart scale and hint");
+                atlas._Toggle();
                 var other=initial[5-from];
                 Assert(user.warps==first+25 && !plate.gameObject.activeSelf &&
                        Vector3.Distance(user.pos,other.position)<.001f,"wrong exit");
@@ -696,7 +714,9 @@ public class SceneTest
             }
             key.crossing=original;
         }
+        atlas.log=original;atlas._Pulse();
         user.headset=false;user.grounded=true;
+        Console.WriteLine("PASS "+maps+" ladder chart openings and automatic closures, height and direction readouts.");
         Console.WriteLine("PASS "+trips+" manual flights, "+stops+" rung stops, "+faults+" interruptions and no saved credit.");
     }
 

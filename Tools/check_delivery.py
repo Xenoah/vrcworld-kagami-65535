@@ -73,6 +73,7 @@ def check(source, expected=None):
     assert b'PASS 39 hills with smooth terrain' in data['QA/blender.txt']
     assert b'PASS 446 pairs of terrain-rooted trees' in data['QA/trees.txt']
     assert b'PASS two signal rounds' in data['QA/mono.txt']
+    assert b'PASS 3168 ladder chart openings and automatic closures' in data['QA/entry.txt']
     assert b'PASS 132 manual flights, 3168 rung stops, 792 interruptions' in data['QA/entry.txt']
     assert b'PASS 24 cap heights match the 24 local plates' in data['QA/crossings.txt']
     assert b'PASS 132 crossings' in data['QA/entry.txt']

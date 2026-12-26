@@ -32,6 +32,12 @@ public class KagamiLog : UdonSharpBehaviour
     private float nextRung;
     private float gripStart=-1f;
 
+    // Positive numbers ascend, negative numbers descend. Zero means away.
+    public int _Flight()
+    {
+        return rungFrom<0?0:rungFrom==2?rungIndex+1:-(rungIndex+1);
+    }
+
     private void Stow()
     {
         if (rungFrom<0) return;

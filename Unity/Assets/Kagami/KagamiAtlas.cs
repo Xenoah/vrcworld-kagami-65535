@@ -22,6 +22,7 @@ public class KagamiAtlas : UdonSharpBehaviour
     private int seen = -2;
     private float previousGrip = -1f;
     private Vector3 atOpen;
+    private int atRung;
 
     private void Start()
     {
@@ -156,7 +157,7 @@ public class KagamiAtlas : UdonSharpBehaviour
         VRCPlayerApi player=Networking.LocalPlayer;
         if (!Utilities.IsValid(player)) { pocket.SetActive(false); return; }
         Vector3 p=player.GetPosition();
-        if (Vector3.Distance(atOpen,p)>3f) { pocket.SetActive(false); return; }
+        if (atRung!=log._Flight() || Vector3.Distance(atOpen,p)>3f) { pocket.SetActive(false); return; }
         int cp=0;
         float best=99999f;
         for (int i=0;i<33;i++)
@@ -165,7 +166,8 @@ public class KagamiAtlas : UdonSharpBehaviour
             if (d<best) { cp=i; best=d; }
         }
         pointer.localPosition=Pin(p,1.08f,-.009f);
-        Guide(player,p,cp);
+        if (atRung==0) Guide(player,p,cp);
+        else guide.text="E    /    "+(atRung>0?"UP "+atRung:"DOWN "+(-atRung))+" OF 24    /    K OR R GRIP";
         reading.text="NEAR "+Code(cp)+"    /    "+Altitude(p.y+5649f)+" m    /    "+(seen<0?"LOADING":"BEST "+Code(seen));
     }
     public void _Toggle()
@@ -182,8 +184,13 @@ public class KagamiAtlas : UdonSharpBehaviour
         // A world-anchored map avoids steering a viewer's head or hands.
         located=false;
         atOpen=player.GetPosition();
+        atRung=log._Flight();
+        // Draw a nearer, proportionally smaller chart at a rung, at
+        // the same apparent angle, clear of the wall in a neutral stance.
+        float scale=atRung==0?1f:.715f;
+        pocket.transform.localScale=new Vector3(scale,scale,scale);
         pocket.transform.rotation=facing;
-        pocket.transform.position=view.position+facing*new Vector3(0,-.063f,.82f);
+        pocket.transform.position=view.position+facing*(new Vector3(0,-.063f,.82f)*scale);
         pocket.SetActive(true);
         Locate();
     }

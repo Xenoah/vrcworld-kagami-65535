@@ -28,7 +28,7 @@ namespace UnityEngine
     {
         public GameObject gameObject;
         public Quaternion rotation,localRotation;
-        public Vector3 position,localPosition;
+        public Vector3 position,localPosition,localScale;
         public void Rotate(float x,float y,float z,Space s){}
     }
     #endif
