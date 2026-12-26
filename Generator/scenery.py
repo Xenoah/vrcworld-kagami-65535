@@ -445,6 +445,7 @@ def alpine():
         for z in (.30,.65):box(iron,(-4.37,-.1,z),(.049,4.64,.055))
         box(planks[1],(-4.37,-.1,1.101),(.154,4.79,.088))
 def instruments():
+    pending=[]
     # Human-scale operations are installed by the editor on the right of the clear path.
     for cp in (8,12,16,20,24,28):
         frame(cp*300,'Lab%02d'%cp)
@@ -508,7 +509,7 @@ def instruments():
                 a=v(xx,y,-4-rnd(0,3));b=a+v(-.8*side,rnd(-1,1),rnd(8,18))
                 R.choice(['5785A7','69ACCF','9DE0E7','C2F2EF'])
                 r,t=rnd(1.5,2.38),rnd(.38,1.6)
-                biomes.serac(geom,a,b+up*rnd(.45,2.1),r,t,j)
+                pending.append((a,b+up*rnd(.45,2.1),r,t,j))
         if cp==20:
             box('0B172E',(x,1.43,1.8),(2.93,.18,1.34))
             for j in range(22):
@@ -541,6 +542,8 @@ def instruments():
                 tube(gold,q+fwd*j*.47,q+fwd*j*.61,.248,n=32)
                 tube('9CDFEC',q+fwd*j*.61,q+fwd*j*.618,.197,n=32)
             for j in [-1,1]:tube(iron,q+right*j*.13,q+right*j*.369,.09,n=16)
+
+    return pending
 
 def strata():
     global group,M,O
@@ -662,8 +665,10 @@ def save():
     print('Visibility meshes',len(detail))
     print('Park',count,'meshes',tri,'triangles',OUT.stat().st_size,'bytes')
 if __name__=='__main__':
-    camp();summit();falls();alpine();foothills();instruments();strata();guides();balcony();backcountry();furniture()
+    camp();summit();falls();alpine();foothills();pending=instruments();strata();guides();balcony();backcountry();furniture()
     biomes.decorate(sys.modules[__name__])
+    import icefield
+    icefield.place(sys.modules[__name__],pending)
     byways.stones(sys.modules[__name__])
     byways.install(sys.modules[__name__])
     crossings.install(sys.modules[__name__])
