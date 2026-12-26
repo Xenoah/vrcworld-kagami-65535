@@ -20,6 +20,7 @@ namespace UnityEngine
     {
         public float volume;
         public bool isPlaying;
+        public void Stop(){isPlaying=false;}
         public void Play(){ isPlaying=true; }
         public void PlayOneShot(AudioClip clip){}
     }

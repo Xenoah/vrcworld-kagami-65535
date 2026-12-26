@@ -252,6 +252,7 @@ namespace UnityEngine
         public bool playOnAwake,loop,isPlaying;
         public AudioClip clip;public float volume,spatialBlend,minDistance,maxDistance,dopplerLevel;
         public AudioRolloffMode rolloffMode;
+        public void Stop(){isPlaying=false;}
         public void Play(){isPlaying=true;}
         public void PlayOneShot(AudioClip c){if(!c)throw new Exception("Missing audio");}
     }
@@ -605,6 +606,60 @@ public class SceneTest
         }
         user.grounded=true;
         Console.WriteLine("PASS "+cases+" crossings and near/far fall returns, no gate credit or automatic transfers.");
+    }
+
+    static void CheckSound(KagamiSound sound,MeshCollider[] floors)
+    {
+        var user=Networking.LocalPlayer;
+        var previous=user.pos;
+        var beds=sound.beds;
+        Assert(beds.Length==5 && beds.All(b=>b.loop && b.clip && !b.playOnAwake && b.spatialBlend==0f),
+            "local loops");
+        Assert(sound.radio.spatialBlend==1f && sound.chime.spatialBlend==1f,"positional cues");
+        var route=floors.Where(b=>b.name.StartsWith("Deck_")).OrderBy(b=>b.name).Select(b=>b.sharedMesh.vertices).ToArray();
+        int maxVoices=0,total=0;
+        var live=new int[5];
+        for(int j=0;j<=9600;j++)
+        {
+            int deck=Math.Min(31,j/300);
+            int at=2*(j-deck*300);
+            user.pos=.5f*(route[deck][at]+route[deck][at+1]);
+            var old=beds.Select(b=>b.volume).ToArray();
+            sound._Listen();
+            int voices=0;
+            for(int i=0;i<beds.Length;i++)
+            {
+                var b=beds[i];
+                Assert((b.volume>0f)==b.isPlaying && b.volume>=0 && b.volume<=.17f,"stop silent loops");
+                Assert(Math.Abs(b.volume-old[i])<=.01201f,"fade too fast");
+                if(b.isPlaying){ voices++;live[i]++; }
+            }
+            Assert(voices>=1 && voices<=3,"inhomogeneous mix at "+j);
+            maxVoices=Math.Max(maxVoices,voices);
+            total+=voices;
+        }
+        Assert(live.All(n=>n>5),"missing elevation band");
+        for(int cp=0;cp<=32;cp+=4)
+        {
+            user.pos=sound.stations[cp].position;
+            for(int j=0;j<18;j++)sound._Listen();
+            var volume=beds.Select(b=>b.volume).ToArray();
+            Assert(volume.Sum()>.006f && volume.Max()<=.08501f,"camp volume");
+            sound.Interact();
+            for(int i=0;i<5;i++)Assert(Math.Abs(beds[i].volume-.4f*volume[i])<.0001f,"attenuation");
+            sound.Interact();sound._Listen();
+            Assert(sound.display.text.Contains("OFF") && sound.radio.volume==0 && sound.chime.volume==0 &&
+                   beds.All(b=>!b.isPlaying && b.volume==0),"immediate ambience mute");
+            sound.Interact();
+            for(int j=0;j<18;j++)sound._Listen();
+            for(int i=0;i<5;i++)Assert(Math.Abs(beds[i].volume-volume[i])<.0001f,"restore volume");
+        }
+        user.pos=sound.stations[0].position;
+        for(int j=0;j<18;j++)sound._Listen();
+        Assert(beds[0].isPlaying && beds.Skip(1).All(b=>!b.isPlaying),"resumed lake after summit");
+        user.pos=previous;
+        Console.WriteLine("PASS 9601 ambient poses, "+total+" active source ticks, maximum "+maxVoices+
+            " of 5 loops, all nine camp mixes, mute and restart. No audio engine.");
     }
 
     static void CheckFlight(KagamiLog original,KagamiControl[] keys,string root)
@@ -1003,6 +1058,7 @@ public class SceneTest
             Assert(button.climate.notices.All(x=>x.text!=state),"linked comfort controls");
             button.Interact();
         }
+        CheckSound(sound,floors);
         sound.Interact();Assert(sound.display.text.Contains("LOW"),"personal volume");
         hydro.Interact();hydro.Interact();hydro.Interact();
         Assert(hydro.meter.text.Contains("88.3 W") && hydro.lamps.All(l=>l.visible),"hydro");
