@@ -1,11 +1,12 @@
-"""Create the offline M10 field guide from the R2 route and Cycles views."""
+"""Create the offline M11 field guide from the R2 route and Cycles views."""
 import csv
 from html import escape
 import io
 import re
 
 VIEWS = ('begin lab00 lab04 lab08 lab12 lab16 lab20 lab24 lab28 lab32 direct relay meadow '
-         'register32 map32 crest icefall pocket bridge cliff map00 open08 junction snowline timber').split()
+         'register32 map32 crest icefall pocket bridge cliff map00 open08 junction snowline timber '
+         'return lip cedar spray wildflower windsock blueice moraine').split()
 
 STYLE = """
 :root{color-scheme:light;--ink:#123435;--green:#135956;--paper:#f6f4ec;--orange:#f8ab5a;--rust:#914009;--line:#c9d3ca}
@@ -72,10 +73,10 @@ def field_guide(data,rev):
     seen=set()
     def photo(name,caption):
         qa=name in ['auto','reply']
-        path=('QA/' if qa else 'Blender/Views/')+'Kagami-M10-'+name+'.png'
+        path=('QA/' if qa else 'Blender/Views/')+'Kagami-M11-'+name+'.png'
         assert path in data and name not in seen
         seen.add(name)
-        w,h=(1920,1080) if qa else (1280,720)
+        w,h=1920,1080
         lazy='' if name=='crest' else ' loading="lazy"'
         return (f'<figure><a href="{path}"><img{lazy} src="{path}" width="{w}" height="{h}" '
                 f'alt="{escape(caption)}"></a><figcaption>{escape(caption)}</figcaption></figure>')
@@ -89,9 +90,9 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 02　 ·　 M10</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 02　 ·　 M11</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
-<p>写真はすべて標高を変更した地形の Blender Cycles レンダーです。観測や道の写真 25 枚はノイズを低減し、光点の検査 2 枚は処理を分けています。Unity と VRChat での動作確認はこれからです。</p>
+<p>本線 24 km の途中で見つかる観測装置と寄り道を、Blender Cycles で撮影しました。風景と操作の写真 33 枚、光の比較 2 枚はいずれも 1,920 × 1,080 です。Unity と VRChat での動作は未確認です。</p>
 </div>{photo('crest','本線 22.925 km 地点から眺める雪の稜線')}</div>
 <nav aria-label="目次"><a href="#profile">行程</a><a href="#map">地図と移動</a><a href="#trail">沿道と分岐</a><a href="#ladder">梯子</a><a href="#labs">9 つの観測地点</a><a href="#signal">光の返信</a><a href="#files">導入と検査</a></nav>
 </div></header><main><div class="facts"><div>出発<strong>2,449 m</strong></div><div>到着<strong>6,553.5 m</strong></div><div>高低差<strong>4,104.5 m</strong></div><div>本線の長さ<strong>24.00 km</strong></div></div>
@@ -137,6 +138,8 @@ def field_guide(data,rev):
 <p>橙の本線は徒歩で通れます。梯子は任意の別ルートです。分岐は CP 通過から約 100 m 先、合流は次の CP の約 100 m 手前です。どちらもボタンを押した本人だけが移動します。実際の登山方法を解説する展示ではありません。</p>'''
     page+=pair(('bridge','D　CP17 の先を左へ。9.30 m の梯子橋を渡るか、両岸の CROSS で対岸へ。'),
                ('cliff','E　CP19 の先を右へ。岩壁の高さは 7.20 m。UP で上に、DOWN で下の足場に移動します。'))
+    page+=pair(('return','D　上り側から振り返った橋。対岸の水色の標識を探してください。'),
+               ('lip','E　上の足場から見る岩壁。下りるときは DOWN を使います。'))
     page+='''</section><section id="labs"><div class="stamp">05　 /　 FIELD STATIONS</div>
 <h2>9 つのキャンプで試すこと</h2><p>操作する場所に照準を合わせ、操作案内を確認してください。以下はオフラインの C# 試験で各装置を動かし、その結果をもとに配置した展示です。画像を選ぶと元の大きさで開きます。</p>'''
     for k,(name,title,body) in enumerate(labels):
@@ -145,6 +148,15 @@ def field_guide(data,rev):
         page+=f'''<article class="post" id="cp{i:02d}">{photo('lab%02d'%i, name+'の操作後の表示')}
 <div><small>CP{i:02d}　 /　 {3*k} km　 /　 {altitude(row)} m</small><h3>{name}</h3>
 <p class="title">{title}</p><p>{body}</p><a href="#profile">行程に戻る</a></div></article>'''
+        if i==4:
+            page+=pair(('cedar','CP00　鏡湖を囲む針葉樹とキャンプの木組み。'),
+                       ('spray','CP04　流れが岩に当たり、細かいしぶきに分かれます。'))
+        if i==8:
+            page+=pair(('wildflower','草の間に咲く花を低い目線から探します。'),
+                       ('windsock','吹流しの向きと風向計を見比べます。'))
+        if i==16:
+            page+=pair(('blueice','氷壁に残る淡い層。方向の異なる氷の割れ目を探します。'),
+                       ('moraine','氷河を抜ける道。左右の橙の杭が本線の目印です。'))
         if i==24:
             page+=pair(('direct','DIRECT　直接経路では尾根の陰で模擬信号が弱くなります。'),
                        ('relay','RELAY　中継局が受信して再送する経路を下段に示します。'))
@@ -157,10 +169,10 @@ def field_guide(data,rev):
 <section id="files"><div class="stamp">07　 /　 WORKSHOP</div><h2>制作データを開く</h2>
 <p>まず <a href="README.md">導入手順</a> を確認します。新しい Worlds プロジェクトには <a href="Kagami-Worlds-Import.zip">インポート用 ZIP</a> の Assets/Kagami を展開します。既存の Unity を終了したり、別のプロジェクトの上に展開したりしないでください。</p>
 <p><a href="Blender/Kagami-6553p5.blend">Blender ファイル</a> には 84 台のカメラがあります。展示を切り替えるときは「01 Arrival」と「02 Experiment」の片方だけを表示します。</p>
-<p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
+<p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/hillside.txt">斜面の境界</a>　<a href="QA/seracs.txt">氷の柱</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)|{'auto','reply'}
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 8849　 /　 M10　 /　 ROUTE 2</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 8849　 /　 M11　 /　 ROUTE 2</div>
 <p>作品識別名の数字は旧版に由来します。この版の山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')
