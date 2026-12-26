@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M29 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M30 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M29.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M30.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -27,7 +27,7 @@ def read_checked(source, inner=False):
         assert 'SHA256.json' not in hashes
         expected = set(hashes) | {'SHA256.json'}
         if inner:
-            assert len(hashes) == 39
+            assert len(hashes) == 40
             expected.add('README.md')
             assert all(name.startswith('Assets/Kagami/') for name in hashes)
         assert expected == set(names)
@@ -178,17 +178,26 @@ def check(source, expected=None):
         assert b'PASS 1631 sedge clumps' in data['QA/'+report+'.txt']
     assert b'PASS 2 sedge variants' in data['QA/shader.txt']
     assert data['index.html'].count(b'name="sedges" type="radio"')==2
-    assert len(images)==43 and images==expected_images
+    assert len(assets['Assets/Kagami/Editor/Firn.bytes'])==512*512*4
+    for report in ('entry','blender','seracs'):
+        assert b'PASS 40 ice meshes' in data['QA/'+report+'.txt']
+    assert b'PASS 312816 ice edge positions' in data['QA/seracs.txt']
+    assert b'PASS 1120 upright crest triangles' in data['QA/seracs.txt']
+    assert b'PASS 2 firn variants' in data['QA/shader.txt']
+    assert b'PASS 2 CP16 groups' in data['QA/entry.txt']
+    for switch in ['icefield','sample']:
+        assert data['index.html'].count(('name="'+switch+'" type="radio"').encode())==2
+    assert len(images)==48 and images==expected_images
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
-        assert struct.unpack('>II', raw[16:24]) == ((1920,1080) if '-M28-' in key or '-M27-' in key or '-M26-' in key or '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
+        assert struct.unpack('>II', raw[16:24]) == ((1920,1080) if '-M30-' in key or key.endswith(('M29-icefall.png','M29-lab16.png')) or '-M28-' in key or '-M27-' in key or '-M26-' in key or '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
         assert data['index.html'].count(('src="' + key + '"').encode()) == 1
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     assert data['index.html'].count(b'<svg ')==11
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 3, 9 sites, 43 Cycles views, 11 charts, 25 states, guide and Worlds payload')
+    print('Verified route 3, 9 sites, 48 Cycles views, 11 charts, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)

@@ -1,12 +1,15 @@
-"""Create the offline M29 field guide from the R3 route and Cycles views."""
+"""Create the offline M30 field guide from the R3 route and Cycles views."""
 import csv
 from html import escape
 import io
 import re
 
-VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze","before","snowbend","chute","fallreturn","stonebed","oldbed","heathsoil","bluesnow","pre14","post14","cedar","oldcedar","begin","lab00","map00","map16","oldrung","cove","banks","barebank","oldstart","arrival","seated","register00","previous","kiosk","ready","bareheath","shelter","reedline","tawny","grassfall","uppergrass"]
+VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze","before","snowbend","chute","fallreturn","stonebed","oldbed","heathsoil","bluesnow","pre14","post14","cedar","oldcedar","begin","lab00","map00","map16","oldrung","cove","banks","barebank","oldstart","arrival","seated","register00","previous","kiosk","ready","bareheath","shelter","reedline","tawny","grassfall","uppergrass","icefall","lab16","bridge","oldice","oldlab"]
 
 def image_path(name):
+    if name=='oldice':return 'Blender/Views/Kagami-M29-icefall.png'
+    if name=='oldlab':return 'Blender/Views/Kagami-M29-lab16.png'
+    if name in ('icefall','lab16','bridge'):return 'Blender/Views/Kagami-M30-'+name+'.png'
     if name=='bareheath':return 'Blender/Views/Kagami-M22-heathsoil.png'
     if name in ('heathsoil','shelter','reedline','tawny','grassfall','uppergrass'):return 'Blender/Views/Kagami-M29-'+name+'.png'
     if name in ('cove','banks','cedar'):return 'Blender/Views/Kagami-M26-'+name+'.png'
@@ -148,7 +151,7 @@ def field_guide(data,rev):
         path=image_path(name)
         assert path in data and name not in seen
         seen.add(name)
-        w,h=(1920,1080) if name in ('cedar','oldcedar','begin','lab00','cove','banks','barebank','oldstart','arrival','seated','register00','previous','kiosk','ready') else (1440,810) if navigation else (1280,720)
+        w,h=(1920,1080) if name in ('icefall','lab16','bridge','oldice','oldlab','cedar','oldcedar','begin','lab00','cove','banks','barebank','oldstart','arrival','seated','register00','previous','kiosk','ready') else (1440,810) if navigation else (1280,720)
         lazy='' if name=='gallery' else ' loading="lazy"'
         return (f'<figure><a href="{path}"><img{lazy} src="{path}" width="{w}" height="{h}" '
                 f'alt="{escape(caption)}"></a><figcaption>{escape(caption)}</figcaption></figure>')
@@ -162,7 +165,7 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M29</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M30</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
 <p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。足元の踏み跡、登りと下りの道標、谷の森、雲海、携帯地図を Blender Cycles で撮影しました。全 37 枚のうち雪の折り返しの 2 枚と鏡湖で座った 1 枚は目の高さ 1.10 m、ほかの写真は約 1.60 m です。Unity と VRChat の動作は未確認です。</p>
 </div>{photo('gallery','氷壁の間を通る本線　11.33 km・標高 '+altitude(route[4532])+' m')}</div>
@@ -295,11 +298,25 @@ def field_guide(data,rev):
     page+='<div class="half">'+photo('cove','西側の入江。水面と接する岩の縁に注目。')+photo('banks','東側の島。斜面の向きと緑の分布を比べてみてください。')+'</div>'
     page+='<div class="half">'+photo('register00','鏡湖の案内板。標高 2,449 m、山頂まで本線を歩くと 24 km。')+photo('lab00','湖畔の光通信装置。山頂からの合図に手動で返信できます。')+'</div>'
     page+='<div class="half">'+photo('woodline','本線 1,425 m 　CP02 手前の森')+photo('firgrove','本線 3,425 m 　滝の先に続く樹林')+'</div>'
+    page+='''<h3>標高 4,219 m で氷の層を探す</h3>
+<p>CP16 で右の青いボタンを押すと、氷の試料の前を白い光が横に動きます。白い粒と青い線が重なるところで止めてみてください。展示は氷の中に気泡が閉じ込められる様子を表した模型です。</p>
+<fieldset class="pair specimen"><legend>氷の試料と後ろの氷塔</legend>
+<label><input name="sample" type="radio" value="new" checked>新しい氷塔</label>
+<label><input name="sample" type="radio" value="old">以前の氷塔</label>'''
+    page+='<div class="current">'+photo('lab16','M30　試料の奥に続く氷の層を見てください。')+'</div>'
+    page+='<div class="prior">'+photo('oldlab','M29　同じ位置で同じ試料を見たところ。')+'</div></fieldset>'
+    page+='''<fieldset class="pair seracs"><legend>CP16 から 17.5 m 登った地点</legend>
+<label><input name="icefield" type="radio" value="new" checked>氷の割れ目と白い縁</label>
+<label><input name="icefield" type="radio" value="old">変更前</label>'''
+    page+='<div class="current">'+photo('icefall','M30　目の高さ 1.60 m。氷塔の上面と、層を横切る割れ目。')+'</div>'
+    page+='<div class="prior">'+photo('oldice','M29　先の細かった氷塔。')+'</div></fieldset>'
+    page+='<p><a href="QA/seracs.txt">氷塔と小さな氷片を斜面に合わせた記録</a></p>'
     page+='''</section>
 <section id="ladder"><div class="stamp">04　 /　 CROSSINGS</div><h2>水色の三本線が梯子への目印</h2>
 <p>橙の本線は徒歩で通れます。梯子は任意の別ルートです。分岐は CP 通過から約 100 m 先、合流は次の CP の約 100 m 手前です。どちらもボタンを押した本人だけが移動します。実際の登山方法を解説する展示ではありません。</p>'''
     page+='<p>D は CP17 の先を左へ。9.30 m の梯子橋を歩くか、両岸の CROSS で対岸へ移動できます。E は CP19 の先を右へ。岩壁の高さは 7.20 m です。緑のボタンでは一段ずつ、橙では上下の足場へ一度に移動できます。</p>'
 
+    page+=photo('bridge','D　CP17 の先。クレバスを横切る梯子橋と手前の足場。')
     page+='''<h3>E　自分のペースで 24 段を上り下りする</h3>
 <p>緑の 24 STEP を選ぶと、最初の段で岩壁に向きます。1 段の高さは 30 cm。止まっている間は進みません。最終段でもう一度操作すると反対側の足場に移ります。</p>
 <div class="half"><article><h3>デスクトップ</h3><p><strong>K</strong> で 1 段、<strong>L</strong> で出発側へ戻ります。地図は <strong>J</strong> で開閉します。</p></article>
@@ -326,7 +343,7 @@ def field_guide(data,rev):
 <p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/hillside.txt">斜面の境界</a>　<a href="QA/seracs.txt">氷の柱</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/talus.txt">岩と氷の接地</a>　<a href="QA/arrivals.txt">着地点</a>　<a href="QA/heading.txt">方位表示</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M29　 /　 ROUTE 3</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M30　 /　 ROUTE 3</div>
 <p>作品識別名は KAGAMI 65535、山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')

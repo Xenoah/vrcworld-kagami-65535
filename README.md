@@ -1,6 +1,6 @@
 # 鏡岳自然技術公園　KAGAMI 65535　山頂 6,553.5 m
 
-**第 3 ルート　M29**　標高 2,449 m の鏡湖から山頂 6,553.5 m まで、高低差 4,104.5 m、斜面に沿った本線 24 km の VRChat 向け制作プロジェクトです。直前のコースは [第 2 ルート最終版](https://github.com/Xenoah/vrcworld-kagami-8849/tree/27eaf2966e97a46e3dfb69226ff8bbdaf1fa201d) に保存しました。旧名称の KAGAMI 8849 は [以前の標高を使う版](https://github.com/Xenoah/vrcworld-kagami-8849/tree/51d388fff9ee61eb92506f8cb77320d78828ee34) に残っています。
+**第 3 ルート　M30**　標高 2,449 m の鏡湖から山頂 6,553.5 m まで、高低差 4,104.5 m、斜面に沿った本線 24 km の VRChat 向け制作プロジェクトです。直前のコースは [第 2 ルート最終版](https://github.com/Xenoah/vrcworld-kagami-8849/tree/27eaf2966e97a46e3dfb69226ff8bbdaf1fa201d) に保存しました。旧名称の KAGAMI 8849 は [以前の標高を使う版](https://github.com/Xenoah/vrcworld-kagami-8849/tree/51d388fff9ee61eb92506f8cb77320d78828ee34) に残っています。
 
 沢と斜面を回り、氷河と鞍部を経て東稜から山頂へ向かいます。実山の徒歩道を調べ、短い折り返しを滝の上と上部岩場にまとめました。最長の直線帯は 1,170 m から 305 m になりました。[旧版・富士山・槍沢との比較と出典](https://github.com/Xenoah/vrcworld-kagami-8849/blob/main/Tools/Route-study.md) に計測方法を記載しました。制作一式では `Source/Tools/Route-study.md` に収録しています。
 
@@ -13,6 +13,15 @@
 旧ルートの `kagami_route1_highest` と `kagami_route2_6553p5_highest` は読み書きせず、そのまま残します。新しい保存先は `kagami_route3_6553p5_highest` です。初回は旧ルートの到達状況に関わらず鏡湖からスタートし、新ルートで順番に通過した地点から再開できます。
 
 **検証中のソースとインポート用データです。** クラウドで Blender Cycles の撮影、メッシュ検査、簡易 API を使用した C# の操作とシーン構成の試験を実施しました。Unity Editor、Worlds SDK での Udon 変換・ビルド、ClientSim、VRChat 実機、複数人での同期、フレーム時間の確認は残っています。
+
+## 氷河の書庫と上部の氷塔
+
+CP16 は標高 4,219 m の観測地点です。右手の ICE / SLIDE で光を 1 段階ずつ動かし、試料の青い帯に重なる白い気泡を探してください。登り方向に 17.5 m 進むと、岩の間から見えていた氷の層が両脇に迫ります。次の CP17 を過ぎたら、左の水色の印が梯子橋への分岐です。
+
+- M30 で、道の距離を補間する値が氷塔の上部半径に誤って使われていた箇所を修正しました。圧縮された氷が先端まで続くよう上面も広げました。160 基の上面を水平に投影した面積の中央値は M29 の 0.96 m² から 2.71 m² になりました。
+- 氷塔と小さな氷片は、それぞれ 9 色の層をまとめて表示します。LOD の距離判定には、境界箱の半径に氷塔 339 m、氷片 177 m を加えた値を使います。角度と距離による切り替わり、片目だけの欠けは実機で確認してください。
+- `Tools/firn.py` は氷の割れ目、地層の筋、雪、割れ目の明るい縁を 512 × 512 の 4 チャンネルに生成します。展示試料を除く氷河と氷壁、クレバスの合計 40 メッシュで共用します。既存の地形材質と同じ 3 回の読み取りで、世界座標から模様を付けます。Blender では凹凸と粗さも加えています。
+- M29 と三角形数、頂点数は同じです。画角 60 度と 90 度の各 481 地点で、視野外を除く前の描画対象の三角形数・レンダラー数が増えた地点はありません。実際のフレーム時間は未計測です。
 
 ## 風の草原から岩場へ
 
@@ -32,7 +41,7 @@ CP07 から CP12 の間では、道の左右に丈の違う草がまとまって
 - M27 で CP00 の案内板を左へ 1.46 m、前へ 21 cm 移しました。旗と小屋の前の灯具も移し、地形図と四つのボタンへの視線を確保しました。旗の支柱 2 本と灯具 6 基に当たり判定を付けました。CP、復帰地点、本線、進捗は M26 と共通です。
 - `Tests/trailhead.py` は Blender の保存シーンで目高 1.10 m と 1.65 m、横 5 列、前後 3 列の 30 視点を調べます。地図 561 点、ボタン計 84 点、到着時と実験中の 2 状態。38,700 本の視線に遮りはありませんでした。ピンや文字、他のプレイヤーを含まず、表示の読みやすさと VR の動作は実機で確認してください。
 - `Tests/rests.py` は支柱と灯具の 522 頂点を当たり判定と照合します。歩行の検査には操作前後の 69 か所への接近と、75 操作部への 2 眼高の検査も含みます。
-- 撮影は `PORTFOLIO=1 WIDTH=1920 SAMPLES=16 blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- begin arrival kiosk ready seated register00`。arrival は到着後に床に立って正面を向いた位置、seated は同じ場所から少し左を向いた位置です。どちらも垂直画角約 60 度です。
+- 撮影は `PORTFOLIO=1 WIDTH=1920 SAMPLES=16 blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- begin arrival kiosk ready seated register00`。arrival は到着後に床に立って正面を向いた位置、seated は同じ場所から少し左を向いた位置です。どちらも垂直画角約 60 度です。
 
 ## 鏡湖の水際
 
@@ -40,7 +49,7 @@ CP07 から CP12 の間では、道の左右に丈の違う草がまとまって
 
 - `Landscape.shader` の `KAGAMI_SHORE` では、出力した湖面の高さを基準に湿り具合を計算します。既存の地形用テクスチャを 3 回参照し、石の筋と苔の分布にも同じデータを使います。Blender にだけ、岩の凹凸の陰影と湿り具合による反射の違いを加えました。
 - `Tests/needles.py` では島の 7,296 面の重心で、水面からの高さと面の向きによる色の変化を計算します。水面から上に 12 cm 未満の範囲には 122 点、1.03 m より上には 1,691 点ありました。計算は一番細かいテクスチャを使った参考値です。
-- 撮影は `PORTFOLIO=1 WIDTH=1920 SAMPLES=16 blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- cove banks cedar`。桟橋の両側は目高 1.60 m、林は 1.62 m です。近くの岩、木、桟橋と湖面の視線検査は各 5,184 本です。木の枝を不透明としており、遠景と展示品は含めていません。
+- 撮影は `PORTFOLIO=1 WIDTH=1920 SAMPLES=16 blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- cove banks cedar`。桟橋の両側は目高 1.60 m、林は 1.62 m です。近くの岩、木、桟橋と湖面の視線検査は各 5,184 本です。木の枝を不透明としており、遠景と展示品は含めていません。
 
 ## 地図の番号と向きを見分ける
 
@@ -120,7 +129,7 @@ M16 では谷の樹林、岩壁を回る区間、氷河へ入る道の 3 地点�
 
 - 近・中・遠景で地面の形が変わっても岩の底が見えないように、岩 2,386 個、小さな岩片 3,218 個、三層の氷壁 135 基の根元を各地形に合わせました。幅のある岩の底は、隅ごとに斜面と接する位置を求めています。氷壁は七角形の境界を上下の層で共有しています。
 - `Tests/talus.py` は出力済みの三角形から岩と氷を取り出し、各段階で 34,930 点ずつ、計 104,790 点の接地を調べます。氷壁では 270 か所の継ぎ目と全ての辺の向きも検査します。CP16 展示の氷柱 160 本は、別に `Tests/seracs.py` で検査します。
-- 岩には細い鉱物の筋、氷には圧縮された層を加えました。Unity 側は地形と共通のテクスチャを使い、追加のテクスチャ参照はありません。M15b と比べて近景の三角形は 1,620 枚減りました。コライダーと第 3 ルートの記録は引き継ぎます。
+- 岩には細い鉱物の筋、氷には圧縮された層を加えました。M16 の Unity 側は地形と共通のテクスチャを使いました。M30 で氷に専用のテクスチャを使います。M15b と比べて近景の三角形は 1,620 枚減りました。コライダーと第 3 ルートの記録は引き継ぎます。
 
 ## 低山帯の針葉樹
 
@@ -145,13 +154,13 @@ M15 と同じ本線・進捗・地形を使います。変更箇所は導入時�
 - `Tests/arrivals.py` は、中心から前後左右へ 32 cm の立ち位置のずれと、体の半径 32 cm を想定します。各地点で一辺 1.28 m の正方形を床が覆うか、床上 5 cm から 2.10 m の範囲に設備や地形が入るかを検査します。床は上向きで水平に近く、予定の高さから 5 mm 未満のものだけを使います。複数の床が重なる面積は二重計上しません。
 - オフラインの検査を再現するには `Tests/import_entry.py` の後で `python Tests/arrivals.py` を実行します。到着位置と向きは `work/arrivals.tsv` に保存します。両端の広場を含め、設備の初期状態と操作後を検査します。立ち位置がこの範囲を超える場合や、移動直後の速度・衝突は実際のクライアントで確認してください。
 
-## M29 の制作一式と導入用ファイル
+## M30 の制作一式と導入用ファイル
 
-制作一式に含まれる導入用 ZIP は M29 単体版と同じです。以前の版は別の作業フォルダで開いてください。
+制作一式に含まれる導入用 ZIP は M30 単体版と同じです。以前の版は別の作業フォルダで開いてください。
 
 - 制作一式の ZIP を展開し、`index.html` を開くと、9 地点の観測方法と Blender Cycles の写真をオフラインで確認できます。Git から取得したソースには画像や生成済みファイルを含めていません。
-- `Blender/Kagami-6553p5.blend` は新版の地形、到着時・操作後の展示、CP14 の携帯地図、E の 12 段目の足場と地図、95 台のカメラを含みます。ガイドは M22 の足元の写真 3 枚と旧路面の写真 1 枚、M21 の道標 3 枚と同じ地点で撮影した追加前の 1 枚、M20 の樹林 3 枚、M19 の風景 4 枚、比較用の M16 の谷 1 枚、M25 の地図 6 枚と比較用の M18 の地図 1 枚、鏡湖を撮影した M26 の 3 枚、M24 の 3 枚、比較用の M15 の 1 枚と M27 の出発地点 3 枚、M28 の出発地点と操作盤 4 枚、M29 の草原 6 枚を含みます。M16 から M26 まで地形、座標、コライダーと進捗の保存先は共通です。
-- `Kagami-Worlds-Import.zip` は Worlds 用の 39 ファイルを含みます。新規シーンの作成と検査は下記の手順で行います。展開した `Source/Tests` の検査用クラスは Unity にコピーしないでください。
+- `Blender/Kagami-6553p5.blend` は新版の地形、到着時・操作後の展示、CP14 の携帯地図、E の 12 段目の足場と地図、95 台のカメラを含みます。ガイドは M22 の足元の写真 3 枚と旧路面の写真 1 枚、M21 の道標 3 枚と同じ地点で撮影した追加前の 1 枚、M20 の樹林 3 枚、M19 の風景 4 枚、比較用の M16 の谷 1 枚、M25 の地図 6 枚と比較用の M18 の地図 1 枚、鏡湖を撮影した M26 の 3 枚、M24 の 3 枚、比較用の M15 の 1 枚と M27 の出発地点 3 枚、M28 の出発地点と操作盤 4 枚、M29 の草原 6 枚に加えて、M30 の氷河・展示・梯子橋 3 枚と同じ地点で比較する M29 の 2 枚を含みます。M16 から M26 まで地形、座標、コライダーと進捗の保存先は共通です。
+- `Kagami-Worlds-Import.zip` は Worlds 用の 40 ファイルを含みます。新規シーンの作成と検査は下記の手順で行います。展開した `Source/Tests` の検査用クラスは Unity にコピーしないでください。
 
 ## Worlds プロジェクトへの導入
 
@@ -267,12 +276,12 @@ blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py -- 
 - `volume.py` は本線の各横断面の中央から左右 1.27 m を取り、床の三角形の傾きに沿って高さ 5.5 cm〜2.1 m の通行空間を 19,200 個の立体に分けます。分離軸定理で全段階の景観と連続的に交差を調べます。脇道やプレイヤーの物理挙動は対象外です。
 - `hillside.py` は本線の下に広がる斜面を調べます。39 区画に近・中・遠の 3 段階があり、62 本の境界をそれぞれ 9 通りの組み合わせで照合します。本線のサンプルから水平 52 m 以内にある地形 16,990 点を今回の設計時の高さと照合します。地形図も同じ標高データから更新します。
 - `massif.py` は遠景 42 面を元の帯ごとに 10 面にまとめた後で、三角形 194,300 枚の頂点位置、順番、向きを元データと比較します。標高差と斜面から雪・岩の色を求め、面の境界で明暗が跳ねないよう 40 m 格子から法線を設定します。
-- `seracs.py` は CP16 の大きな氷の柱 160 本を対象に、3 段階の斜面と底面中央の位置関係、氷の側面 6,720 枚と頂部の接続を調べます。柱は景観用です。接地判定には柱の中心を使います。
+- `seracs.py` は CP16 の大きな氷の柱 160 本を対象に、3 段階の斜面と底面中央の位置関係、氷の側面 6,720 枚と頂部の接続を調べます。柱は景観用です。M30 から、近景の氷床が消えても根元が浮かないように、小さな氷片 144 個と合わせて底の縁 312,816 点を調べます。3 段階の斜面の最小埋め込み量は 18 cm 以上です。
 - `trees.py` は幹 446 本と中景の木 446 本を、実際に書き出した 3 段階の地表と照合します。幹と中景の中心軸が地面を横切ること、樹頂の位置が 1 mm 以内で一致することを調べます。湖畔キャンプの別植栽は含みません。
 - `visibility.py` は全 32 区間の左右両端と 3 段階の斜面の一致を検査します。`lookout.py` は展望歩廊の床・柵と景観の干渉を 3 列で検査します。`sightlines.py` は全 LOD を含む地形で湖畔と展望台の各 2 地点から目の高さ 1.10 m・1.65 m の直線を調べます。Unity 側での追加物、霧、視力や視野角の影響は含みません。
 - 任意の `python Tests/sdk_surface.py worlds.zip base.zip` は `dnfile` と正規の 3.10.7 アーカイブを使用します。ファイルのハッシュ、公開名と一部の引数の個数を比較します。Unity での型検査や Udon 変換は別途必要です。
 - `package.py` は `work/Kagami-Worlds-Import.zip` に必要なインポート用ファイルを収め、各ファイルを再読込してハッシュを確認します。
-- Blender 4.3.2 で `work/study29` に .blend と画像を出力します。撮影用照明・空・材質は Unity の表示と異なります。`SHOOT` で work 内の出力先、`WIDTH` と `SAMPLES` で横幅とサンプル数を指定できます。
+- Blender 4.3.2 で `work/study30` に .blend と画像を出力します。撮影用照明・空・材質は Unity の表示と異なります。`SHOOT` で work 内の出力先、`WIDTH` と `SAMPLES` で横幅とサンプル数を指定できます。
 - Mono がある場合は `mcs -out:work/Offline.exe Tests/Offline.cs Unity/Assets/Kagami/*.cs` と `mono work/Offline.exe` でゲームロジックを試験します。Tests は Unity の Assets にコピーしないでください。
 
 ## 一括検査
@@ -323,49 +332,51 @@ python Tests/budget.py
 - `atlas.py` は実際に出力した地図で CP と分岐の色、ピンの位置、地形による遮蔽を検査します。Mono では 33 通りの記録と出発・到着各 9 地点の全組み合わせを試します。移動可能な 1,224 通りは落下後の復帰も確認します。携帯地図は本線 2,400 点 × 4 方向、脇道 280 点、各 CP の 2.5 m 手前、山頂、道から離れた位置を検査します。
 - `SceneModel.cs` はシーンの描画距離・標高・光通信・ゲートを意図的にずらし、エディター用参照検査が拒否して復元後に通ることを確認します。メッシュ 1,275 個の頂点数が 16 ビットの索引に収まることも検査します。ドライバーや GPU のメモリ消費量は未測定です。高低差から計算した斜面の法線は同じ位置なら全段階で同じ向きです。Blender の保存時には法線が量子化されるため、開き直した全コーナーと基準との角度差を調べます。上限は 99.9 パーセンタイルで 0.04 度、最大で 0.15 度です。
 - `budget.py` は LOD バイアス 1、垂直視野 60° と 90° の仮定で、50 m ごとの 481 地点で選ばれるメッシュとレンダラーを計数します。視野外の除外前の静的な比較です。操作盤等の追加プリミティブ、パーティクル、文字、描画の結合、追加パスや影は含みません。
-- Blender の配布構成は環境変数 `FIXTURES=both`、`SHOOT=study29` を設定し、`blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py --` で再生成します。撮影する状態は `layout` または `active` でも指定できます。`blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Tests/blender_entry.py` で両状態、起動時のカメラ、床、梯子の足場と地図を確認します。
+- Blender の配布構成は環境変数 `FIXTURES=both`、`SHOOT=study30` を設定し、`blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py --` で再生成します。撮影する状態は `layout` または `active` でも指定できます。`blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Tests/blender_entry.py` で両状態、起動時のカメラ、床、梯子の足場と地図を確認します。
 
 第 2 ルート最終版と第 3 ルートをそれぞれの道のりに沿って比較すると、60° での最大三角形数は 857,773 枚から 815,688 枚、90° では 663,340 枚から 637,466 枚になりました。最大値の位置も移りました。経路が違うため各測点での優劣は比較していません。`Reference-R3.tsv` は新しい本線で採った基準です。
 
 ### 曲がり角から見る新ルート
 
-`PORTFOLIO=1 WIDTH=1280 SAMPLES=14 blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/turns.py -- stonebed bluesnow` で足元を撮影します。M21 の保存シーンに対し `GRAVEL_PRIOR=1` を追加して stonebed だけを撮ると、旧路面の同一構図を別名で保存します。
+`PORTFOLIO=1 WIDTH=1280 SAMPLES=14 blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/turns.py -- stonebed bluesnow` で足元を撮影します。M21 の保存シーンに対し `GRAVEL_PRIOR=1` を追加して stonebed だけを撮ると、旧路面の同一構図を別名で保存します。
 
-`PORTFOLIO=1 WIDTH=1280 SAMPLES=14 blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/turns.py -- snowbend chute fallreturn` で道標を撮影できます。snowbend は下山方向の眼高 1.10 m、ほかは 1.60 m です。M20 の保存シーンに対し `BEND_PRIOR=1` を追加して snowbend だけを撮ると、追加前を別名で保存します。
+`PORTFOLIO=1 WIDTH=1280 SAMPLES=14 blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/turns.py -- snowbend chute fallreturn` で道標を撮影できます。snowbend は下山方向の眼高 1.10 m、ほかは 1.60 m です。M20 の保存シーンに対し `BEND_PRIOR=1` を追加して snowbend だけを撮ると、追加前を別名で保存します。
 
-草原を撮影するには `PORTFOLIO=1 WIDTH=1280 SAMPLES=14 blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/turns.py -- heathsoil shelter uppergrass grassfall reedline tawny` を実行します。heathsoil は以前の版の 7,015 m 地点と同じ構図です。
+草原を撮影するには `PORTFOLIO=1 WIDTH=1280 SAMPLES=14 blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/turns.py -- heathsoil shelter uppergrass grassfall reedline tawny` を実行します。heathsoil は以前の版の 7,015 m 地点と同じ構図です。
 
-樹林の構図は、OpenImageDenoise 対応の Blender 4.3.2 で `PORTFOLIO=1 WIDTH=1280 SAMPLES=14 blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/turns.py -- woodline firgrove ravine` を実行して撮影します。
+樹林の構図は、OpenImageDenoise 対応の Blender 4.3.2 で `PORTFOLIO=1 WIDTH=1280 SAMPLES=14 blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/turns.py -- woodline firgrove ravine` を実行して撮影します。
 
-`blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/turns.py -- lava east cirque` で、滝の上の短い折り返し、東稜、岩壁を巻く道を再撮影できます。視点を各測点の路面から 1.60 m 上に置きます。引数がなければ全 25 地点を撮影します。出力先は Blender ファイル横の `Turns` です。既に同名の画像があれば停止します。
+`blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/turns.py -- lava east cirque` で、滝の上の短い折り返し、東稜、岩壁を巻く道を再撮影できます。視点を各測点の路面から 1.60 m 上に置きます。引数がなければ全 25 地点を撮影します。出力先は Blender ファイル横の `Turns` です。既に同名の画像があれば停止します。
 
 ### 追加のカメラでの撮影
 
-M29 のシーンで地図の構図を再現するには `PORTFOLIO=1 WIDTH=1440 SAMPLES=12 blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- pocket rungmap pre14 post14 map00 map16` を実行します。同じ保存先に同名ファイルがあると撮影は止まります。
+`PORTFOLIO=1 WIDTH=1920 SAMPLES=16 blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- icefall lab16 bridge` で氷塔、実験後の氷の展示、クレバスの梯子橋を撮影します。ほかのコマンドと同じ写真を撮るときは別の出力先を使ってください。
+
+M30 のシーンで地図の構図を再現するには `PORTFOLIO=1 WIDTH=1440 SAMPLES=12 blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- pocket rungmap pre14 post14 map00 map16` を実行します。同じ保存先に同名ファイルがあると撮影は止まります。
 
 追加の 37 構図（各 1,920 × 1,080）は Blender 4.3.2 の Cycles で撮影します。公式 Linux 版で `PORTFOLIO=1` を指定すると、法線とアルベドを使った OpenImageDenoise が有効になり、保存先が `Portfolio` に分かれます。対応していないビルドではこの指定を外してください。検査用の光通信比較にはノイズ低減を使いません。
 
 ```sh
 export PORTFOLIO=1 WIDTH=1920
-SAMPLES=16 blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- lab00 lab04 lab08 lab12 lab16 lab20 lab24 lab28 lab32
-SAMPLES=16 blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- pocket map00 map32 register32 open08 junction bridge cliff begin meadow icefall crest snowline timber direct relay return lip cedar spray wildflower windsock blueice moraine steps rung rungmap rungout
+SAMPLES=16 blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- lab00 lab04 lab08 lab12 lab16 lab20 lab24 lab28 lab32
+SAMPLES=16 blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- pocket map00 map32 register32 open08 junction bridge cliff begin meadow icefall crest snowline timber direct relay return lip cedar spray wildflower windsock blueice moraine steps rung rungmap rungout
 ```
 
 Blender 4.3.2 で保存した両状態のファイルを使います。次の例では白い印が直接から中継に移ります。既存の写真を上書きしません。別の空フォルダに .blend をコピーして実行してください。末尾の `-- direct relay` を省くと全 18 カットを撮影します。
 
 ```sh
-blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- direct relay
+blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- direct relay
 ```
 
-`WIDTH=1600 SAMPLES=32 blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- map00 map08 open08 map32 pocket bridge return cliff lip` で地図と梯子を撮影できます。携帯地図を手動で見る場合は「03 Field chart」を表示し「14 • Field chart」に切り替えてください。
+`WIDTH=1600 SAMPLES=32 blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- map00 map08 open08 map32 pocket bridge return cliff lip` で地図と梯子を撮影できます。携帯地図を手動で見る場合は「03 Field chart」を表示し「14 • Field chart」に切り替えてください。
 
 `Tests/visitors.py` は通常の目線のカメラ 9 台で床からの高さと文字枠の投影を検査します。カメラに対して傾いた文字は左右の短い方で高さを測ります。HMD の解像度や実際の視力に基づく判定は含みません。
 
 沿道の 24 台は `Trail` と `Branch` で検索できます。再撮影例は次の通りです。出力は既定で `work/transect` に保存します。
 
 ```sh
-WIDTH=1440 SAMPLES=40 blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/transect.py -- rest icefall crest high meadow saddle
-WIDTH=1440 SAMPLES=26 blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/transect.py -- junction spur11 spur14 spur25 divide down fork snowline timber
+WIDTH=1440 SAMPLES=40 blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/transect.py -- rest icefall crest high meadow saddle
+WIDTH=1440 SAMPLES=26 blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/transect.py -- junction spur11 spur14 spur25 divide down fork snowline timber
 ```
 
 ## 光通信の視認性を確かめる
@@ -376,7 +387,7 @@ CP00 と CP32 を実際の標高に置いたまま、約 13.06 km 先の点灯�
 
 一括検査中の `Tests/beacons.py` は、通常の 42 地点・目高の組合せに、山頂で前後 3 列、目高 1.10〜1.80 m、左右 7 か所の観測を追加します。重複を除く 217 条件に対し、各 17 本の光線が到着時と操作後の表示物の箱を通るかも調べます。さらに、左右 4.50 m、前後 0.34 m、目高 1.10〜1.80 m の範囲から、返信光を包む一辺 15 m の立方体へ向かう光線全体を調べます。柵の前後で光束を囲む直方体と柵の三角形の境界箱の間には、最小で約 14.5 cm の余裕があります。文字、パーティクル、他のプレイヤーによる遮蔽は実機で確認してください。真鍮の目盛りから南の柵の手前に進むと視界が開けます。
 
-`blender -b --factory-startup --disable-autoexec work/study29/Kagami-6553p5.blend --python-exit-code 1 -P Generator/observe.py` で光点の見え方を比較できます。出力は 1920 × 1080、垂直 60° です。湖畔の受光器から右に 1.5 m、目高 1.65 m の送信光と、山頂から左に 0.75 m、目高 1.10 m の手動返信光を撮影します。Cycles の発光面と Mist で半径と線形霧を近似しています。Unity のシェーダーや同期処理の実行結果ではありません。
+`blender -b --factory-startup --disable-autoexec work/study30/Kagami-6553p5.blend --python-exit-code 1 -P Generator/observe.py` で光点の見え方を比較できます。出力は 1920 × 1080、垂直 60° です。湖畔の受光器から右に 1.5 m、目高 1.65 m の送信光と、山頂から左に 0.75 m、目高 1.10 m の手動返信光を撮影します。Cycles の発光面と Mist で半径と線形霧を近似しています。Unity のシェーダーや同期処理の実行結果ではありません。
 
 送信要求と手動返信には現在の通信回を示す番号が入ります。所有者は古い番号の要求を無視します。`Tests/Offline.cs` で順序の逆転、重複返信、所有者変更、途中参加、無返信の時間切れを再現します。実際のパケット遅延や同期は次の手順で確認してください。
 
