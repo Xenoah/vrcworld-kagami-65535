@@ -4,18 +4,18 @@
 
 **検証中のソースとインポート用データです。** クラウドで Blender Cycles の撮影、メッシュ検査、簡易 API を使用した C# の操作とシーン構成の試験を実施しました。M3 にあった展示用オブジェクトの型エラーを M4 で修正しました。導入時は M4 以降を使ってください。Unity Editor、Worlds SDK での Udon 変換・ビルド、ClientSim、VRChat 実機、複数人での同期、フレーム時間の確認は残っています。
 
-## M6 の配布ファイル
+## M7 の配布ファイル
 
 - 制作一式の ZIP を展開し、`index.html` を開くと、9 地点の観測方法と Blender Cycles の写真をオフラインで確認できます。Git から取得したソースには画像や生成済みファイルを含めていません。
-- `Blender/Kagami-8849.blend` には到着時と操作後の展示、70 台のカメラを保存しました。写真は保存した Blender ファイルを開き直して撮影しました。展示など 18 枚と、目高を統一した登山路 15 枚、比較用に同じ位置から撮影した M5 の 6 枚、信号検査 2 枚を収めました。
-- `Kagami-Worlds-Import.zip` は Worlds 用の 29 ファイルを含みます。新規シーンの作成と検査は下記の手順で行います。展開した `Source/Tests` の検査用クラスは Unity にコピーしないでください。
+- `Blender/Kagami-8849.blend` は到着時、操作後、CP14 の携帯地図を分けて保存しました。カメラは 80 台です。M7 で地図の見え方を撮影した 5 枚に加え、展示と登山道を写した M6 の 33 枚、信号比較 2 枚、同じ位置から撮影した M5 の 6 枚を収めました。
+- `Kagami-Worlds-Import.zip` は Worlds 用の 32 ファイルを含みます。新規シーンの作成と検査は下記の手順で行います。展開した `Source/Tests` の検査用クラスは Unity にコピーしないでください。
 
 ## Worlds プロジェクトへの導入
 
 1. 既存の Unity が起動中なら、その作業が終わるまで待ちます。VCC で新規の Worlds プロジェクトを一つ用意します。設計の参照版は Unity 2022.3.22f1、Worlds SDK 3.10.7 です。Unity 本体と SDK は同梱していません。
 2. **インポート用 ZIP** は展開した `Assets/Kagami` を新規プロジェクトの `Assets` にコピーします。**Git からの取得** は下記の再生成を済ませ、`Unity/Assets/Kagami` を使います。どちらも `Assets/Kagami/Editor/Park.bytes`、同階層の `Views.bytes`、`Strata.bytes`、`Stations.csv`、`Assets/Kagami/Sound/Lake.wav` など 8 点の WAV が必要です。
 3. UdonSharp の初回インポート後、Console でエラーを確認します。Tools → Kagami → Create new trail study を実行すると、新しいフォルダとシーンを生成します。既存のシーンを保存するかの確認が出た場合は作業を保護してください。
-4. Tools → Kagami → Verify generated trail は 32 枚の MeshCollider に対する中心線付近の 96,000 本のレイ、31 境界、33 ゲート、スポーン、各装置の参照、各ゲート前後のカプセルの空間、操作部 33 個に対する目高 1.10 m と 1.65 m のレイ、展望歩廊の床を検査します。Unity のメインスレッドで処理するため、少し時間がかかります。新規プロジェクトのバッチ検査用入口は `-batchmode -projectPath <project> -executeMethod KagamiAudit.GenerateAndVerify -quit -logFile <path>` です。
+4. Tools → Kagami → Verify generated trail は 32 枚の MeshCollider に対する中心線付近の 96,000 本のレイ、31 境界、33 ゲート、スポーン、各装置の参照、各ゲート前後のカプセルの空間、操作部 69 個に対する目高 1.10 m と 1.65 m のレイ、展望歩廊の床を検査します。Unity のメインスレッドで処理するため、少し時間がかかります。新規プロジェクトのバッチ検査用入口は `-batchmode -projectPath <project> -executeMethod KagamiAudit.GenerateAndVerify -quit -logFile <path>` です。
 5. VRChat SDK の Builder で指摘を確認し、ClientSim とローカルの Build & Test で試します。自動公開・アップロード処理はありません。既存のワールド ID は使いません。
 
 ## 歩き方と観測装置
@@ -54,7 +54,15 @@ CP32 の展望台は幅 11.2 m、奥行き 6 m です。三脚に載せた反射
 
 本線のうち CP09〜11、13〜19、21、22、25、26、29、30 を起点とする各区間では、休憩地点付近を除いて路肩の線を外し、斜面と同じ標高・傾斜の地表表現にしました。岩と氷の間を進めます。足場は設計稿のメッシュと同じです。両端で本線の辺を共有する分岐には別の MeshCollider を使います。岩場の縁に常設の手すりはありません。ベンチ背後の手すりと旗には衝突判定があります。光通信の木道は橙の床表示を追って進み、白い表示で戻ります。
 
-この版では崖の梯子、クレバスの梯子橋、キャンプ間ポータルとゲーム内地図は未収録です。到達記録と湖畔からの任意再開は従来通り利用できます。
+### キャンプのポータルと携帯地図
+
+CP00、04、08、12、16、20、24、28、32 に地形図と 4 個のボタンがあります。橙の四角が現在地、水色の四角が行き先です。上り方向が概ね右で、北矢印も右を指します。地形の陰影は山域の 10 m 間隔の標高データから、下段の断面図は本線の実距離から生成します。A は岩場、B は雪渓、C は稜線です。
+
+1. PREV または NEXT で行き先を選びます。CP 番号と標高を読み、OPEN と水色のランプを確認します。HERE は現在のキャンプ、LOCKED は未到達、LOADING は記録の読み込み中です。
+2. WARP を押すと自分だけが移動します。順番に通過したキャンプと CP00 だけを選べます。落下復帰先は移動先に切り替わり、最高到達記録は変わりません。
+3. 携帯地図は MAP またはデスクトップの J キー、VR では 0.42 秒以内に左グリップを 2 回押して開閉します。正面の空いた場所で開いてください。表示はその場に固定され、3 m を超えて離れると閉じます。NEAR は直線距離が最短の CP、BEST は最高到達 CP です。標高と現在地は約 0.35 秒ごとに更新します。
+
+崖の梯子とクレバスの梯子橋はこの版には含まれません。
 
 ## Blender での確認
 
@@ -98,10 +106,10 @@ Python と Mono の `mcs`、`mono` を用意し、リポジトリのルートか
 python Tools/regression.py --rebuild
 ```
 
-制作一式の展開後に、比較用の M5 の記録と Blender ファイルも確認する場合は、`Source` から次を実行します。Blender が PATH にない場合は環境変数 `BLENDER` に実行ファイルのパスを指定してください。
+制作一式の展開後に、比較用の M6 の記録と Blender ファイルも確認する場合は、`Source` から次を実行します。Blender が PATH にない場合は環境変数 `BLENDER` に実行ファイルのパスを指定してください。
 
 ```sh
-python Tools/regression.py --rebuild --study ../Blender/Kagami-8849.blend --reference ../QA/Reference-M5.tsv
+python Tools/regression.py --rebuild --study ../Blender/Kagami-8849.blend --reference ../QA/Reference-M6.tsv
 ```
 
 オプション `--sdk worlds.zip base.zip` を付けると SDK の静的照合も行います。同一環境でインポート用 ZIP を 2 回作り直し、一致を検査します。検査用の出力先は個別の作業フォルダを使ってください。
@@ -114,6 +122,7 @@ Mono の `mcs` と `mono` が利用できる環境で、上の `package.py` ま�
 python Tests/import_entry.py
 python Tests/access.py
 python Tests/approach.py
+python Tests/atlas.py
 python Tests/forks.py
 python Tests/rests.py
 python Tests/summit.py
@@ -121,7 +130,7 @@ python Tests/transitions.py
 python Tests/budget.py
 ```
 
-- `import_entry.py` は作業用の空フォルダに配布 ZIP を展開し、元のファイルと一致した場合に C# 全 13 本を検査用コードと組み合わせてコンパイルします。シーン生成処理と参照検査を実行し、9 地点で操作を進め、`work/layout.tsv`、`work/active.tsv`、`work/budget.tsv` を書き出します。テスト側の物理 API は呼ぶと例外になるため、Unity PhysX の合格判定は行いません。
+- `import_entry.py` は作業用の空フォルダに配布 ZIP を展開し、元のファイルと一致した場合に C# 全 15 本を検査用コードと組み合わせてコンパイルします。シーン生成処理と参照検査を実行し、9 地点で操作を進め、`work/layout.tsv`、`work/active.tsv`、`work/pocket.tsv`、`work/budget.tsv` を書き出します。テスト側の物理 API は呼ぶと例外になるため、Unity PhysX の合格判定は行いません。
 - `access.py` は初期状態と操作後の各状態について、中心と左右 0.95 m の 3 列を 10 cm 間隔で調べます。操作盤や小物の向きに合わせた箱と上記の立体との交差も検査します。さらに半径 32 cm の通行範囲を測り、操作部正面 1.26 m の足元、目高 1.10 m と 1.65 m の視線も検査します。プレイヤーの動作や体格の違い、他人が遮る場合は実機検査が必要です。
 - `approach.py` は主展示 9 地点の CP 中心から操作位置までの床のつながりを、半径 32 cm、上下左右 4 方向の格子探索で調べます。床、近景の三角形の外接範囲、追加物を対象に、通常 10 cm 刻み、山頂の鏡・操作盤前は 1 cm 刻みで検査します。M6 の山頂は粗い格子と細い格子の両方で到達を確認します。HMD での立ち位置、横移動、複数人でのすれ違いは実機検査が必要です。
 - `summit.py` は山頂の反射鏡と X・Y・ASSIST の前に立った場合の障害物との距離を、床の端、景観の三角形ごとの外接範囲、装置の向きに合わせた箱から計算します。
@@ -129,24 +138,27 @@ python Tests/budget.py
 - `forks.py` は追加 3 面について、各出入口の 9 辺が本線と完全に一致すること、傾斜、幅、中央の通行帯と本線へ渡る部分が全メッシュ・2 状態の障害物と干渉しないことを調べます。
 - `rests.py` は休憩所 31 か所と両面標識、山頂の木道を調べます。2 状態で計 364 か所への経路を探索し、1.10 m と 1.65 m の目線から 798 本の光線を出力メッシュに対して検査します。文字の読みやすさは別に確認してください。
 - 再参加試験は全 33 通過地点の座標と向きを使用し、保存読込の遅延・範囲外データ、自動移動の禁止、明示的な再開、下山中の落下と最高到達の維持を調べます。実際の PlayerData の書き込み、ネットワーク遅延と VRChat の接地判定は未検証です。
+- `atlas.py` は実際に出力した地図で CP と分岐の色、ピンの位置、地形による遮蔽を検査します。Mono では 33 通りの記録と出発・到着各 9 地点の全組み合わせを試します。移動可能な 1,224 通りは落下後の復帰も確認します。
 - `budget.py` は LOD バイアス 1、垂直視野 60° と 90° の仮定で、50 m ごとの 481 地点で選ばれるメッシュとレンダラーを計数します。視野外の除外前の静的な比較です。操作盤等の追加プリミティブ、パーティクル、文字、描画の結合、追加パスや影は含みません。
-- Blender の配布構成は環境変数 `FIXTURES=both`、`SHOOT=study6g` を設定し、`blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py --` で再生成します。撮影する状態は `layout` または `active` でも指定できます。`blender -b --factory-startup --disable-autoexec work/study6g/Kagami-8849.blend --python-exit-code 1 -P Tests/blender_entry.py` で両状態、起動時のカメラと床を確認します。
+- Blender の配布構成は環境変数 `FIXTURES=both`、`SHOOT=study7` を設定し、`blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py --` で再生成します。撮影する状態は `layout` または `active` でも指定できます。`blender -b --factory-startup --disable-autoexec work/study7/Kagami-8849.blend --python-exit-code 1 -P Tests/blender_entry.py` で両状態、起動時のカメラと床を確認します。
 
 ### 配布用カメラでの再撮影
 
 Blender 4.3.2 で保存した両状態のファイルを使います。次の例では白い印が直接から中継に移ります。既存の写真を上書きしません。別の空フォルダに .blend をコピーして実行してください。末尾の `-- direct relay` を省くと全 18 カットを撮影します。
 
 ```sh
-blender -b --factory-startup --disable-autoexec work/study6g/Kagami-8849.blend --python-exit-code 1 -P Generator/gallery.py -- direct relay
+blender -b --factory-startup --disable-autoexec work/study7/Kagami-8849.blend --python-exit-code 1 -P Generator/gallery.py -- direct relay
 ```
+
+`WIDTH=1600 SAMPLES=28 blender -b --factory-startup --disable-autoexec work/study7/Kagami-8849.blend --python-exit-code 1 -P Generator/gallery.py -- map00 map08 open08 map32 pocket` で地図を撮影できます。携帯地図を手動で見る場合は「03 Field chart」を表示し「14 • Field chart」に切り替えてください。
 
 `Tests/visitors.py` は通常の目線のカメラ 9 台で床からの高さと文字枠の投影を検査します。カメラに対して傾いた文字は左右の短い方で高さを測ります。HMD の解像度や実際の視力に基づく判定は含みません。
 
 沿道の 24 台は `Trail` と `Branch` で検索できます。再撮影例は次の通りです。出力は既定で `work/transect` に保存します。M5 比較用の 6 枚は M5 の .blend に対し同じ撮影スクリプトを使いました。視点、画角、サンプル数とシードを固定し、山肌、遠景、照明と道標を含めた各版の見え方を比較しています。
 
 ```sh
-WIDTH=1440 SAMPLES=40 blender -b --factory-startup --disable-autoexec work/study6g/Kagami-8849.blend --python-exit-code 1 -P Generator/transect.py -- rest icefall crest high meadow saddle
-WIDTH=1440 SAMPLES=26 blender -b --factory-startup --disable-autoexec work/study6g/Kagami-8849.blend --python-exit-code 1 -P Generator/transect.py -- junction spur11 spur14 spur25 divide down fork snowline timber
+WIDTH=1440 SAMPLES=40 blender -b --factory-startup --disable-autoexec work/study7/Kagami-8849.blend --python-exit-code 1 -P Generator/transect.py -- rest icefall crest high meadow saddle
+WIDTH=1440 SAMPLES=26 blender -b --factory-startup --disable-autoexec work/study7/Kagami-8849.blend --python-exit-code 1 -P Generator/transect.py -- junction spur11 spur14 spur25 divide down fork snowline timber
 ```
 
 ## 光通信の視認性を確かめる
@@ -170,6 +182,7 @@ CP00 と CP32 を実際の標高に置いたまま、約 12 km 先の点灯を�
 
 - 3 本の分岐の両端で、VR とデスクトップで本線からの乗り移りと逆走を確認。転落時の復帰、金色の二本線と標識の見え方、急斜面での接地を記録。
 
+- VR と PC で地図が開閉できるか、操作盤や岩に近づいたときに隠れないか、左グリップとほかの操作が競合しないかを確認。2 人で別々の行き先を選択し、片方の WARP で他者の位置や記録が変化しないことを確認。
 - 再入場でも CP00 に出ること、初回は未訪問地点へ移れないこと、CP05 → CP04 → 落下で CP04 に戻り最高記録は CP05 のままのこと。
 - 全 32 区間を通し歩きし、斜めの境界通過、最急部での停止と再発進、低い視点での道標、地形の裏面を確認。
 - 同時送信、送信 6 秒後の途中参加、所有者退出、受光後の返信と再送を複数クライアントで確認。

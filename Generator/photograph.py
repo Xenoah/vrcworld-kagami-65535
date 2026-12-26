@@ -204,6 +204,9 @@ if state!='none':
         if state=='both' and pose=='active':
             coll[collection].hide_viewport=True
             coll[collection].hide_render=True
+    if state=='both':
+        fixtures.install(root/'work/pocket.tsv',link,shader,'03 Field chart')
+        coll['03 Field chart'].hide_viewport=coll['03 Field chart'].hide_render=True
 points=list(csv.reader((root/'Generator/Stations.csv').open()))[1:]
 def camera(name,index,pos,target,lens):
     row=list(map(float,points[index]))
@@ -278,6 +281,8 @@ for cp in range(0,33,4):
     offset=6.12 if cp==32 else -3.68 if cp==0 else -3.59
     z=8.35 if cp==0 else 5.88
     views['portal%02d'%cp]=camera('%02d • Camp map'%cp,cp,(offset,z-2.35,1.60),(offset,z,1.517),19)
+if state=='both':
+    views['pocket']=camera('14 • Field chart',14,(0,0,1.6),(0,.82,1.515),19)
 s.camera=views['begin']
 s.view_settings.exposure=-.25
 for screen in bpy.data.screens:

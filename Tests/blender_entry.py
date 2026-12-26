@@ -27,7 +27,10 @@ with Path('Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
         assert np.array_equal(loops.reshape(k,3),tri[:,[0,2,1]]),name
         assert meshes[name].matrix_world.is_identity,name
         checked+=1;vertices+=n;triangles+=k
-assert checked==sum(1 for o in meshes.values() if not any(c.name in ('01 Arrival','02 Experiment') for c in o.users_collection))
+assert checked==sum(1 for o in meshes.values() if not any(c.name in ('01 Arrival','02 Experiment','03 Field chart') for c in o.users_collection))
+field=bpy.data.collections['03 Field chart']
+assert field.hide_render and field.hide_viewport and len(field.objects)==4
+assert any(o.type=='FONT' and o.data.body.startswith('NEAR CP14') for o in field.objects)
 assert scene.camera.name=='00 • First waypoint'
 for title,hidden in [('01 Arrival',False),('02 Experiment',True)]:
     collection=bpy.data.collections[title]

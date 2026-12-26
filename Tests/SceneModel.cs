@@ -350,23 +350,24 @@ public class SceneTest
         return GameObject.objects.SelectMany(go=>go.components.OfType<T>()).ToArray();
     }
     static void Assert(bool match,string reason){if(!match)throw new InvalidDataException(reason);}
-    static void Export(string file)
+    static void Export(string file,Transform subtree=null)
     {
         using(var w=new StreamWriter(file))
         {
             // World coordinates, world rotation basis and box size in metres.
             foreach(var o in GameObject.objects)
             {
+                if(subtree && !o.transform.Within(subtree))continue;
                 var b=o.GetComponent<BoxCollider>();
                 var m=o.GetComponent<TextMesh>();
                 var r=o.GetComponent<MeshRenderer>();
                 var u=o.GetComponent<UdonSharpBehaviour>();
                 bool draw=o.visible && r && r.enabled && o.primitive==PrimitiveType.Cube;
-                bool chart=o.visible && o.name=="Camp chart";
+                bool chart=o.visible && (o.name=="Camp chart" || o.name=="Field chart");
                 if(!b&&!draw&&!(m&&o.visible)&&!chart)continue;
                 var p=o.transform;
                 var size=b?p.scale.product(b.size):p.scale;
-                if(chart)size=new Vector3(2.68f,1.34f,.001f);
+                if(chart)size=o.name=="Camp chart"?new Vector3(2.68f,1.34f,.001f):new Vector3(1.08f,.54f,.001f);
                 string kind=chart?"atlas":m?"text":b&&b.isTrigger?"trigger":b&&u?"button":b?"solid":"detail";
                 w.WriteLine(String.Join("\t",kind,o.name,p.position,p.rotation.u,p.rotation.v,p.rotation.w,size,
                     chart?"FFFFFF":draw?r.sharedMaterial.color.hex:"-",m?m.text.Replace("\n","|"):"-",m?m.characterSize:0));
@@ -400,7 +401,7 @@ public class SceneTest
     // Test fresh local sessions against the generated gates, station poses
     // and the actual log implementation. Persistence and teleport transport
     // are recorder doubles. No state is written outside this process.
-    static void CheckAtlas(KagamiAtlas atlas,KagamiControl[] actions,KagamiLog session,KagamiGate[] gates)
+    static void CheckAtlas(KagamiAtlas atlas,KagamiControl[] actions,KagamiLog session,KagamiGate[] gates,string chartFile)
     {
         var player=Networking.LocalPlayer;
         var p=session.stations;
@@ -476,6 +477,7 @@ public class SceneTest
             Assert(atlas.pocket.activeSelf && atlas.reading.text.StartsWith("NEAR CP"+(k<10?"0":"")+k+"    /    "+Mathf.RoundToInt(player.pos.y+5649)+" m"),"personal CP and altitude");
             Vector3 pin=atlas.pointer.localPosition;
             Assert(Mathf.Abs(pin.x-player.pos.z*1.08f/11600)<.0001f && Mathf.Abs(pin.y-(.035f-player.pos.x/11600)*1.08f)<.0001f,"personal projection");
+            if(k==14) Export(chartFile,atlas.pocket.transform);
             var anchor=atlas.pocket.transform.position;
             player.pos+=Vector3.forward;
             atlas._Pulse();
@@ -685,7 +687,7 @@ public class SceneTest
         controls.Single(c=>c.mode==3).Interact();signal._Sample();
         Assert(signal.ack.visible && signal.replyFlash.visible && !signal.arrival.visible,"human reply");
         Export(args[0]+"/active.tsv");
-        CheckAtlas(atlas,controls,log,gates);
+        CheckAtlas(atlas,controls,log,gates,args[0]+"/pocket.tsv");
         CheckVisits(log,gates);
         Console.WriteLine("PASS "+All<BoxCollider>().Length+" boxes, 33 gates and 9 science stations in the offline graph.");
         Console.WriteLine("No Unity import, SDK build, player physics, Udon translation or network transport.");

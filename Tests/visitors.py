@@ -64,3 +64,20 @@ for prefix,expected,floors in [('Trail ',21,ground),('Branch ',3,branches)]:
         heights=[t.ray_cast(cam.location,Vector((0,0,-1)),1.7)[3] for t in floors]
         assert any(h and abs(h-1.6)<.01 for h in heights),(cam.name,heights)
 print('PASS 21 primary trail views and 3 fork views at 1.60 m, 22 mm lens.')
+# Project physical and personal sheets from the exported camera rigs.
+for key in range(0,33,4):
+    cam=s.objects['%02d • Camp map'%key]
+    with Path('work/layout.tsv').open() as table:
+        row=[r for r in csv.reader(table,delimiter='\t') if r[0]=='atlas'][key//4]
+    def xyz(a):return Vector((float(a[0]),float(a[2]),float(a[1])))
+    assert abs(cam.location.z-float(rows[key][2])-1.60)<.002
+    corners=[xyz(row[2:5])+a*xyz(row[5:8])+b*xyz(row[8:11]) for a in (-1.34,1.34) for b in (-.67,.67)]
+    assert project(cam,corners)>360
+field=bpy.data.collections['03 Field chart']
+cam=s.objects['14 • Field chart']
+assert abs(cam.location.z-float(rows[14][2])-1.60)<.002
+sheet,=[o for o in field.objects if o.name.startswith('Field chart')]
+corners=[v.co.copy() for v in sheet.data.vertices]
+assert abs((sum(corners,Vector())*.25-cam.location).length-.82242)<.002
+assert project(cam,corners)>375
+print('PASS nine topographic boards and a CP14 field chart at 1.60 m. Framing only.')

@@ -1,5 +1,5 @@
 """Render real, named camera views from the reopened, dual-state study.
-Example: blender -b work/study6g/Kagami-8849.blend -P Generator/gallery.py -- relay lab24
+Example: blender -b work/study7/Kagami-8849.blend -P Generator/gallery.py -- relay lab24
 """
 import bpy,os,sys
 from pathlib import Path
@@ -15,6 +15,9 @@ for cp in range(0,33,4):views['lab%02d'%cp]='%02d • Visitor'%cp
 default=['relay','lab24','flume','cedar','lab32','spray','begin','direct','terrace',
          'lab00','lab04','lab08','lab12','lab16','lab20','lab28','moraine','wildflower']
 assert len(set(default))==len(views)==len(default)
+for cp in range(0,33,4):views['map%02d'%cp]='%02d • Camp map'%cp
+views['pocket']='14 • Field chart'
+views['open08']='08 • Camp map'
 names=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else default
 assert names and all(name in views for name in names)
 scene.cycles.samples=int(os.getenv('SAMPLES','64'))
@@ -23,9 +26,11 @@ scene.render.use_persistent_data=True
 scene.render.resolution_x=int(os.getenv('WIDTH','1280'))
 scene.render.resolution_y=scene.render.resolution_x*9//16
 for key in names:
-    output=target/('Kagami-M6-'+key+'.png')
+    output=target/('Kagami-M7-'+key+'.png')
     if output.exists():raise FileExistsError(output.name)
-    initial=key in ('begin','direct')
+    initial=key in ('begin','direct') or key.startswith('map')
+    pocket=bpy.data.collections['03 Field chart']
+    pocket.hide_viewport=pocket.hide_render=key!='pocket'
     for title,hide in [('01 Arrival',not initial),('02 Experiment',initial)]:
         layer=bpy.data.collections[title]
         layer.hide_viewport=layer.hide_render=hide

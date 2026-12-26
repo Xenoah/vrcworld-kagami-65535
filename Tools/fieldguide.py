@@ -1,4 +1,4 @@
-"""Build the Japanese M6 visitor guide from verified data and photographs."""
+"""Build the Japanese M7 visitor guide from verified data and photographs."""
 import io
 import csv,re
 from html import escape
@@ -28,9 +28,9 @@ def field_guide(data,rev):
 *{box-sizing:border-box}html{background:#f7f4eb;color:#193738;font:16px/1.85 "Yu Gothic",system-ui,sans-serif}body{margin:0}header,footer{background:#113335;color:#f7f4eb}main,.wrap{width:min(1160px,91%);margin:auto}.wrap{padding:30px 0}
 h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(1.8rem,4vw,3.4rem);letter-spacing:.06em;line-height:1.35}h2{font-size:clamp(1.6rem,3vw,2.6rem);line-height:1.3;margin:9px 0 18px}h3{font-size:1.15rem;margin:12px 0 4px}p{max-width:56em}header p,footer p{margin:8px 0}b,.num{font:700 .86rem/1.8 ui-monospace,monospace;letter-spacing:.1em;color:#9b4215}header b,footer b{color:#ffba72}img{width:100%;height:auto;display:block}a{color:inherit;text-underline-offset:5px}a:focus-visible,a:hover{outline:3px solid #ee8d39;outline-offset:3px}.cover{display:grid;grid-template-columns:1.7fr 1fr;gap:3.5%;align-items:center}header .cover{margin-top:18px}nav{display:flex;gap:10px 18px;flex-wrap:wrap;padding-bottom:22px}nav a{font-size:.94rem;text-decoration:none;border-bottom:1px solid #9aaea6}article{padding:40px 0;border-top:1px solid #97a9a1}article:target h2{border-left:6px solid #ec8a3b;padding-left:.45em}.extra{display:flex;gap:16px;margin-top:18px}.extra figure{flex:1}figcaption{font-size:.9rem;margin-top:6px}.back{display:inline-block;margin-top:18px;font-size:.86rem}svg{display:block;width:100%;height:auto;margin:10px 0 16px}footer{margin-top:15px}footer a{margin-right:1em}article .cover>div{padding-right:.5rem}
 @media(max-width:760px){.cover{display:block}.cover>div{margin-top:20px}.extra{display:block}.extra figure{margin-top:1rem}article{padding:26px 0}p{font-size:.95rem}.wrap{padding:22px 0}svg text{font-weight:bold}}@media print{article{break-inside:avoid}.back{display:none}}
-fieldset,details{margin:1.4rem 0 0;padding:1rem;border:1px solid #9aaea6;min-width:0}summary,legend{font-weight:700}summary,label,input{cursor:pointer}details p{margin:1rem 0}table{width:100%;max-width:48rem;font-variant-numeric:tabular-nums;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #bdcac4;padding:.45rem}#direct:checked~.relay,#relay:checked~.direct,#manual:checked~.auto,#auto:checked~.manual{display:none}fieldset figure{margin-top:1rem;max-width:900px}input{accent-color:#1b6163}label{margin-right:1rem;padding:.24rem}input:checked+label{color:#fff;background:#245954}fieldset{max-width:935px}@media(max-width:500px){td,th{font-size:.78rem;padding:.2rem}details,fieldset{padding:.65rem}}@media print{#direct:checked~.relay,#relay:checked~.direct,#manual:checked~.auto,#auto:checked~.manual{display:block}}
+fieldset,details{margin:1.4rem 0 0;padding:1rem;border:1px solid #9aaea6;min-width:0}summary,legend{font-weight:700}summary,label,input{cursor:pointer}details p{margin:1rem 0}table{width:100%;max-width:48rem;font-variant-numeric:tabular-nums;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #bdcac4;padding:.45rem}#locked:checked~.ready,#ready:checked~.locked,#direct:checked~.relay,#relay:checked~.direct,#manual:checked~.auto,#auto:checked~.manual{display:none}fieldset figure{margin-top:1rem;max-width:900px}input{accent-color:#1b6163}label{margin-right:1rem;padding:.24rem}input:checked+label{color:#fff;background:#245954}fieldset{max-width:935px}@media(max-width:500px){td,th{font-size:.78rem;padding:.2rem}details,fieldset{padding:.65rem}}@media print{#direct:checked~.relay,#relay:checked~.direct,#manual:checked~.auto,#auto:checked~.manual{display:block}}
 </style>
-<header><div class="wrap"><b>KAGAMI 8849　/　M6　　BLENDER CYCLES</b><h1>鏡岳自然技術公園</h1><div class="cover">'''+photo('begin','鏡湖の登山口から見る上り道')+'''<div><b>2,449 m　→　8,849 m</b><h2>鏡湖から山頂へ</h2><p>橙の道標を追って、全長 24 km の登山道へ。750 m ごとの休憩地点をたどると、3 km ごとに観測装置が現れます。</p><p>掲載写真は Blender で撮影した静止画です。文字と照明は撮影用で、装置の状態はオフラインの操作試験に基づきます。Unity と VRChat での動作は未検証です。</p></div></div></div></header>
+<header><div class="wrap"><b>KAGAMI 8849　/　M7　　BLENDER CYCLES</b><h1>鏡岳自然技術公園</h1><div class="cover">'''+photo('begin','鏡湖の登山口から見る上り道')+'''<div><b>2,449 m　→　8,849 m</b><h2>鏡湖から山頂へ</h2><p>橙の道標を追って、全長 24 km の登山道へ。750 m ごとの休憩地点をたどると、3 km ごとに観測装置が現れます。</p><p>新しい地図とポータルの写真は M7、展示と登山道は M6 と比較用の M5 の記録です。すべて Blender の静止画です。文字と照明は撮影用で、装置の状態はオフラインの操作試験に基づきます。Unity と VRChat での動作は未検証です。</p></div></div></div></header>
 <main><h3 id="trail">標高と登山道の距離</h3><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 223" role="img" aria-label="登山道24キロメートルの標高断面。後半に向かって勾配が増す。">'''
     page+=f'<polygon points="32,186 {line} 992,186" fill="#d2e1d9"/><polyline points="{line}" stroke="#21635d" stroke-width="3" fill="none"/>'
     nav=sections=''
@@ -71,6 +71,14 @@ fieldset,details{margin:1.4rem 0 0;padding:1rem;border:1px solid #9aaea6;min-wid
             sections+='</fieldset><a href="QA/photometry.txt">画素の比較</a></details>'
         sections+='</article>'
     page+='</svg><nav aria-label="観測地点一覧">'+nav+'</nav>'
+    def chart(key,caption):
+        path='Blender/Navigation/Kagami-M7-'+key+'.png'
+        assert path in data
+        return f'<figure><a href="{path}"><img loading="lazy" src="{path}" width="1600" height="900" alt="{escape(caption)}"></a><figcaption>{escape(caption)}</figcaption></figure>'
+    page+='<article id="map"><b>M7　/　MAP</b><h2>キャンプで行き先を選ぶ</h2><div class="cover">'+chart('pocket','CP14、標高 4,784 m で開いた携帯地図。最高到達は CP32。')+'<div><h3>歩きながら現在地を調べる</h3><p>デスクトップでは J、VR では左グリップを素早く 2 回。同じ操作で閉じます。地図は開いた場所に残り、3 m を超えて離れると消えます。キャンプの MAP からも開閉できます。</p><p>橙が現在地、水色が選択先です。北は右、金色の A、B、C が別ルートです。下の折れ線は歩いた距離と標高の関係を表します。</p></div></div>'
+    page+='<fieldset><legend>CP08 のポータルで CP12 を選んだとき</legend><input type="radio" checked id="locked" name="access"><label for="locked">未訪問</label> <input type="radio" name="access" id="ready"><label for="ready">到達済み</label>'
+    page+=chart('map08','LOCKED の間は移動できません。').replace('<figure>','<figure class="locked">')+chart('open08','OPEN と水色のランプを確認して WARP を押します。').replace('<figure>','<figure class="ready">')+'</fieldset>'
+    page+='<p>PREV と NEXT で行き先を選びます。移動するのは操作した本人だけです。移動先は落下時の復帰地点になります。最高到達は変わりません。</p><div class="extra">'+chart('map00','鏡湖の初期状態。まずは登山道を歩いて CP04 を目指します。')+chart('map32','山頂の案内板からは出発点の湖畔へ戻れます。')+'</div><a class="back" href="#trail">観測地点一覧に戻る ↑</a></article>'
     def field(name,caption,series='M6'):
         key='Blender/Trail/Kagami-'+series+'-'+name+'.png'
         assert key in data
@@ -89,9 +97,9 @@ fieldset,details{margin:1.4rem 0 0;padding:1rem;border:1px solid #9aaea6;min-wid
     for key,alt,place in [('meadow','3,569','風の草原'),('rest','3,768','CP09 のベンチ'),('saddle','4,172','分岐手前の鞍部'),('icefall','5,209','氷河の入口'),('high','7,338','稜線から見た下山路'),('crest','8,557','雲を見下ろす尾根')]:
         title=f'{place}　{alt} m'
         page+='<details><summary>'+title+'</summary><div class="extra">'+field(key,'M5　'+title,'M5ref')+field(key,'M6　'+title)+'</div></details>'
-    page+='</section><h2>9 か所の観測装置</h2>'+sections+'</main>'
-    page+='<footer><div class="wrap"><b>M6　/　'+rev[:10]+'</b><p>Blender では「01 Arrival」と「02 Experiment」を切り替えてください。Unity での導入と未実施の実機試験は README にまとめました。</p><a href="README.md">README</a><a href="Blender/Kagami-8849.blend">Blender</a><a href="Kagami-Worlds-Import.zip">Worlds 用データ</a><a href="QA/forks.txt">分岐の検査</a><a href="QA/rests.txt">休憩所の検査</a><a href="QA/approach.txt">導線検査</a><a href="QA/beacons.txt">光通信の検査</a><a href="QA/cost.txt">描画量の推計</a></div></footer></html>'
-    assert page.count('<img ')==41 and page.count('<article ')==9
+    page+='</section><h2>9 か所の観測装置　M6 の写真</h2>'+sections+'</main>'
+    page+='<footer><div class="wrap"><b>M7　/　'+rev[:10]+'</b><p>Blender では「01 Arrival」と「02 Experiment」を切り替えてください。Unity での導入と未実施の実機試験は README にまとめました。</p><a href="README.md">README</a><a href="Blender/Kagami-8849.blend">Blender</a><a href="Kagami-Worlds-Import.zip">Worlds 用データ</a><a href="QA/atlas.txt">地図の検査</a><a href="QA/forks.txt">分岐の検査</a><a href="QA/rests.txt">休憩所の検査</a><a href="QA/approach.txt">導線検査</a><a href="QA/beacons.txt">光通信の検査</a><a href="QA/cost.txt">描画量の推計</a></div></footer></html>'
+    assert page.count('<img ')==46 and page.count('<article ')==10
     for link in re.findall('(?:src|href)="([^"]+)"',page):
         if link.startswith('#'):assert f'id="{link[1:]}"' in page
         else:assert link in data
