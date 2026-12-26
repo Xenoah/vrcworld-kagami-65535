@@ -253,7 +253,7 @@ public static partial class KagamiLayout
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)
             throw new InvalidOperationException("Wait until edit mode and compilation are complete.");
-        if(!File.Exists(Source+"Park.bytes") || !File.Exists(Source+"Stations.csv") || !File.Exists(Source+"Views.bytes") || !File.Exists(Source+"Strata.bytes") || !File.Exists(Source+"Gravel.bytes") || !File.Exists(Source+"Bough.bytes") || !File.Exists(Source+"Atlas.bytes"))
+        if(!File.Exists(Source+"Park.bytes") || !File.Exists(Source+"Stations.csv") || !File.Exists(Source+"Views.bytes") || !File.Exists(Source+"Strata.bytes") || !File.Exists(Source+"Gravel.bytes") || !File.Exists(Source+"Bough.bytes") || !File.Exists(Source+"Sedge.bytes") || !File.Exists(Source+"Atlas.bytes"))
             throw new FileNotFoundException("Place Kagami directly inside Assets before running.");
         if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
@@ -284,6 +284,7 @@ public static partial class KagamiLayout
                 mesh.vertices=verts;mesh.triangles=tris;mesh.RecalculateNormals();mesh.RecalculateBounds();
                 if(name.StartsWith("Cloud")) CloudUV(mesh,n);
                 if(Trail(name)) TrailProfile(mesh,verts,color);
+                if(Rushes(name,color)) SedgeUV(mesh,n);
                 if(Needles(name,color)) FoldUV(mesh,n);
                 AssetDatabase.CreateAsset(mesh,dest+"/"+name+".asset");
                 var go=Node(name,geo,Vector3.zero);

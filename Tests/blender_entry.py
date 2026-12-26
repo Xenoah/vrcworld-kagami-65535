@@ -61,6 +61,29 @@ assert np.array_equal(np.rint(values*255),control.ravel())
 images=[t.image for t in bpy.data.materials['tread 93603B'].node_tree.nodes if t.type=='TEX_IMAGE']
 assert len(images)==3 and images.count(tile)==2 and images.count(gravel)==1
 print('PASS gravel tile with three Strata channels sampled across separate frequencies and exact clast channels.')
+tufts=0
+for o in meshes.values():
+    if not o.name.endswith('_BFA153'):continue
+    m=o.data
+    assert m.materials[0].name=='sedge BFA153'
+    idx=np.empty(len(m.loops),np.int32)
+    m.loops.foreach_get('vertex_index',idx)
+    uv=np.empty(len(m.loops)*2,np.float32)
+    m.uv_layers['Sedge'].data.foreach_get('uv',uv)
+    assert np.array_equal(uv[::2]*512-.5,256*(idx//4%2)+np.array([0,255,255,0])[idx%4])
+    assert np.array_equal(uv[1::2]*512-.5,256*(idx//8%2)+np.array([0,0,255,255])[idx%4])
+    tufts+=len(m.vertices)//4
+assert tufts==1631
+meadow=bpy.data.images['KAGAMI • sedge']
+assert meadow.packed_file and meadow.alpha_mode=='CHANNEL_PACKED'
+samples=np.empty(512*512*4,np.float32)
+meadow.pixels.foreach_get(samples)
+assert np.array_equal(np.rint(samples*255),np.fromfile('Unity/Assets/Kagami/Editor/Sedge.bytes',np.uint8))
+stems=bpy.data.materials['sedge BFA153'].node_tree.nodes
+cut=stems['Principled BSDF'].inputs['Alpha'].links[0].from_node
+assert cut.operation=='GREATER_THAN' and abs(cut.inputs[1].default_value-.39)<1.e-6
+assert cut.inputs[0].links[0].from_node.image==meadow
+print('PASS 1631 sedge clumps, exact texture bytes and UVs on 9786 corners.')
 sprays=shore=0
 for o in meshes.values():
     m=o.data

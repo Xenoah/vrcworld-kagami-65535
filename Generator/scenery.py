@@ -754,4 +754,6 @@ if __name__=='__main__':
     crossings.install(sys.modules[__name__])
     lettering.install(P[::300],frame,box,geom)
     talus.seat(sys.modules[__name__])
+    import sedges
+    sedges.place(sys.modules[__name__])
     save()

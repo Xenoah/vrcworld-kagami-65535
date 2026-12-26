@@ -1205,7 +1205,27 @@ public class SceneTest
         KagamiLayout.Create();
         KagamiAudit.CheckBindings();
         CheckImportGuards();CheckMeshWidths();
-        Assert(Texture2D.generated==4,"shared terrain data");
+        Assert(Texture2D.generated==5,"shared terrain data");
+        var heath=All<MeshRenderer>().Where(r=>r.name.EndsWith("_BFA153")).ToArray();
+        Assert(heath.Length==5 && heath.Select(r=>r.sharedMaterial).Distinct().Count()==1,"sedge grouping");
+        int clumps=0;
+        foreach(var bed in heath)
+        {
+            var m=bed.GetComponent<MeshFilter>().sharedMesh;
+            var mat=bed.sharedMaterial;
+            Assert(mat.shader.name=="Kagami/Sedge" && !bed.GetComponent<Collider>() &&
+                   mat.maps["_Sedge"].uploaded.SequenceEqual(File.ReadAllBytes("Assets/Kagami/Editor/Sedge.bytes")),"sedge atlas");
+            Assert(m.uv.Length==m.vertices.Length && m.uv.Length%4==0 && m.triangles.Length*2==3*m.uv.Length,"tuft shape");
+            for(int i=0;i<m.uv.Length;i++)
+            {
+                float x=(.5f+256*(i/4%2)+(i%4==1 || i%4==2?255:0))/512f;
+                float y=(.5f+256*(i/8%2)+(i%4>1?255:0))/512f;
+                Assert(m.uv[i].x==x && m.uv[i].y==y,"sedge UV");
+            }
+            clumps+=m.uv.Length/4;
+        }
+        Assert(clumps==1631,"heath inventory");
+        Console.WriteLine("PASS 1631 sedge clumps. Five renderers, one atlas, no colliders.");
         CheckClouds();
         var outcrops=All<MeshRenderer>().Where(r=>r.name.StartsWith("Flora") &&
             r.sharedMaterial.shader.name=="Kagami/Landscape" && !r.name.EndsWith("_553D32")).ToArray();

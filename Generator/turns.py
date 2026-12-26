@@ -9,6 +9,11 @@ from mathutils import Vector
 # Metres measured on the grade, side offset, metres to look ahead.
 angles={
     'stonebed':(10020,-.21,5.),
+    'reedline':(5892.5,.66,8.),
+    'shelter':(6522.5,-.61,6.),
+    'tawny':(6945,.37,8.),
+    'grassfall':(7722.5,.22,5.),
+    'uppergrass':(8670,-.49,5.5),
     'heathsoil':(7015,-.18,7.5),
     'bluesnow':(17535,.18,-10.),
     'snowbend':(16195,-.9,-20),
@@ -93,7 +98,7 @@ for label in args:
     original=os.getenv('GRAVEL_PRIOR')=='1'
     if original:assert label=='stonebed'
     capture='oldbed' if original else 'before' if prior else label
-    name=dest/('Kagami-M28-'+capture+'.png')
+    name=dest/('Kagami-M29-'+capture+'.png')
     if os.getenv('CHECK_ONLY')=='1':
         print('CHECK',label,metres,round(foot.z+5649,2))
         continue

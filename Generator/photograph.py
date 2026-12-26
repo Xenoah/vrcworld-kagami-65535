@@ -347,6 +347,27 @@ def island(bs,add,wire,tone,scale):
     wire(*bed,bump,'Height');wire(bump,'Normal',bs,'Normal')
     wire(*plus(.24,mul(.59,dry)),bs,'Roughness')
 
+def heath_surface(bs,add,wire):
+    import numpy as np
+    data=np.fromfile(root/'Unity/Assets/Kagami/Editor/Sedge.bytes',np.uint8).reshape(-1,4)
+    image=bpy.data.images.new('KAGAMI • sedge',512,512,alpha=True)
+    image.alpha_mode='CHANNEL_PACKED'
+    image.colorspace_settings.name='Non-Color'
+    image.pixels.foreach_set(data.astype('f').ravel()/255.)
+    image.update();image.pack()
+    uv=add('UVMap');uv.uv_map='Sedge'
+    tile=add('TexImage');tile.image=image;tile.extension='EXTEND';tile.interpolation='Linear'
+    wire(uv,0,tile,0)
+    linear=add('Gamma');linear.inputs[1].default_value=2.2
+    wire(tile,'Color',linear,0)
+    wire(linear,0,bs,'Base Color')
+    wire(linear,0,bs,'Emission Color')
+    bs.inputs['Emission Strength'].default_value=.17
+    cut=add('Math',operation='GREATER_THAN')
+    wire(tile,'Alpha',cut,0);cut.inputs[1].default_value=.39
+    wire(cut,0,bs,'Alpha')
+    bs.inputs['Roughness'].default_value=.85
+
 materials={}
 def shader(col,name):
     kind='gravel' if name.startswith('Deck_') else 'meadow' if name.startswith('Meadow') else 'ice' if name.startswith(('Glacier','Lab16','IceCut')) and col not in ['CA873D','193643','884932','384853','FFCC7B','FF691D','F2F6F8'] else 'water' if name=='Lake' else 'wood' if col in ['9B6245','AC7953','A26B48','B27D55','955B3D','884932'] else 'relief' if name.startswith(('Massif','Skirt','Flora','Ridge')) else 'solid'
@@ -361,6 +382,7 @@ def shader(col,name):
     if name.startswith('Falls_') and col in ('354841','364143','2A4840','505C52','567643'):kind='relief'
     if name.startswith('BC_') and col in ('364C44','45584B','4D6150','3F5148'):kind='shore'
     if name.startswith('Foreshore') and col=='405A4E':kind='shore'
+    if name.startswith('Flora') and col=='BFA153':kind='sedge'
     if name=='Locator':kind='locator'
     if (kind,col) in materials:return materials[(kind,col)]
     c=rgb(col)
@@ -392,6 +414,7 @@ def shader(col,name):
         inp['Roughness'].default_value=.32;inp['Metallic'].default_value=.085
         inp['Subsurface Weight'].default_value=.085
     if kind=='shore':island(bs,add,wire,c,.096 if name.startswith('Foreshore') else 1.72)
+    if kind=='sedge':heath_surface(bs,add,wire)
     if kind=='fir':fir_surface(bs,add,wire,c)
     if kind in ('alpine','tread'):
         mountain(bs,add,wire,c,kind=='tread')
@@ -486,6 +509,13 @@ with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
             for loop in mesh.loops:
                 i=loop.vertex_index
                 layer.data[loop.index].uv=((i%width)/(width-1),(i//width)/(height-1))
+        if name.startswith('Flora') and col=='BFA153':
+            assert n%4==0
+            layer=mesh.uv_layers.new(name='Sedge')
+            for loop in mesh.loops:
+                j=loop.vertex_index
+                x,y=((0,0),(1,0),(1,1),(0,1))[j%4]
+                layer.data[loop.index].uv=(((j//4%2)*256+255*x+.5)/512,((j//8%2)*256+255*y+.5)/512)
         if name.startswith(('Flora','BC_')) and col in leafcolors:
             assert len(verts)%4==0
             layer=mesh.uv_layers.new(name='Needles')

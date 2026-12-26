@@ -103,3 +103,32 @@ with tempfile.TemporaryDirectory() as temp:
         listing=subprocess.check_output(['spirv-dis',str(binary)]).decode()
         assert listing.count('OpImageSample')==2 and 'OpKill' not in listing
 print('PASS 2 cloud fragment variants with two texture reads each. Fog, stereo macros and blending require Unity.')
+sedge=shader.with_name('Sedge.shader').read_text()
+assert 'alphatest:_Cutoff noforwardadd' in sedge and 'Cull Off' in sedge and 'ZWrite On' in sedge
+assert 'Queue"="AlphaTest' in sedge
+assert 'tex2D(_Sedge,i.uv_Sedge)' in sedge and 'Range(0,1)) = 0.39' in sedge
+body=sedge[sedge.index('sampler2D _Sedge;'):sedge.index('ENDCG')]
+wrapper="""
+float4 main(float2 uv:TEXCOORD0) : SV_Target
+{
+    Input i;
+    i.uv_Sedge=uv;
+    SurfaceOutput o;
+    surf(i,o);
+    clip(o.Alpha-.39);
+    return float4(o.Albedo+o.Emission,o.Alpha);
+}
+"""
+with tempfile.TemporaryDirectory() as temp:
+    code=Path(temp)/'sedge.frag.hlsl'
+    binary=Path(temp)/'sedge.spv'
+    code.write_text(header+body+wrapper)
+    for gamma in [False,True]:
+        options=['-DUNITY_COLORSPACE_GAMMA=1'] if gamma else []
+        test=subprocess.run(['glslangValidator','-D','-S','frag','-e','main','--hlsl-dx9-compatible',
+            '--auto-map-bindings','-V',*options,'-o',str(binary),str(code)],capture_output=True)
+        if test.returncode:raise RuntimeError(test.stdout.decode()+test.stderr.decode())
+        subprocess.run(['spirv-val',str(binary)],check=True)
+        listing=subprocess.check_output(['spirv-dis',str(binary)]).decode()
+        assert listing.count('OpImageSample')==1 and 'OpKill' in listing
+print('PASS 2 sedge variants with one texture read each and surrogate alpha test. No shadow pass or GPU test.')

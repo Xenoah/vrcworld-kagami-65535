@@ -49,6 +49,49 @@ public static partial class KagamiLayout
         palette[key]=mat;
         return mat;
     }
+    static bool Rushes(string name,string hex)
+    {
+        return name.StartsWith("Flora") && hex=="BFA153";
+    }
+    static void SedgeUV(Mesh mesh,int n)
+    {
+        if(n%4!=0)throw new InvalidDataException("Incomplete sedge");
+        var uv=new Vector2[n];
+        for(int i=0;i<n;i+=4)
+        {
+            int cell=i/4%4;
+            float x=(cell%2)*.5f, y=(cell/2)*.5f;
+            // Inset half a texel to avoid crossing atlas seams at level 0.
+            const float d=1f/1024f;
+            uv[i]=new Vector2(x+d,y+d);
+            uv[i+1]=new Vector2(x+.5f-d,y+d);
+            uv[i+2]=new Vector2(x+.5f-d,y+.5f-d);
+            uv[i+3]=new Vector2(x+d,y+.5f-d);
+        }
+        mesh.uv=uv;
+    }
+    static Material Heath()
+    {
+        const string key="Sedge";
+        if(palette.TryGetValue(key,out var existing))return existing;
+        var data=File.ReadAllBytes(Source+"Sedge.bytes");
+        if(data.Length!=512*512*4)throw new InvalidDataException("Sedge tile size");
+        var tile=new Texture2D(512,512,TextureFormat.RGBA32,true,false);
+        tile.name=key;
+        tile.wrapMode=TextureWrapMode.Clamp;
+        tile.filterMode=FilterMode.Trilinear;
+        tile.anisoLevel=2;
+        tile.SetPixelData<byte>(data,0);
+        tile.Apply(true,false);
+        AssetDatabase.CreateAsset(tile,dest+"/Sedge.asset");
+        var shader=Shader.Find("Kagami/Sedge");
+        if(!shader)throw new InvalidDataException("Missing sedge shader");
+        var mat=new Material(shader);
+        mat.SetTexture("_Sedge",tile);
+        AssetDatabase.CreateAsset(mat,dest+"/Sedge.mat");
+        palette[key]=mat;
+        return mat;
+    }
     static bool Alpine(string name,string hex)
     {
         return name.Contains("Skirt") || name.Contains("Ridge") || name.StartsWith("Massif") ||
@@ -181,6 +224,7 @@ public static partial class KagamiLayout
     static Material Surface(string name,string hex)
     {
         if(name.StartsWith("Cloud"))return Cloud();
+        if(Rushes(name,hex))return Heath();
         if(Needles(name,hex))return Foliage(hex);
         if(Lakeshore(name,hex) || name.StartsWith("Deck_") || name.StartsWith("Meadow") || name.StartsWith("IceCut") || name.StartsWith("Glacier") ||
            Alpine(name,hex) || name.Contains("Flora") ||

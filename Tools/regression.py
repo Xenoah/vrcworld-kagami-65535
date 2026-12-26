@@ -45,6 +45,7 @@ def main():
     run('entry',python,'Tests/import_entry.py')
     run('clouds',python,'Tests/clouds.py')
     run('heading',python,'Tests/heading.py')
+    run('heath',python,'Tests/heath.py')
     run('talus',python,'Tests/talus.py')
     run('arrivals',python,'Tests/arrivals.py')
     run('treads',python,'Tests/treads.py')
