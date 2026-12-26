@@ -41,6 +41,9 @@ public static class KagamiAudit
         var link=All<KagamiSignal>().Single();
         Require(link.log==log && link.lamps.Length==9 && link.lamps.All(x=>x!=null) && link.distant.Length==9 &&
                 link.distant.All(x=>x!=null) && link.chime && link.sight && link.receiver && link.summit,"signal");
+        foreach(var disc in new[]{link.test,link.departure,link.arrival,link.replyFlash})
+            Require(disc && !disc.activeSelf && !disc.GetComponent<Collider>() &&
+                    disc.GetComponent<MeshRenderer>().sharedMaterial.shader.name=="Kagami/Signal","signal disc");
         var hydro=All<KagamiHydro>().Single();
         Require(hydro.rotor.childCount>0 && hydro.lamps.Length==3 && hydro.meter && hydro.gate && hydro.needle,"turbine");
         var labs=All<KagamiInstrument>().OrderBy(x=>x.checkpoint).ToArray();

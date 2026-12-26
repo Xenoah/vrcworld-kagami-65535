@@ -13,6 +13,9 @@ public class KagamiSignal : UdonSharpBehaviour
     public GameObject[] distant;
     public GameObject test;
     public GameObject ack;
+    public GameObject departure;
+    public GameObject arrival;
+    public GameObject replyFlash;
     public Transform sight;
     public TextMesh summit;
     public TextMesh receiver;
@@ -110,12 +113,16 @@ public class KagamiSignal : UdonSharpBehaviour
         double dt=Networking.GetServerTimeInSeconds()-sent;
         for(int i=0; i<lamps.Length; i++)
         {
-            bool lit=dt>=i*.8 && dt<i*.8+2.4;
+            bool lit=serial>0 && dt>=i*.8 && dt<i*.8+2.4;
             lamps[i].SetActive(lit);
             distant[i].SetActive(lit);
         }
-        bool live=dt>=-1 && dt<15.0;
-        ack.SetActive(live && serial==reply);
+        bool live=serial>0 && dt>=-1 && dt<15.0;
+        bool human=live && serial==reply;
+        departure.SetActive(live && dt>=0 && dt<2.4);
+        arrival.SetActive(live && !human && dt>=6.4 && dt<8.8);
+        replyFlash.SetActive(human);
+        ack.SetActive(human);
         if (!live)
         {
             receiver.text=opened ? "READY   CP00 - CP32" : "OPEN RECEIVER";

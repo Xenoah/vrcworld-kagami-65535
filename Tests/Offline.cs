@@ -109,7 +109,7 @@ public class Offline
     static int checks;
     static void Check(bool truth,string title){if(!truth) throw new Exception(title);checks++;}
     static GameObject[] Lights(int n){return Enumerable.Range(0,n).Select(i=>new GameObject()).ToArray();}
-    static KagamiSignal Link(){return new KagamiSignal{lamps=Lights(9),distant=Lights(9),summit=new TextMesh(),receiver=new TextMesh(),ack=new GameObject(),sight=new Transform(),test=new GameObject()};}
+    static KagamiSignal Link(){return new KagamiSignal{lamps=Lights(9),distant=Lights(9),departure=new GameObject(),arrival=new GameObject(),replyFlash=new GameObject(),summit=new TextMesh(),receiver=new TextMesh(),ack=new GameObject(),sight=new Transform(),test=new GameObject()};}
     static void Transfer(object from,object to)
     {
         foreach(var f in from.GetType().GetFields(BindingFlags.Instance|BindingFlags.NonPublic))
@@ -148,13 +148,20 @@ public class Offline
         hub._Assist();hub.Interact();hub.Interact();Check(hub.serializations==1,"simultaneous relay");
         Check(hub.chime.isPlaying,"alignment sound");
         hub.chime.isPlaying=false;
+        Check(hub.departure.active && !hub.arrival.active && !hub.replyFlash.active,"outgoing at the lake");
+        var automatic=Link();Transfer(hub,automatic);
         var late=Link();Transfer(hub,late);Networking.now+=6;late.OnDeserialization();
         Check(!late.lamps[0].active && late.lamps[5].active && late.lamps[7].active && !late.lamps[8].active,"late join");
         late._Receive();Check(late.serializations==0,"arrival required");
-        Networking.now=106.5;late._Receive();late._Receive();late._Sample();
+        Networking.now=106.5;automatic.OnDeserialization();
+        Check(automatic.arrival.active && !automatic.departure.active && !automatic.replyFlash.active && !automatic.ack.active,"warm arrival without a reply");
+        late._Receive();late._Receive();late._Sample();
         Check(late.ack.active && late.serializations==1,"one manual reply");
-        Networking.now=108.81;late._Sample();Check(late.lamps.All(l=>!l.active),"lights expire");
-        Networking.now=115;late._Sample();Check(!late.ack.active,"reply expires");
+        Check(late.replyFlash.active && !late.arrival.active,"blue replaces amber");
+        Networking.now=108.81;automatic._Sample();
+        Check(!automatic.arrival.active && !automatic.replyFlash.active && !automatic.ack.active && automatic.summit.text.Contains("AUTO"),"no blue for automatic receive");
+        late._Sample();Check(late.lamps.All(l=>!l.active),"lights expire");
+        Networking.now=115;late._Sample();Check(!late.ack.active && !late.replyFlash.active,"reply expires");
         hub._Sample();Check(!hub.chime.isPlaying,"timeout should not play alignment cue");
         hub.log.OnPlayerRespawn(p);hub.Interact();Check(hub.serializations==1,"respawn clears current location");
         Networking.owner=false;late.Transmit();Check(late.serializations==1,"nonowner cannot mutate");

@@ -131,6 +131,30 @@ public static partial class KagamiLayout
         Label(welcome.transform,"KAGAMI   8849 m\n<   RETURN SIGNAL",Vector3.back*.074f,.021f);
     }
 
+    static GameObject Disc(Transform root,string key,Vector3 viewer,Vector3 point,bool blue)
+    {
+        var shader=Shader.Find("Kagami/Signal");
+        if(!shader)throw new InvalidDataException("Missing signal shader");
+        var mat=new Material(shader);
+        mat.SetVector("_Observer",new Vector4(viewer.x,viewer.y,viewer.z,0));
+        if(blue)
+        {
+            mat.SetColor("_Core",new Color(.67f,.96f,1f));
+            mat.SetColor("_Band",new Color(.17f,.69f,1f));
+        }
+        AssetDatabase.CreateAsset(mat,dest+"/"+key+".mat");
+        var o=GameObject.CreatePrimitive(PrimitiveType.Quad);
+        Object.DestroyImmediate(o.GetComponent<Collider>());
+        o.name=key;o.transform.SetParent(root,false);o.transform.position=point;
+        // Conservative bounds cover the entire stereo billboard, even at the view edge.
+        o.transform.localScale=Vector3.one*30f;
+        var r=o.GetComponent<MeshRenderer>();
+        r.sharedMaterial=mat;r.receiveShadows=false;
+        r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+        o.SetActive(false);
+        return o;
+    }
+
     static void BuildLink(Transform[] pts,GameObject[] lamps,Transform misc,KagamiLog log)
     {
         var start=pts[0];var end=pts[32];
@@ -150,12 +174,10 @@ public static partial class KagamiLayout
         var endpoint=end.TransformPoint(-22.24f,3.33f,-37.21f);
         var lake=start.position+Vector3.up*1.58f;
         var direction=(endpoint-lake).normalized;
-        var test=Block("Test light",misc,lake+direction*720f,Quaternion.identity,Vector3.one*1.45f,Paint("FFEDC5",true));
-        var outgoing=Block("Summit optic",misc,lake+direction*720f,Quaternion.identity,Vector3.one*1.54f,Paint("FFDB85",true));
-        var incoming=Block("Lake optic",misc,endpoint-direction*675f,Quaternion.identity,Vector3.one*1.5f,Paint("FFDB85",true));
-        outgoing.transform.SetParent(signal.distant[0].transform,true);
-        incoming.transform.SetParent(signal.distant[8].transform,true);
-        test.SetActive(false);signal.test=test;
+        signal.test=Disc(misc,"AlignmentCheck",lake,lake+direction*720f,false);
+        signal.departure=Disc(misc,"SummitFlash",lake,lake+direction*720f,false);
+        signal.arrival=Disc(misc,"LakeFlash",endpoint,endpoint-direction*675f,false);
+        signal.replyFlash=Disc(misc,"LakeReply",endpoint,endpoint-direction*675f,true);
         var desk=LocalBox(end,"Alignment",new Vector3(-19.11f,1.18f,-36.78f),new Vector3(1.61f,.86f,.12f),Paint("173545"));
         desk.transform.Rotate(0,180,0);
         signal.summit=Label(desk.transform,"AIM",new Vector3(0,.22f,-.07f),.015f);
