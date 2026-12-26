@@ -1,0 +1,144 @@
+"""Build and photograph the exact exported Unity geometry in Blender Cycles."""
+import bpy, math, sys, os, struct, csv
+from mathutils import Vector
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[1]
+out=root/'work'
+out.mkdir(exist_ok=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+s=bpy.context.scene
+s.name='KAGAMI 8849'
+s.unit_settings.system='METRIC'
+s.render.engine='CYCLES'
+s.cycles.samples=int(os.getenv('SAMPLES','8'))
+s.cycles.max_bounces=3;s.cycles.diffuse_bounces=1;s.cycles.glossy_bounces=2
+s.cycles.use_denoising=False
+s.render.resolution_x=int(os.getenv('WIDTH','960'));s.render.resolution_y=s.render.resolution_x*9//16
+s.render.resolution_percentage=100
+s.render.image_settings.file_format='PNG'
+s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Medium High Contrast'
+s.view_settings.exposure=.02
+s.render.film_transparent=False
+coll={}
+def link(o,group):
+    if group not in coll:
+        coll[group]=bpy.data.collections.new(group);s.collection.children.link(coll[group])
+    coll[group].objects.link(o);return o
+def rgb(col):
+    return tuple((int(col[k:k+2],16)/255)**2.2 for k in (0,2,4))+(1.,)
+def nodes(t):
+    def add(typ,**attrs):
+        node=t.nodes.new('ShaderNode'+typ)
+        for k,v in attrs.items():setattr(node,k,v)
+        return node
+    def connect(o,idx,i,key):t.links.new(o.outputs[idx],i.inputs[key])
+    return add,connect
+world=bpy.data.worlds.new('Alpenglow')
+world.use_nodes=True;s.world=world
+add,wire=nodes(world.node_tree)
+sky=add('TexSky');sky.sky_type='NISHITA';sky.sun_elevation=.31;sky.sun_rotation=2.55
+sky.altitude=2000;sky.air_density=1.12;sky.dust_density=2.4;sky.sun_disc=False
+bg=world.node_tree.nodes.get('Background')
+bg.inputs[1].default_value=.31
+wire(sky,0,bg,0)
+sun=bpy.data.lights.new('West light','SUN');sun.energy=4.6;sun.angle=.065;sun.color=(1,.72,.46)
+obj=link(bpy.data.objects.new('Sun',sun),'Light')
+obj.rotation_euler=Vector((.35,.56,-.98)).to_track_quat('-Z','Y').to_euler()
+materials={}
+def shader(col,name):
+    kind='water' if name=='Lake' else 'wood' if col in ['9B6245','AC7953','A26B48','B27D55','955B3D','884932'] else 'relief' if name.startswith(('Massif','Skirt','Flora','Ridge')) else 'solid'
+    if (kind,col) in materials:return materials[(kind,col)]
+    c=rgb(col)
+    ma=bpy.data.materials.new(kind+' '+col)
+    materials[(kind,col)]=ma
+    ma.diffuse_color=c;ma.use_nodes=True
+    t=ma.node_tree;add,wire=nodes(t);bs=t.nodes.get('Principled BSDF')
+    inp=bs.inputs;inp['Base Color'].default_value=c;inp['Roughness'].default_value=.69
+    if col in ('CA873D','FFCC7B','A5F1FA','384853'):
+        inp['Metallic'].default_value=.88;inp['Roughness'].default_value=.21 if col!='A5F1FA' else .064
+    if col in ['FFDB88','FF691D','FB6929']:
+        inp['Emission Color'].default_value=c;inp['Emission Strength'].default_value=3.8 if col=='FFDB88' else .19
+    if kind=='water':
+        inp['Base Color'].default_value=(.014,.133,.137,1)
+        inp['Metallic'].default_value=.36;inp['Roughness'].default_value=.113
+    if kind in ('wood','water','relief'):
+        coords=add('TexCoord');scale=add('VectorMath',operation='MULTIPLY')
+        scale.inputs[1].default_value={'wood':(1,17,11),'water':(.31,1.2,.4),'relief':(.055,.055,.06)}[kind]
+        wire(coords,'Object',scale,0)
+        noise=add('TexNoise');wire(scale,0,noise,'Vector')
+        noise.inputs['Scale'].default_value=2 if kind=='wood' else .75
+        noise.inputs['Detail'].default_value=5;noise.inputs['Roughness'].default_value=.68
+        bump=add('Bump')
+        bump.inputs['Strength'].default_value=.43
+        bump.inputs['Distance'].default_value={'water':.16,'wood':.013,'relief':1.9}[kind]
+        wire(noise,0,bump,'Height');wire(bump,0,bs,'Normal')
+        if kind!='water':
+            ramp=add('ValToRGB');stops=ramp.color_ramp.elements
+            for a,b,f in [(0,.24,.36),(1,.78,1.26)]:
+                stops[a].position=b;stops[a].color=tuple(min(1,i*f)for i in c[:3])+(1,)
+            wire(noise,0,ramp,0);wire(ramp,0,bs,'Base Color')
+    return ma
+
+with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
+    assert f.read(4)==b'KAG1'
+    while h:=f.read(54):
+        name,col,n,k=struct.unpack('<40s6sii',h);name=name.decode().strip(chr(0));col=col.decode()
+        verts=[(x,z,y) for x,y,z in struct.iter_unpack('<fff',f.read(12*n))]
+        faces=[(a,c,b) for a,b,c in struct.iter_unpack('<iii',f.read(12*k))]
+        mesh=bpy.data.meshes.new(name)
+        mesh.from_pydata(verts,[],faces);mesh.update()
+        mesh.materials.append(shader(col,name))
+        key=name.split('_')[0].rstrip('0123456789')
+        o=link(bpy.data.objects.new(name,mesh),key)
+        if key in ('Massif','Lake','Skirt','Ridge'):
+            for p in mesh.polygons:p.use_smooth=True
+        if key in ('BC','Peak','Rotor','Falls') and col in ('CA873D','FFCC7B','193643','884932','384853'):
+            b=o.modifiers.new('Fine edge','BEVEL');b.width=.009;b.segments=2;b.limit_method='ANGLE'
+points=list(csv.reader((root/'Generator/Stations.csv').open()))[1:]
+def camera(name,index,pos,target,lens):
+    row=list(map(float,points[index]))
+    def point(q):
+        x,y,z=q
+        return Vector((row[1]+x*row[6]+y*row[5],row[3]+y*row[6]-x*row[5],row[2]+z))
+    data=bpy.data.cameras.new(name)
+    data.lens=lens;data.clip_start=.035;data.clip_end=42000
+    o=link(bpy.data.objects.new(name,data),'Cameras')
+    o.location=point(pos);o.rotation_euler=(point(target)-o.location).to_track_quat('-Z','Y').to_euler()
+    return o
+views={'base':camera('00 • Mirror camp',0,(.2,-6.9,2.8),(-.8,14,7.75),18.5),
+       'optics':camera('00 • Receiver',0,(3.42,6.5,1.62),(.66,13.8,1.85),28),
+       'summit':camera('32 • Return',32,(8.4,-6.25,2.08),(13.6,-11.5,.72),21),
+       'falls':camera('04 • Turbine',4,(.72,-6.5,1.61),(4.24,1,2.35),24)}
+def softbox(view,delta,target,size,watts,color):
+    data=bpy.data.lights.new('Soft light '+view,'AREA')
+    data.energy=watts;data.color=color;data.shape='DISK';data.size=size
+    o=link(bpy.data.objects.new(data.name,data),'Light')
+    o.location=views[view].location+Vector(delta)
+    o.rotation_euler=Vector(target).to_track_quat('-Z','Y').to_euler()
+softbox('base',(10,-2,12),(-9,11,-11),9,5200,(1,.65,.34))
+softbox('falls',(6,-3,5),(-4,4,-6),5,1450,(1,.7,.42))
+softbox('falls',(7,7,8),(-3,-3,-6),6,2700,(.63,.82,1.0))
+s.camera=views['base']
+s.use_nodes=True
+t=s.node_tree;t.nodes.clear()
+rl=t.nodes.new('CompositorNodeRLayers')
+s.view_layers[0].use_pass_mist=True
+world.mist_settings.start=18;world.mist_settings.depth=16000;world.mist_settings.falloff='LINEAR'
+mix=t.nodes.new('CompositorNodeMixRGB');mix.inputs[2].default_value=(.64,.81,1.,1.)
+curve=t.nodes.new('CompositorNodeValToRGB');ramp=curve.color_ramp
+ramp.elements[0].color=(0,0,0,1);ramp.elements[1].color=(0,0,0,1)
+for p,v in [(.015,.041),(.21,.16),(.88,.33),(.998,.38)]:
+    e=ramp.elements.new(p);e.color=(v,v,v,1)
+t.links.new(rl.outputs['Mist'],curve.inputs[0])
+t.links.new(curve.outputs[0],mix.inputs[0]);t.links.new(rl.outputs[0],mix.inputs[1])
+comp=t.nodes.new('CompositorNodeComposite');t.links.new(mix.outputs[0],comp.inputs[0])
+bpy.context.preferences.filepaths.save_version=0
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'Kagami-8849.blend'),compress=True)
+for name in (sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else views):
+    s.camera=views[name];
+    obj.rotation_euler=Vector((-.2,1,-.75) if name=='falls' else (.35,.56,-.98)).to_track_quat('-Z','Y').to_euler()
+    s.view_settings.exposure=0 if name=='falls' else -.25
+    s.render.filepath=str(out/('Kagami-'+name+'.png'))
+    bpy.ops.render.render(write_still=True)
+

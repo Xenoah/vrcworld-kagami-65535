@@ -34,3 +34,4 @@ Generator/metrics.json
 Generator/Check.txt
 *.blend
 *.bytes
+Unity/Assets/Kagami/Editor/Stations.csv

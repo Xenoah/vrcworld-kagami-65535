@@ -30,5 +30,5 @@ for index in range(0,len(p),300):
 print('33 level landings / min width %.4f m' % np.min(p[:,7]*2))
 OUT.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(GEN / 'Stations.csv', OUT / 'Stations.csv')
-shutil.copyfile(GEN / 'Park.bin', OUT / 'Park.bytes')
-print('Park input SHA256', hashlib.sha256((OUT / 'Park.bytes').read_bytes()).hexdigest())
+assert hashlib.sha256((GEN/'Park.bin').read_bytes()).hexdigest() == 'd710f64542c5607858b6e1a4366f1e3d79104944027390379ef7ef6f4320413f'
+subprocess.run([sys.executable, str(GEN/'scenery.py')],check=True)
