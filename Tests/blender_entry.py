@@ -72,6 +72,26 @@ packed=np.empty(256*256*4,np.float32)
 tile.pixels.foreach_get(packed)
 tex=np.fromfile('Unity/Assets/Kagami/Editor/Bough.bytes',np.uint8)
 assert np.array_equal(np.rint(packed*255),tex)
+banks=[mat for mat in bpy.data.materials if mat.name.startswith('fir ')]
+assert len(banks)==8
+for mat in banks:
+    nodes=mat.node_tree.nodes
+    texnode,=[n for n in nodes if n.type=='TEX_IMAGE']
+    def source(node,k):
+        return node.inputs[k].links[0].from_node
+    uv=source(texnode,0)
+    assert uv.type=='COMBXYZ'
+    axis=source(uv,1)
+    assert source(axis,0).uv_map=='Needles'
+    restore=source(uv,0)
+    assert restore.operation=='ADD' and restore.inputs[1].default_value==.5
+    ratio=source(restore,0)
+    assert ratio.operation=='DIVIDE'
+    center=source(ratio,0);width=source(ratio,1)
+    assert source(center,0)==axis and center.operation=='SUBTRACT' and center.inputs[1].default_value==.5
+    assert source(width,0)==axis and width.operation=='MULTIPLY_ADD'
+    assert np.allclose([width.inputs[j].default_value for j in (1,2)],[.92,.08])
+print('PASS 8 fir materials with matched deprojection and one shared packed texture.')
 print('PASS 21612 drooping boughs, UV matches on all corners, texture channels intact.')
 bedrock=[]
 for name,obj in meshes.items():

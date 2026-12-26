@@ -47,6 +47,7 @@ print('PASS 4 extracted surface-function variants, glslang and SPIR-V validation
 fir=shader.with_name('Bough.shader').read_text()
 assert 'alphatest:_Cutoff addshadow' in fir and 'Cull Off' in fir and 'ZWrite On' in fir
 assert 'Queue"="AlphaTest' in fir
+assert 'uv.x=.5+(uv.x-.5)/(.08+.92*uv.y);' in fir and 'tex2D(_Bough,uv)' in fir
 body=fir[fir.index('sampler2D _Bough;'):fir.index('ENDCG')]
 wrapper="""
 float4 main(float2 uv:TEXCOORD0) : SV_Target

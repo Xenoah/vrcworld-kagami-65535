@@ -19,7 +19,11 @@ Shader "Kagami/Bough"
         struct Input { float2 uv_Bough; };
         void surf(Input i,inout SurfaceOutput o)
         {
-            half4 leaf=tex2D(_Bough,i.uv_Bough);
+            // Undo the triangular squeeze at the junction with the trunk.
+            // Both halves share the centreline. Keep its derivative finite.
+            float2 uv=i.uv_Bough;
+            uv.x=.5+(uv.x-.5)/(.08+.92*uv.y);
+            half4 leaf=tex2D(_Bough,uv);
             half3 wood=half3(.32,.235,.175);
             #if !defined(UNITY_COLORSPACE_GAMMA)
                 wood=GammaToLinearSpace(wood);

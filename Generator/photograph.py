@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study19')
+out=root/'work'/os.getenv('SHOOT','study20')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -190,7 +190,20 @@ def fir_surface(bs,add,wire,color):
         image.update();image.pack()
     uv=add('UVMap');uv.uv_map='Needles'
     tile=add('TexImage');tile.image=image;tile.extension='EXTEND';tile.interpolation='Linear'
-    wire(uv,0,tile,0)
+    # Restore the full spray near the stem on each folded triangle.
+    # Conventional linear UVs leave foliage cut off at the straight sides.
+    axis=add('SeparateXYZ');wire(uv,0,axis,0)
+    width=add('Math',operation='MULTIPLY_ADD')
+    width.label='Branch width'
+    wire(axis,1,width,0);width.inputs[1].default_value=.92;width.inputs[2].default_value=.08
+    center=add('Math',operation='SUBTRACT')
+    wire(axis,0,center,0);center.inputs[1].default_value=.5
+    lateral=add('Math',operation='DIVIDE')
+    wire(center,0,lateral,0);wire(width,0,lateral,1)
+    restore=add('Math',operation='ADD')
+    wire(lateral,0,restore,0);restore.inputs[1].default_value=.5
+    corrected=add('CombineXYZ')
+    wire(restore,0,corrected,0);wire(axis,1,corrected,1);wire(corrected,0,tile,0)
     sample=add('SeparateXYZ');wire(tile,'Color',sample,0)
     mask=add('Math',operation='GREATER_THAN')
     wire(tile,'Alpha',mask,0);mask.inputs[1].default_value=.4

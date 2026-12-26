@@ -67,3 +67,35 @@ for level in range(6):
     n=len(texture)//2
     texture=texture.reshape(n,2,n,2,4).mean((1,3))
 print('PASS 21612 folded boughs, 43224 upward triangles. CPU box mips only. No Unity sampler or GPU.')
+
+# Test the actual triangular domain, including the two straight boundaries.
+# A rectangular texture average alone does not detect a blade cut short at
+# the sides. Samples across the width are weighted by the actual area.
+def sample(a,u,v):
+    x=u*len(a)-.5;y=v*len(a)-.5
+    i=np.floor(x).astype(int);j=np.floor(y).astype(int)
+    tx=x-i;ty=y-j
+    def at(r,s):return a[(j+r).clip(0,len(a)-1),(i+s).clip(0,len(a)-1),3]
+    return ((1-tx)*at(0,0)+tx*at(0,1))*(1-ty)+((1-tx)*at(1,0)+tx*at(1,1))*ty
+v=(np.arange(384)+.5)/384
+x=(np.arange(300)+.5)/300
+img=raw.astype(float)/255
+for level in range(6):
+    n=len(img)
+    for slope in [0.,.92]:
+        w=.5*v/(1-slope+slope*v)
+        u=.5+np.array([[-1.],[1.]])*w
+        assert u.min()>=0. and u.max()<=1.
+        side=np.mean(sample(img,u,v)>=.4)
+        interior=sample(img,.5+(2*x[None,:]-1)*w[:,None],v[:,None])
+        fill=np.average((interior>=.4).mean(1),weights=v)
+        spine=np.mean(sample(img,v*0+.5,v)>=.4)
+        if slope==0.:
+            old=side
+            assert .55<old<.61
+        else:
+            assert .48<fill<.54 and side<.03 and spine>.97
+            print('Bough width',n,'straight rim %.2f%% to %.2f%%, cover %.2f%%, spine %.2f%%'%(
+                100*old,100*side,100*fill,100*spine))
+    img=img.reshape(n//2,2,n//2,2,4).mean((1,3))
+print('PASS 6 bilinear fir levels, clipped rim under 3 percent, centre coverage above 97 percent. No GPU derivatives tested.')
