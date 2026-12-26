@@ -155,3 +155,33 @@ for key in ('cove','banks'):
     assert abs(x-u)<right-.5 and abs(y-w)<ahead-.5
     assert abs(local(cam.location,0).x)<12.3 and -6.65<local(cam.location,0).y<-5.8
 print('PASS both lake cameras 1.60 m above the camp apron with 0.5 m edge reserve.')
+
+# Coarse sight check of the immediate pier, island group and lake only.
+# Include the complete opaque outlines of needle cards at all samples.
+verts=[];faces=[];tag=[]
+for o in s.objects:
+    if o.type!='MESH' or not o.name.startswith(('BC_','Pier_','Lake','Foreshore','Deck_00')):continue
+    begin=len(verts)
+    verts.extend([o.matrix_world@v.co for v in o.data.vertices])
+    faces.extend([tuple(i+begin for i in f.vertices) for f in o.data.polygons])
+    mat=o.data.materials[0].name
+    tag.extend([mat.split(' ')[0]]*len(o.data.polygons))
+bank=BVHTree.FromPolygons(verts,faces)
+for key in ('cove','banks','cedar'):
+    cam=s.objects['00 • '+key]
+    rot=cam.matrix_world.to_quaternion()
+    wet=rock=lake=0
+    for j in range(54):
+        for i in range(96):
+            unit=cam.data.sensor_width/96
+            d=rot@Vector(((i-47.5)*unit,(j-26.5)*unit,-cam.data.lens))
+            hit,normal,index,distance=bank.ray_cast(cam.location,d.normalized(),300)
+            if index is None:continue
+            if tag[index]=='shore':
+                rock+=1
+                if 0<=hit.z+3201.45<.76:wet+=1
+            if tag[index]=='water':lake+=1
+    print('Near bank',key,'of 5184 rays, rock',rock,'wet margin',wet,'lake',lake)
+    assert rock>500 and wet>60 and lake>30
+    if key!='cedar':assert wet>180 and lake>1500
+print('PASS 15552 bank sight samples at three eyes. Opaque needle cards and local shore geometry only.')

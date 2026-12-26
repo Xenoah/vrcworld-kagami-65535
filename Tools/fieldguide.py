@@ -1,15 +1,17 @@
-"""Create the offline M25 field guide from the R3 route and Cycles views."""
+"""Create the offline M26 field guide from the R3 route and Cycles views."""
 import csv
 from html import escape
 import io
 import re
 
-VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze","before","snowbend","chute","fallreturn","stonebed","oldbed","heathsoil","bluesnow","pre14","post14","cedar","oldcedar","begin","lab00","map00","map16","oldrung"]
+VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze","before","snowbend","chute","fallreturn","stonebed","oldbed","heathsoil","bluesnow","pre14","post14","cedar","oldcedar","begin","lab00","map00","map16","oldrung","cove","banks","barebank"]
 
 def image_path(name):
+    if name in ('cove','banks','cedar'):return 'Blender/Views/Kagami-M26-'+name+'.png'
+    if name=='barebank':return 'Blender/Views/Kagami-M24-cedar.png'
     if name in ('map00','map16'):return 'Blender/Views/Kagami-M25-'+name+'.png'
     if name=='oldrung':return 'Blender/Views/Kagami-M18-rungmap.png'
-    if name in ('cedar','begin','lab00'):return 'Blender/Views/Kagami-M24-'+name+'.png'
+    if name in ('begin','lab00'):return 'Blender/Views/Kagami-M24-'+name+'.png'
     if name=='oldcedar':return 'Blender/Views/Kagami-M15-cedar.png'
     if name in ('before','snowbend','chute','fallreturn'):return 'Blender/Views/Kagami-M21-'+name+'.png'
     if name in ('stonebed','oldbed','heathsoil','bluesnow'):return 'Blender/Views/Kagami-M22-'+name+'.png'
@@ -140,7 +142,7 @@ def field_guide(data,rev):
         path=image_path(name)
         assert path in data and name not in seen
         seen.add(name)
-        w,h=(1920,1080) if name in ('cedar','oldcedar','begin','lab00') else (1440,810) if navigation else (1280,720)
+        w,h=(1920,1080) if name in ('cedar','oldcedar','begin','lab00','cove','banks','barebank') else (1440,810) if navigation else (1280,720)
         lazy='' if name=='gallery' else ' loading="lazy"'
         return (f'<figure><a href="{path}"><img{lazy} src="{path}" width="{w}" height="{h}" '
                 f'alt="{escape(caption)}"></a><figcaption>{escape(caption)}</figcaption></figure>')
@@ -154,9 +156,9 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M25</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M26</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
-<p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。足元の踏み跡、登りと下りの道標、谷の森、雲海、携帯地図を Blender Cycles で撮影しました。全 27 枚のうち雪の折り返しの 2 枚は目の高さ 1.10 m、ほかの写真は約 1.60 m です。Unity と VRChat の動作は未確認です。</p>
+<p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。足元の踏み跡、登りと下りの道標、谷の森、雲海、携帯地図を Blender Cycles で撮影しました。全 30 枚のうち雪の折り返しの 2 枚は目の高さ 1.10 m、ほかの写真は約 1.60 m です。Unity と VRChat の動作は未確認です。</p>
 </div>{photo('gallery','氷壁の間を通る本線　11.33 km・標高 '+altitude(route[4532])+' m')}</div>
 <nav aria-label="目次"><a href="#profile">行程</a><a href="#map">地図と移動</a><a href="#trail">沿道と分岐</a><a href="#ladder">梯子</a><a href="#labs">9 つの観測地点</a><a href="#signal">光の返信</a><a href="#files">導入と検査</a></nav>
 </div></header><main><div class="facts"><div>出発<strong>2,449 m</strong></div><div>到着<strong>6,553.5 m</strong></div><div>高低差<strong>4,104.5 m</strong></div><div>本線の長さ<strong>24.00 km</strong></div></div>
@@ -244,11 +246,15 @@ def field_guide(data,rev):
 <p><a href="QA/clouds.txt">雲の輪郭を測った記録</a>　<a href="QA/needles.txt">葉の重なりを測った記録</a></p>'''
     page+='''<h3>出発前に鏡湖を眺める</h3>
 <p>出発地点から左手の山小屋を過ぎ、木の床の端で湖の方を向きます。水面の手前に、緑の針葉樹と赤褐色の木が見えます。樹冠のすき間から見える空と、下へしなる枝を比べてください。</p>
-<fieldset class="pair shore"><legend>湖畔の木を同じ位置から比べる</legend>
-<label><input name="islands" type="radio" value="new" checked>枝葉を追加</label>
+<fieldset class="pair shore"><legend>湖畔の林と岩を同じ位置から比べる</legend>
+<label><input name="islands" type="radio" value="new" checked>現在の湖畔</label>
+<label><input name="islands" type="radio" value="sky">枝葉を追加</label>
 <label><input name="islands" type="radio" value="old">以前の樹冠</label>'''
-    page+='<div class="current">'+photo('cedar','M24　鏡湖のほとり。岩に根を張り、枝先の間から光が差し込む。')+'</div>'
+    page+='<div class="current">'+photo('cedar','M26　枝の下の岩に、苔と石の筋が見えます。')+'</div>'
+    page+='<div class="haze">'+photo('barebank','M24　鏡湖のほとり。岩に根を張り、枝先の間から光が差し込む。')+'</div>'
     page+='<div class="prior">'+photo('oldcedar','M15　枝葉の改修前。目の高さ 1.62 m、焦点距離 22 mm。')+'</div></fieldset>'
+    page+='<p>桟橋の後ろの手すりまで戻ると、両側から島のふもとを眺められます。水際では石が濡れて色が濃く、上向きの面には苔が残ります。</p>'
+    page+='<div class="half">'+photo('cove','西側の入江。水面と接する岩の縁に注目。')+photo('banks','東側の島。斜面の向きと緑の分布を比べてみてください。')+'</div>'
     page+='<div class="half">'+photo('begin','鏡湖の出発地点。まず CP00 の案内を確認します。')+photo('lab00','湖畔の光通信装置。山頂からの合図に手動で返信できます。')+'</div>'
     page+='<div class="half">'+photo('woodline','本線 1,425 m 　CP02 手前の森')+photo('firgrove','本線 3,425 m 　滝の先に続く樹林')+'</div>'
     page+='''</section>
@@ -282,7 +288,7 @@ def field_guide(data,rev):
 <p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/hillside.txt">斜面の境界</a>　<a href="QA/seracs.txt">氷の柱</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/talus.txt">岩と氷の接地</a>　<a href="QA/arrivals.txt">着地点</a>　<a href="QA/heading.txt">方位表示</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M25　 /　 ROUTE 3</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M26　 /　 ROUTE 3</div>
 <p>作品識別名は KAGAMI 65535、山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')
