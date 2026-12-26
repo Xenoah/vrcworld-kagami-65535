@@ -951,6 +951,29 @@ public class SceneTest
         }
         Assert(patches==117 && seen.All(v=>v) && joins>100000,"hill sample coverage");
         Console.WriteLine("PASS 117 hill meshes share the same lighting normals at "+joins+" repeated samples.");
+        var rock=meshes.Where(m=>m.name.StartsWith("Massif_")).ToArray();
+        var outer=new Dictionary<int,Vector3>();
+        int shared=0;
+        foreach(var m in rock)
+        {
+            Assert(m.normals.Length==m.vertices.Length,"massif shading");
+            for(int i=0;i<m.vertices.Length;i++)
+            {
+                var point=m.vertices[i];
+                var unit=m.normals[i];
+                int key=(int)((point.x+5800)/40)+291*(int)((point.z+6600)/40);
+                Assert(Mathf.Abs(unit.sqrMagnitude-1)<.00001f && unit.y>.01f,"massif direction");
+                if(outer.ContainsKey(key))
+                {
+                    Assert(Vector3.Distance(outer[key],unit)==0,"massif seam");
+                    shared++;
+                }
+                else outer.Add(key,unit);
+            }
+        }
+        var materials=All<MeshRenderer>().Where(r=>r.name.StartsWith("Massif_")).Select(r=>r.sharedMaterial);
+        Assert(rock.Length==10 && shared==2619 && outer.Count==97776 && materials.Distinct().Count()==1,"massif grid");
+        Console.WriteLine("PASS 10 massif pieces, 97776 elevation samples, 2619 matching duplicate normals and one material.");
         Console.WriteLine("PASS "+count+" distinct 16-bit meshes, "+bytes+" bytes of raw indices in them. No driver measurement.");
     }
 

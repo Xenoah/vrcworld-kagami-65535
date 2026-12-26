@@ -238,26 +238,47 @@ def shader(col,name):
                     inp['Emission Strength'].default_value=.115
     return ma
 
-def hill_normals(objects):
+def hill_normals(objects,outer=False):
     import numpy as np
-    dem=np.full((1131,291),np.nan)
+    depth,west,south,step,count=(336,5800.,6600.,40.,10) if outer else (1131,1450.,5650.,10.,39)
+    dem=np.full((depth,291),np.nan)
     samples=[]
     for obj in objects:
         mesh=obj.data
         pts=np.empty(3*len(mesh.vertices),dtype=np.float32)
         mesh.vertices.foreach_get('co',pts)
         x,z,y=pts.reshape(-1,3).T
-        row=((z+5650)/10).astype(int)
-        col=((x+1450)/10).astype(int)
+        row=((z+south)/step).astype(int)
+        col=((x+west)/step).astype(int)
         dem[row,col]=y
         samples.append((mesh,row,col))
-    assert np.isfinite(dem).all() and len(samples)==39
-    dz,dx=np.gradient(dem,10.)
+    assert np.isfinite(dem).all() and len(samples)==count
+    dz,dx=np.gradient(dem,step)
     normals=np.stack([-dx,-dz,np.ones_like(dem)],axis=2)
     normals/=np.linalg.norm(normals,axis=2,keepdims=True)
     for mesh,row,col in samples:
-        mesh.normals_split_custom_set_from_vertices(normals[row,col].tolist())
+        target=normals[row,col]
+        mesh.normals_split_custom_set_from_vertices(target.tolist())
         mesh.update()
+        if not outer:continue
+        # Some nearly parallel smooth fans round to the default normal.
+        # Split only their corner frames and feed the same DEM normal to
+        # both sides. Positions, triangles and the lighting target are fixed.
+        idx=np.empty(len(mesh.loops),dtype=np.int32)
+        mesh.loops.foreach_get('vertex_index',idx)
+        actual=np.empty(3*len(idx),dtype=np.float32)
+        edges=np.empty(2*len(mesh.edges),dtype=np.int32)
+        mesh.edges.foreach_get('vertices',edges)
+        for _ in range(3):
+            mesh.corner_normals.foreach_get('vector',actual)
+            err=np.linalg.norm(actual.reshape(-1,3)-target[idx],axis=1)
+            bad=idx[err>.00238]
+            if not len(bad):break
+            for i in np.flatnonzero(np.isin(edges.reshape(-1,2),bad).any(axis=1)):
+                mesh.edges[int(i)].use_edge_sharp=True
+            mesh.update()
+            mesh.normals_split_custom_set_from_vertices(target.tolist())
+            mesh.update()
 
 with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
     assert f.read(4)==b'KAG1'
@@ -291,6 +312,7 @@ with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
         if key in ('BC','Peak','Rotor','Falls') and col in ('CA873D','FFCC7B','193643','884932','384853'):
             b=o.modifiers.new('Fine edge','BEVEL');b.width=.009;b.segments=2;b.limit_method='ANGLE'
 hill_normals(coll['Ridge'].objects)
+hill_normals(coll['Massif'].objects,True)
 state=os.getenv('FIXTURES','none')
 if state not in ('none','layout','active','both'):raise ValueError(state)
 if state!='none':

@@ -54,37 +54,41 @@ assert np.array_equal(np.rint(values*255),raw),'packed field bytes'
 print('PASS 39 walking surfaces share one tread material with matching coordinates and all four packed channels.')
 # Reopen the actual corner normals. Blender encodes custom normals at
 # finite precision. Compare them with the shared grid used by the importer.
-dem=np.full((1131,291),np.nan)
-hills=[]
-for obj in bpy.data.collections['Ridge'].objects:
-    assert obj.type=='MESH' and obj.name.startswith('Ridge')
-    m=obj.data
-    assert m.has_custom_normals and all(poly.use_smooth for poly in m.polygons)
-    xyz=np.empty(3*len(m.vertices),dtype='f')
-    m.vertices.foreach_get('co',xyz)
-    x,z,y=xyz.reshape(-1,3).T
-    row=((z+5650)/10).astype(int);col=((x+1450)/10).astype(int)
-    dem[row,col]=y
-    hills.append((m,row,col))
-assert len(hills)==39 and np.isfinite(dem).all()
-dz,dx=np.gradient(dem,10.)
-reference=np.stack([-dx,-dz,np.ones_like(dem)],axis=2)
-reference/=np.linalg.norm(reference,axis=2,keepdims=True)
-errors=[]
-for m,row,col in hills:
-    idx=np.empty(len(m.loops),dtype=np.int32)
-    m.loops.foreach_get('vertex_index',idx)
-    actual=np.empty(3*len(idx),dtype='f')
-    m.corner_normals.foreach_get('vector',actual)
-    delta=actual.reshape(-1,3)-reference[row[idx],col[idx]]
-    errors.append(np.linalg.norm(delta,axis=1))
-# Quantization error is greatest when the requested normal is almost
-# parallel to the face normal. Limit the tail as well as individual outliers.
-angles=np.degrees(2*np.arcsin(np.concatenate(errors)*.5))
-p999,worst=np.percentile(angles,[99.9,100])
-print('Hillside normal error, p99.9 %.5f degrees, worst %.5f degrees'%(p999,worst))
-assert len(angles)==1966200 and p999<.04 and worst<.15
-print('PASS 39 hills with smooth terrain boundaries and shared custom normals.')
+def check_grid(group,title,depth,west,south,step,count,corners):
+    dem=np.full((depth,291),np.nan)
+    hills=[]
+    for obj in bpy.data.collections[group].objects:
+        assert obj.type=='MESH' and obj.name.startswith(group)
+        m=obj.data
+        if group=='Massif':assert m.materials[0].name=='alpine 71817E'
+        assert m.has_custom_normals and all(poly.use_smooth for poly in m.polygons)
+        xyz=np.empty(3*len(m.vertices),dtype='f')
+        m.vertices.foreach_get('co',xyz)
+        x,z,y=xyz.reshape(-1,3).T
+        row=((z+south)/step).astype(int);col=((x+west)/step).astype(int)
+        dem[row,col]=y
+        hills.append((m,row,col))
+    assert len(hills)==count and np.isfinite(dem).all()
+    dz,dx=np.gradient(dem,step)
+    reference=np.stack([-dx,-dz,np.ones_like(dem)],axis=2)
+    reference/=np.linalg.norm(reference,axis=2,keepdims=True)
+    errors=[]
+    for m,row,col in hills:
+        idx=np.empty(len(m.loops),dtype=np.int32)
+        m.loops.foreach_get('vertex_index',idx)
+        actual=np.empty(3*len(idx),dtype='f')
+        m.corner_normals.foreach_get('vector',actual)
+        delta=actual.reshape(-1,3)-reference[row[idx],col[idx]]
+        errors.append(np.linalg.norm(delta,axis=1))
+    # Quantization error is greatest when the requested normal is almost
+    # parallel to the face normal. Limit the tail as well as individual outliers.
+    angles=np.degrees(2*np.arcsin(np.concatenate(errors)*.5))
+    p999,worst=np.percentile(angles,[99.9,100])
+    print(title+' normal error, p99.9 %.5f degrees, worst %.5f degrees'%(p999,worst))
+    assert len(angles)==corners and p999<.04 and worst<.15
+    print('PASS',count,'hills with smooth terrain boundaries and shared custom normals.' if group=='Ridge' else 'massif pieces with matching corner normals and one base colour.')
+check_grid('Ridge','Hillside',1131,1450,5650,10.,39,1966200)
+check_grid('Massif','Massif',336,5800,6600,40.,10,582900)
 field=bpy.data.collections['03 Field chart']
 assert field.hide_render and field.hide_viewport and len(field.objects)==6
 assert any(o.type=='FONT' and o.data.body.startswith('NEAR CP14') for o in field.objects)

@@ -629,11 +629,21 @@ def furniture():
 
 def save():
     count=0;tri=0
+    outer={}
     with OUT.open('wb') as f,(G/'Park.bin').open('rb') as src:
         assert src.read(4)==b'KAG1';f.write(b'KAG1')
         while h:=src.read(54):
             name,col,n,t=struct.unpack('<40s6sii',h);data=src.read(12*(n+t))
             if name.startswith((b'Signal_',b'West_',b'East_')):continue
+            if name.startswith(b'Massif_'):
+                # The source splits each band by a face colour. Recover
+                # the original 40 m lattice. Retain all triangle positions,
+                # their winding and their ordering within each band.
+                band=name[:9]
+                verts=np.frombuffer(data,'<f4',count=3*n).reshape(-1,3)
+                idx=np.frombuffer(data,'<i4',offset=n*12).reshape(-1,3)
+                outer.setdefault(band,[]).append(verts[idx])
+                continue
             if name.startswith(b'Markers_'):
                 name=name.rstrip(bytes(1))+b'_'+col
                 h=struct.pack('<40s6sii',name,col,n,t)
@@ -647,6 +657,15 @@ def save():
                 vv[:,1]=-3201.45;data=vv.tobytes()+data[n*12:]
             f.write(h);f.write(data)
             count+=1;tri+=t
+        assert len(outer)==10
+        for label,parts in sorted(outer.items()):
+            faces=np.concatenate(parts)
+            vertices,index=np.unique(faces.reshape(-1,3),return_inverse=True,axis=0)
+            assert len(vertices)<65535
+            f.write(struct.pack('<40s6sii',label,b'71817E',len(vertices),len(faces)))
+            f.write(vertices.astype('<f4').tobytes())
+            f.write(index.astype('<i4').tobytes())
+            count+=1;tri+=len(faces)
         for (key,c),(verts,faces) in sorted(buckets.items()):
             name=(key+'_'+c).encode();pts=np.array(verts,'<f4')[:,[0,2,1]]
             idx=np.array(faces,'<i4')[:,[0,2,1]]

@@ -102,35 +102,40 @@ public static partial class KagamiLayout
     }
     // A tile's border must not get a different lighting normal when its
     // neighbour changes LOD. All hills share the original 10 m height field.
-    static void HillNormals(Transform parent)
+    // Preserve lighting where the outer 40 m survey bands meet, too.
+    static void HillNormals(Transform parent,bool outer)
     {
-        const int width=291,depth=1131;
+        const int width=291;
+        int depth=outer?336:1131;
+        float cell=outer?40f:10f;
+        float west=outer?5800f:1450f;
+        float south=outer?6600f:5650f;
         var field=new float[width*depth];
         var present=new bool[field.Length];
         var meshes=new List<Mesh>();
         foreach(var f in parent.GetComponentsInChildren<MeshFilter>(true))
         {
             var m=f.sharedMesh;
-            if(!m.name.Contains("Ridge"))continue;
+            if(outer?!m.name.StartsWith("Massif_"):!m.name.Contains("Ridge"))continue;
             meshes.Add(m);
-            if(!m.name.StartsWith("Ridge"))continue;
+            if(!outer && !m.name.StartsWith("Ridge"))continue;
             foreach(var p in m.vertices)
             {
-                int index=Mathf.RoundToInt((p.x+1450f)*.1f)+width*Mathf.RoundToInt((p.z+5650f)*.1f);
+                int index=Mathf.RoundToInt((p.x+west)/cell)+width*Mathf.RoundToInt((p.z+south)/cell);
                 if(present[index] && field[index]!=p.y)throw new InvalidDataException("Mismatched hill edge");
                 field[index]=p.y;
                 present[index]=true;
             }
         }
-        if(meshes.Count!=117 || Array.IndexOf(present,false)>=0)throw new InvalidDataException("Incomplete hill grid");
+        if(meshes.Count!=(outer?10:117) || Array.IndexOf(present,false)>=0)throw new InvalidDataException("Incomplete hill grid");
         var normals=new Vector3[field.Length];
         for(int z=0;z<depth;z++)
         for(int x=0;x<width;x++)
         {
             int left=Mathf.Max(0,x-1),right=Mathf.Min(width-1,x+1);
             int front=Mathf.Max(0,z-1),back=Mathf.Min(depth-1,z+1);
-            float dx=(field[right+width*z]-field[left+width*z])/(10f*(right-left));
-            float dz=(field[x+width*back]-field[x+width*front])/(10f*(back-front));
+            float dx=(field[right+width*z]-field[left+width*z])/(cell*(right-left));
+            float dz=(field[x+width*back]-field[x+width*front])/(cell*(back-front));
             normals[x+width*z]=new Vector3(-dx,1,-dz).normalized;
         }
         foreach(var m in meshes)
@@ -140,7 +145,7 @@ public static partial class KagamiLayout
             for(int i=0;i<values.Length;i++)
             {
                 var p=points[i];
-                int index=Mathf.RoundToInt((p.x+1450f)*.1f)+width*Mathf.RoundToInt((p.z+5650f)*.1f);
+                int index=Mathf.RoundToInt((p.x+west)/cell)+width*Mathf.RoundToInt((p.z+south)/cell);
                 if(field[index]!=p.y)throw new InvalidDataException("Coarse hill edge drift");
                 values[i]=normals[index];
             }
@@ -188,7 +193,8 @@ public static partial class KagamiLayout
                 groups[key].byLevel[tier].Add(renderer);
             }
         }
-        HillNormals(parent);
+        HillNormals(parent,false);
+        HillNormals(parent,true);
         foreach(var pair in groups)
         {
             var band=pair.Value;
