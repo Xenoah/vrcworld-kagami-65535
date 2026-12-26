@@ -47,7 +47,7 @@ obj=link(bpy.data.objects.new('Sun',sun),'Light')
 obj.rotation_euler=Vector((.35,.56,-.98)).to_track_quat('-Z','Y').to_euler()
 materials={}
 def shader(col,name):
-    kind='water' if name=='Lake' else 'wood' if col in ['9B6245','AC7953','A26B48','B27D55','955B3D','884932'] else 'relief' if name.startswith(('Massif','Skirt','Flora','Ridge')) else 'solid'
+    kind='gravel' if name.startswith('Deck_') else 'meadow' if name.startswith('Meadow') else 'ice' if name.startswith(('Glacier','Lab16')) and col not in ['CA873D','193643','884932','384853','FFCC7B','FF691D','F2F6F8'] else 'water' if name=='Lake' else 'wood' if col in ['9B6245','AC7953','A26B48','B27D55','955B3D','884932'] else 'relief' if name.startswith(('Massif','Skirt','Flora','Ridge')) else 'solid'
     if (kind,col) in materials:return materials[(kind,col)]
     c=rgb(col)
     ma=bpy.data.materials.new(kind+' '+col)
@@ -64,22 +64,36 @@ def shader(col,name):
     if kind=='water':
         inp['Base Color'].default_value=(.014,.133,.137,1)
         inp['Metallic'].default_value=.36;inp['Roughness'].default_value=.113
-    if kind in ('wood','water','relief'):
+    if kind=='ice':
+        inp['Roughness'].default_value=.32;inp['Metallic'].default_value=.085
+        inp['Subsurface Weight'].default_value=.085
+    if kind in ('wood','water','relief','meadow','gravel','ice'):
         coords=add('TexCoord');scale=add('VectorMath',operation='MULTIPLY')
-        scale.inputs[1].default_value={'wood':(1,17,11),'water':(.31,1.2,.4),'relief':(.055,.055,.06)}[kind]
+        scale.inputs[1].default_value={'wood':(1,17,11),'water':(.31,1.2,.4),'relief':(.055,.055,.06),'meadow':(.58,.55,.68),'gravel':(1.24,1.24,.77),'ice':(.73,.73,2.85)}[kind]
         wire(coords,'Object',scale,0)
         noise=add('TexNoise');wire(scale,0,noise,'Vector')
         noise.inputs['Scale'].default_value=2 if kind=='wood' else .75
         noise.inputs['Detail'].default_value=5;noise.inputs['Roughness'].default_value=.68
         bump=add('Bump')
         bump.inputs['Strength'].default_value=.43
-        bump.inputs['Distance'].default_value={'water':.16,'wood':.013,'relief':1.9}[kind]
+        bump.inputs['Distance'].default_value={'water':.16,'wood':.013,'relief':1.9,'meadow':.075,'gravel':.025,'ice':.079}[kind]
         wire(noise,0,bump,'Height');wire(bump,0,bs,'Normal')
         if kind!='water':
             ramp=add('ValToRGB');stops=ramp.color_ramp.elements
             for a,b,f in [(0,.24,.36),(1,.78,1.26)]:
                 stops[a].position=b;stops[a].color=tuple(min(1,i*f)for i in c[:3])+(1,)
             wire(noise,0,ramp,0);wire(ramp,0,bs,'Base Color')
+            if kind in ('gravel','ice','meadow'):
+                grain=add('TexNoise');wire(scale,0,grain,'Vector')
+                grain.inputs['Scale'].default_value=23 if kind!='ice' else 8
+                grain.inputs['Detail'].default_value=2
+                chip=add('Bump')
+                chip.inputs['Strength'].default_value=.38
+                chip.inputs['Distance'].default_value=.009
+                wire(grain,0,chip,'Height');wire(bump,0,chip,'Normal');wire(chip,0,bs,'Normal')
+                if kind=='ice':
+                    inp['Emission Color'].default_value=c
+                    inp['Emission Strength'].default_value=.115
     return ma
 
 with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
@@ -143,6 +157,14 @@ for cp,eye,target,lens in [
     (28,(1.57,-3.38,1.59),(3.52,.85,1.62),27),
     (32,(-20.32,-32.55,1.57),(-19.95,-35.76,1.39),23)]:
     views['lab%02d'%cp]=camera('%02d • Visitor'%cp,cp,eye,target,lens)
+for key,cp,eye,target,lens in [
+    ('breeze',8,(-4.92,1.03,1.48),(-8.77,8.95,2.88),24),
+    ('windsock',8,(-1.44,-2.78,1.63),(-7.8,6.2,2.7),27),
+    ('wildflower',8,(-5.89,2.02,1.12),(-10.1,7.8,1.34),27),
+    ('grasspath',8,(.5,11.3,1.61),(.33,32.8,2.55),22),
+    ('moraine',16,(.06,17,1.62),(-.23,41,6.29),22),
+    ('blueice',16,(-.45,3.15,1.58),(-7.36,16.5,6.69),21)]:
+    views[key]=camera('%02d • '%cp+key,cp,eye,target,lens)
 def softbox(view,delta,target,size,watts,color):
     data=bpy.data.lights.new('Soft light '+view,'AREA')
     data.energy=watts;data.color=color;data.shape='DISK';data.size=size

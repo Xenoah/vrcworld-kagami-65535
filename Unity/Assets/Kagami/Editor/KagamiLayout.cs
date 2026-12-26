@@ -168,8 +168,8 @@ public static partial class KagamiLayout
         for(int i=0;i<9;i++)
         {
             var t=pts[32-4*i];
-            var offset=i==0?new Vector3(-22.24f,3.33f,-37.21f):i==8?new Vector3(4.03f,1.46f,9.75f):new Vector3(-3f,18f,0f);
-            var beacon=LocalBox(t,"Ridge beacon",offset,Vector3.one*.36f,Paint("FFD69B",true));
+            var offset=i==0?new Vector3(-22.24f,3.33f,-37.21f):i==8?new Vector3(4.03f,1.406f,9.655f):new Vector3(-3f,18f,0f);
+            var beacon=LocalBox(t,"Ridge beacon",offset,Vector3.one*(i==8?.103f:.36f),Paint("FFD69B",true));
             beacon.SetActive(false);signal.distant[i]=beacon;
         }
         var endpoint=end.TransformPoint(-22.24f,3.33f,-37.21f);
@@ -215,10 +215,10 @@ public static partial class KagamiLayout
         var renderer=go.GetComponent<MeshRenderer>();
         if(name.StartsWith("Massif")||name.StartsWith("Ridge")||name.StartsWith("Skirt"))
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-        if(name.StartsWith("Mount")||name.StartsWith("Board")||name.StartsWith("Guides")||name.StartsWith("Rest")||name.StartsWith("BC_")||name.StartsWith("Falls_")||name.StartsWith("Peak_")||name.StartsWith("Lab"))
+        if(name.StartsWith("Markers_")||name.StartsWith("Pier")||name.StartsWith("Lookout")||name.StartsWith("Meadow")||name.StartsWith("Glacier")||name.StartsWith("Mount")||name.StartsWith("Board")||name.StartsWith("Guides")||name.StartsWith("Rest")||name.StartsWith("BC_")||name.StartsWith("Falls_")||name.StartsWith("Peak_")||name.StartsWith("Lab"))
         {
             var level=go.AddComponent<LODGroup>();
-            float reach=name.StartsWith("Board")?75f:name.StartsWith("Rest")?90f:350f;
+            float reach=(name.StartsWith("Glacier")||name.StartsWith("Meadow"))?180f:name.StartsWith("Board")?75f:name.StartsWith("Rest")?90f:350f;
             var b=renderer.bounds;
             level.localReferencePoint=go.transform.InverseTransformPoint(b.center);
             level.size=2f;
@@ -291,7 +291,7 @@ public static partial class KagamiLayout
             }
             if(i%4==0)
             {
-                var lamp=Block("Relay "+(i/4),misc,t.TransformPoint(boardX,2.2f,boardZ),t.rotation,Vector3.one*.44f,orange,false);
+                var lamp=Block("Relay "+(i/4),misc,t.TransformPoint(boardX,2.076f,boardZ),t.rotation,new Vector3(.49f,.164f,.176f),orange,false);
                 lamp.SetActive(false);lamps[8-i/4]=lamp;
             }
         }

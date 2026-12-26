@@ -1,7 +1,7 @@
 """Procedural art shared by Blender and Unity. Work in each station's X/right Y/forward Z/up frame."""
 from pathlib import Path
 from math import sin,cos,tau,pi,sqrt
-import random,struct,collections
+import random,struct,collections,sys,biomes
 import numpy as np
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -478,7 +478,8 @@ def instruments():
                 xx=R.choice([-1,1])*rnd(7.5,11);y=rnd(-15,15)
                 for k in range(5):
                     a=v(xx+rnd(-.35,.35),y+rnd(-.35,.35),-1.14)
-                    tube(R.choice(['81944C','9F9846','C1AA54']),a,a+v(.55,.07,rnd(.85,1.8)),.058,.004,3)
+                    c=R.choice(['81944C','9F9846','C1AA54']);h=rnd(.85,1.8)
+                    if i<38:tube(c,a,a+v(.55,.07,h),.058,.004,3)
         if cp==12:
             for j in range(5):
                 q=v(x+(j-2)*.54,.98,1.11)
@@ -501,8 +502,9 @@ def instruments():
                 y=rnd(-84,85);side=R.choice([-1,1])
                 xx=side*(rnd(9.3,12.7) if abs(y)<38 else rnd(5.5,8.4))
                 a=v(xx,y,-4-rnd(0,3));b=a+v(-.8*side,rnd(-1,1),rnd(8,18))
-                tube(R.choice(['5785A7','69ACCF','9DE0E7','C2F2EF']),a,b,rnd(1.5,2.38),rnd(.38,1.6),6)
-                tube('C6ECF4',b,b+up*rnd(.45,2.1),.82,.032,6)
+                R.choice(['5785A7','69ACCF','9DE0E7','C2F2EF'])
+                r,t=rnd(1.5,2.38),rnd(.38,1.6)
+                biomes.serac(geom,a,b+up*rnd(.45,2.1),r,t,j)
         if cp==20:
             box('0B172E',(x,1.43,1.8),(2.93,.18,1.34))
             for j in range(22):
@@ -585,7 +587,7 @@ def strata():
                 for k in range(4):
                     p=q+v(rnd(-.68,.68)*r,rnd(-.68,.68)*r,-160)
                     end=tip+v(rnd(-.25,.25)*r,rnd(-.25,.25)*r,-rnd(0,232))
-                    if end[2]-p[2]<10:continue
+                    if end[2]-p[2]<10 or (k>=(2 if abs(x)<3200 else 1)):continue
                     spire(p,end,r,9388+side*5000+j*120+i*4+k)
 
     # Three circumferential ranges close the far clip under a downward-looking sky.
@@ -644,6 +646,13 @@ def furniture():
             box(cedar,(pole,y+.07,(z+.14)*.5),(.09,.134,z+.14))
             box(iron,(pole,y+.07,.087),(.205,.21,.174))
             box(gold,(x,y-.01,z+k*height*.5),(width+.045,.113,.029))
+    for cp in range(0,33,4):
+        frame(cp*300,'Mount%02d'%cp)
+        x=3.14 if cp==32 else -3.14
+        y=3.49 if cp==0 else .08
+        box(navy,(x,y,2.085),(.64,.21,.14))
+        box(gold,(x,y,2.299),(.545,.19,.038))
+        for s in [-1,1]:box(iron,(x+s*.269,y,2.195),(.04,.18,.204))
     frame(0,'Mount00')
     frame_box(2.06,9.35,1.7,1.272,.98)
     frame_box(2.94,3.17,3.08,1.32,.91)
@@ -694,6 +703,7 @@ def save():
     print('Park',count,'meshes',tri,'triangles',OUT.stat().st_size,'bytes')
 if __name__=='__main__':
     camp();summit();falls();alpine();foothills();instruments();strata();guides();balcony();backcountry();furniture()
+    biomes.decorate(sys.modules[__name__])
     import lettering
     lettering.install(P[::300],frame,box,geom)
     save()
