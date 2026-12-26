@@ -232,7 +232,9 @@ namespace UnityEngine
         public void EnableKeyword(string name){keywords.Add(name);}
         public bool IsKeywordEnabled(string name){return keywords.Contains(name);}
         public void SetTexture(string key,Texture2D data){if(!data)throw new Exception(key);}
-        public void SetFloat(string x,float f){}
+        readonly Dictionary<string,float> values=new Dictionary<string,float>();
+        public void SetFloat(string x,float f){values[x]=f;}
+        public float GetFloat(string x){return values[x];}
         public void SetVector(string x,Vector4 v){}
         public void SetColor(string x,Color c){}
     }
@@ -999,6 +1001,20 @@ public class SceneTest
         KagamiAudit.CheckBindings();
         CheckImportGuards();CheckMeshWidths();
         Assert(Texture2D.generated==3,"shared terrain data");
+        var outcrops=All<MeshRenderer>().Where(r=>r.name.StartsWith("Flora") &&
+            r.sharedMaterial.shader.name=="Kagami/Landscape" && !r.name.EndsWith("_553D32")).ToArray();
+        int blue=0;
+        foreach(var face in outcrops)
+        {
+            var mat=face.sharedMaterial;
+            bool ice=face.name.EndsWith("_42789E") || face.name.EndsWith("_64B7CF") || face.name.EndsWith("_98D6E5");
+            Assert(mat.GetFloat("_Ice")== (ice?1:0) && mat.GetFloat("_Stone")== (ice?0:1),"scree surface");
+            Assert(mat.GetFloat("_Scale")== (ice?1.31f:2.14f) && mat.GetFloat("_CullMode")==0,"strata scale");
+            Assert(!face.GetComponent<MeshCollider>() && !mat.IsKeywordEnabled("KAGAMI_PATH"),"visual stones only");
+            if(ice)blue++;
+        }
+        Assert(outcrops.Length==115 && blue==9 && outcrops.Select(x=>x.sharedMaterial).Distinct().Count()==9,"rock inventory");
+        Console.WriteLine("PASS 106 scree and 9 layered ice meshes, 9 shared materials and no colliders.");
         var foliage=All<MeshRenderer>().Where(r=>r.name.StartsWith("Flora") && r.sharedMaterial.shader.name=="Kagami/Bough").ToArray();
         int shoots=0;
         var maps=new HashSet<Material>();

@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study15')
+out=root/'work'/os.getenv('SHOOT','study16')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -215,6 +215,8 @@ def shader(col,name):
     alpine=name.startswith(('Ridge','Skirt','Massif','Berm','Byway','Pass','Rampart','Scarp','Crags','Backbank','Horizon')) or (name.startswith('Deck_') and col=='706E64')
     if alpine:kind='alpine'
     if name.startswith('Flora') and col in leafcolors:kind='fir'
+    if name.startswith('Flora') and col in ('435450','545B54','625D50','7493AE','BBD1DF','DAECF4'):kind='scree'
+    if name.startswith('Flora') and col in ('42789E','64B7CF','98D6E5'):kind='ice'
     if name.startswith(('Deck_','Byway','Pass')):kind,col='tread','93603B'
     if name.startswith('Falls_') and col in ('87CEDE','9CCFDE','C3EBF5','DAF5FF'):kind='cascade'
     if name.startswith('Falls_') and col in ('354841','364143','2A4840','505C52','567643'):kind='relief'
@@ -243,23 +245,28 @@ def shader(col,name):
     if kind=='fir':fir_surface(bs,add,wire,c)
     if kind in ('alpine','tread'):
         mountain(bs,add,wire,c,kind=='tread')
-    if kind in ('wood','water','relief','meadow','gravel','ice','cascade'):
+    if kind in ('wood','water','relief','meadow','gravel','ice','cascade','scree'):
         coords=add('TexCoord');scale=add('VectorMath',operation='MULTIPLY')
-        scale.inputs[1].default_value={'cascade':(3.6,3.6,.31),'wood':(1,17,11),'water':(.31,1.2,.4),'relief':(.055,.055,.06),'meadow':(.58,.55,.68),'gravel':(1.24,1.24,.77),'ice':(.73,.73,2.85)}[kind]
+        scale.inputs[1].default_value={'scree':(1.21,1.36,4.38),'cascade':(3.6,3.6,.31),'wood':(1,17,11),'water':(.31,1.2,.4),'relief':(.055,.055,.06),'meadow':(.58,.55,.68),'gravel':(1.24,1.24,.77),'ice':(.73,.73,2.85)}[kind]
         wire(coords,'Object',scale,0)
         noise=add('TexNoise');wire(scale,0,noise,'Vector')
         noise.inputs['Scale'].default_value=2 if kind=='wood' else .75
         noise.inputs['Detail'].default_value=5;noise.inputs['Roughness'].default_value=.68
         bump=add('Bump')
         bump.inputs['Strength'].default_value=.43
-        bump.inputs['Distance'].default_value={'cascade':.075,'water':.16,'wood':.013,'relief':1.9,'meadow':.075,'gravel':.025,'ice':.079}[kind]
+        bump.inputs['Distance'].default_value={'scree':.048,'cascade':.075,'water':.16,'wood':.013,'relief':1.9,'meadow':.075,'gravel':.025,'ice':.079}[kind]
         wire(noise,0,bump,'Height');wire(bump,0,bs,'Normal')
         if kind!='water':
             ramp=add('ValToRGB');stops=ramp.color_ramp.elements
             for a,b,f in [(0,.24,.36),(1,.78,1.26)]:
                 stops[a].position=b;stops[a].color=tuple(min(1,i*f)for i in c[:3])+(1,)
             wire(noise,0,ramp,0);wire(ramp,0,bs,'Base Color')
-            if kind in ('gravel','ice','meadow'):
+            if kind=='scree':
+                # Thin inclusions of pale quartz, interrupted by fractured grains.
+                for pos,gain in ((.53,.87),(.564,1.61),(.59,.81)):
+                    vein=stops.new(pos)
+                    vein.color=tuple(min(1,x*gain) for x in c[:3])+(1.,)
+            if kind in ('gravel','ice','meadow','scree'):
                 grain=add('TexNoise');wire(scale,0,grain,'Vector')
                 grain.inputs['Scale'].default_value=23 if kind!='ice' else 8
                 grain.inputs['Detail'].default_value=2

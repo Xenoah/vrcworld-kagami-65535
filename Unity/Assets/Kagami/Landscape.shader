@@ -6,6 +6,7 @@ Shader "Kagami/Landscape"
         _Field ("Strata",2D)="gray" {}
         _Scale ("Scale",Float)=1
         _Ice ("Glacier",Float)=0
+        _Stone ("Scree",Float)=0
         _Alpine ("Elevation and aspect", Float)=0
         _CullMode ("Cull",Float)=2
     }
@@ -20,7 +21,7 @@ Shader "Kagami/Landscape"
         sampler2D _Field;
         fixed4 _Color;
         float _Scale;
-        half _Ice, _Alpine;
+        half _Ice, _Alpine, _Stone;
         struct Input
         {
             float3 worldPos;
@@ -38,6 +39,11 @@ Shader "Kagami/Landscape"
             half vein=tex2D(_Field,float2(.062*(w.x+w.z),.147*w.y+.03*broad.r)).b;
             half v=.66+.29*broad.r+.27*grain.g+.12*grain.a;
             v=lerp(v,.64+.53*vein+.19*grain.a,_Ice);
+            // Quartz seams on broken shale. Reuse all three field reads.
+            // The same vein channel forms the compressed blue ice above it.
+            half split=smoothstep(.56,.66,vein+.16*(grain.r-.5));
+            half chipsInRock=smoothstep(.72,.96,grain.g);
+            v=lerp(v,.40+.48*broad.r+.39*grain.g+.23*grain.a+.32*split+.21*chipsInRock,_Stone);
             half3 tint=_Color.rgb;
             if (_Alpine>.5)
             {

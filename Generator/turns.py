@@ -15,6 +15,8 @@ angles={
     'ravine':(1885,0,34),
     'moraine':(11592.5,.1,28),
     'heath':(7015,-.18,33),
+    'gallery':(11330,.19,33),
+    'bluewall':(11907.5,-.24,38),
     'crest':(20652.5,-.12,32),
 }
 scene=bpy.context.scene
@@ -68,7 +70,7 @@ for label in args:
     o.rotation_euler=view.to_track_quat('-Z','Y').to_euler()
     scene.camera=o
     assert abs(o.location.z-foot.z-1.60)<.001
-    name=dest/('Kagami-M15-'+label+'.png')
+    name=dest/('Kagami-M16-'+label+'.png')
     if os.getenv('CHECK_ONLY')=='1':
         print('CHECK',label,metres,round(foot.z+5649,2))
         continue

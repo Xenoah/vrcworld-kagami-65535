@@ -73,6 +73,18 @@ tile.pixels.foreach_get(packed)
 tex=np.fromfile('Unity/Assets/Kagami/Editor/Bough.bytes',np.uint8)
 assert np.array_equal(np.rint(packed*255),tex)
 print('PASS 21612 drooping boughs, UV matches on all corners, texture channels intact.')
+bedrock=[]
+for name,obj in meshes.items():
+    if not name.startswith('Flora'):continue
+    col=name[-6:]
+    if col not in ['435450','545B54','625D50','7493AE','BBD1DF','DAECF4','42789E','64B7CF','98D6E5']:continue
+    mineral='ice' if col in ('42789E','64B7CF','98D6E5') else 'scree'
+    mat=obj.data.materials[0]
+    assert mat.name==mineral+' '+col
+    assert len([n for n in mat.node_tree.nodes if n.type=='BUMP'])==2
+    bedrock.append(mat.name)
+assert len(bedrock)==115 and len(set(bedrock))==9
+print('PASS 115 rock and ice meshes with nine shared materials and two scales of surface relief.')
 # Reopen the actual corner normals. Blender encodes custom normals at
 # finite precision. Compare them with the shared grid used by the importer.
 def check_grid(group,title,depth,west,south,step,count,corners):

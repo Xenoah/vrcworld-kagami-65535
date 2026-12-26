@@ -80,11 +80,15 @@ public static partial class KagamiLayout
     }
     static Material Ground(string name,string hex)
     {
+        bool flora=name.StartsWith("Flora");
+        bool stone=flora && (hex=="435450" || hex=="545B54" || hex=="625D50" ||
+            hex=="7493AE" || hex=="BBD1DF" || hex=="DAECF4");
+        bool iceBank=flora && (hex=="42789E" || hex=="64B7CF" || hex=="98D6E5");
         bool leaves=name.StartsWith("Meadow") || name.StartsWith("Flora") || name.StartsWith("MidFlora");
-        bool ice=name.StartsWith("IceCut") || name.StartsWith("Glacier") || name.StartsWith("Lab16");
+        bool ice=iceBank || name.StartsWith("IceCut") || name.StartsWith("Glacier") || name.StartsWith("Lab16");
         bool path=Trail(name);
         bool slope=path||Alpine(name,hex);
-        string key=path?"Footpath":(leaves?"Grass":ice?"Serac":slope?"Relief":"Track")+hex;
+        string key=path?"Footpath":(stone?"Scree":iceBank?"IceBank":leaves?"Grass":ice?"Serac":slope?"Relief":"Track")+hex;
         if(palette.TryGetValue(key,out var existing))return existing;
         if(!terrainField)
         {
@@ -106,7 +110,8 @@ public static partial class KagamiLayout
         if(path) mat.EnableKeyword("KAGAMI_PATH");
         mat.SetFloat("_Ice",ice?1:0);
         mat.SetFloat("_Alpine",slope?1:0);
-        mat.SetFloat("_Scale",slope ? .073f : leaves ? .71f : ice ? .45f : 1.34f);
+        mat.SetFloat("_Stone",stone?1:0);
+        mat.SetFloat("_Scale",slope ? .073f : stone ? 2.14f : iceBank ? 1.31f : leaves ? .71f : ice ? .45f : 1.34f);
         mat.SetFloat("_CullMode",leaves?0:2);
         AssetDatabase.CreateAsset(mat,dest+"/"+key+".mat");
         palette[key]=mat;
