@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M24 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M25 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M24.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M25.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -153,17 +153,21 @@ def check(source, expected=None):
     assert b'DOWN BEHIND   /   CP14 <5 m' in data['QA/post14.tsv']
     assert data['index.html'].count(b'name="gate" type="radio"')==2
     assert data['index.html'].count(b'name="islands" type="radio"')==2
-    assert len(images)==24 and images==expected_images
+    assert b'PASS 38 plates outside every heading' in data['QA/atlas.txt']
+    assert b'PASS 22 camp and portable charts' in data['QA/blender.txt']
+    assert b'PASS 48 self-lit chart markers' in data['QA/blender.txt']
+    assert data['index.html'].count(b'name="chevron" type="radio"')==2
+    assert len(images)==27 and images==expected_images
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
-        assert struct.unpack('>II', raw[16:24]) == ((1920,1080) if '-M24-' in key or '-M15-' in key else (1440,810) if '-M23-' in key else (1280,720))
+        assert struct.unpack('>II', raw[16:24]) == ((1920,1080) if '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
         assert data['index.html'].count(('src="' + key + '"').encode()) == 1
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     assert data['index.html'].count(b'<svg ')==11
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 3, 9 sites, 24 Cycles views, 11 charts, 25 states, guide and Worlds payload')
+    print('Verified route 3, 9 sites, 27 Cycles views, 11 charts, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)
