@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M20 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M21 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M20.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M21.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -134,7 +134,10 @@ def check(source, expected=None):
     assert b'104790 contact checks' in data['QA/talus.txt']
     assert b'PASS 115 rock and ice meshes' in data['QA/blender.txt']
     assert b'PASS 106 scree and 9 layered ice meshes' in data['QA/entry.txt']
-    assert len(images)==10 and images==expected_images
+    assert b'PASS 115020 first-hit pairs' in data['QA/waymarks.txt']
+    assert b'PASS 962 primary shafts' in data['QA/waymarks.txt']
+    assert data['index.html'].count(b'name="wand" type="radio"')==2
+    assert len(images)==14 and images==expected_images
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
@@ -144,7 +147,7 @@ def check(source, expected=None):
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     assert data['index.html'].count(b'<svg ')==11
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 3, 9 sites, 10 Cycles views, 11 charts, 25 states, guide and Worlds payload')
+    print('Verified route 3, 9 sites, 14 Cycles views, 11 charts, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)

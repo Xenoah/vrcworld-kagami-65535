@@ -1,12 +1,13 @@
-"""Create the offline M20 field guide from the R3 route and Cycles views."""
+"""Create the offline M21 field guide from the R3 route and Cycles views."""
 import csv
 from html import escape
 import io
 import re
 
-VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze"]
+VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze","before","snowbend","chute","fallreturn"]
 
 def image_path(name):
+    if name in ('before','snowbend','chute','fallreturn'):return 'Blender/Views/Kagami-M21-'+name+'.png'
     if name=='valley':return 'Blender/Views/Kagami-M16-ravine.png'
     if name=='haze':return 'Blender/Views/Kagami-M19-ravine.png'
     edition='M18' if name in ('pocket','rungmap') else 'M20' if name in ('ravine','firgrove','woodline') else 'M19'
@@ -147,9 +148,9 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M20</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M21</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
-<p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。M20 の樹林 3 枚、M19 の山と雲 4 枚、同じ谷の M16 の写真 1 枚、M18 の携帯地図 2 枚を掲載しています。いずれも目の高さ 1.60 m で撮った Blender Cycles の画像です。Unity と VRChat の動作は未確認です。</p>
+<p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。登りと下りの道標、谷の森、雲海、携帯地図を Blender Cycles で撮影しました。雪の折り返しの比較 2 枚は目の高さ 1.10 m、ほかの 12 枚は 1.60 m です。Unity と VRChat の動作は未確認です。</p>
 </div>{photo('gallery','氷壁の間を通る本線　11.33 km・標高 '+altitude(route[4532])+' m')}</div>
 <nav aria-label="目次"><a href="#profile">行程</a><a href="#map">地図と移動</a><a href="#trail">沿道と分岐</a><a href="#ladder">梯子</a><a href="#labs">9 つの観測地点</a><a href="#signal">光の返信</a><a href="#files">導入と検査</a></nav>
 </div></header><main><div class="facts"><div>出発<strong>2,449 m</strong></div><div>到着<strong>6,553.5 m</strong></div><div>高低差<strong>4,104.5 m</strong></div><div>本線の長さ<strong>24.00 km</strong></div></div>
@@ -189,13 +190,22 @@ def field_guide(data,rev):
 <p>再参加時は鏡湖から始まります。保存記録の読み込み後に RESUME を選ぶと、順に通過した最高地点に戻れます。第 3 ルートの記録は旧版と別に保存します。キャンプ間の移動と梯子の使用で最高到達地点は変わりません。落下時は最後の有効な地点や梯子の足場へ戻ります。</p></section>'''
     page+='''<section id="trail"><div class="stamp">03　 /　 THE TRAIL</div><h2>林縁から雪の稜線へ</h2>
 <p>整備された路肩が途切れても、橙の杭を目印に進めます。金色の二本線の先は岩や雪の分岐道です。A は CP11 の先で右に入る岩場、B は CP14 の先で左に入る雪渓、C は CP25 の先で右に入る稜線です。どの道も次のチェックポイントの手前で本線に合流します。看板の残り距離は本線換算です。</p>'''
+    page+='''<h3>下山するときの目印を探す</h3>
+<p>CP22 から CP21 に下る途中、本線 16,195 m で左に曲がる手前です。進行方向を向いて橙と白の目印を探してください。道を見失ったら、足を止めて携帯地図で青い DOWN の方向を確かめられます。</p>
+<fieldset class="pair way"><legend>雪の折り返しを同じ視点で比べる</legend>
+<label><input name="wand" type="radio" value="new" checked>目印あり</label>
+<label><input name="wand" type="radio" value="old">追加前</label>'''
+    page+='<div class="current">'+photo('snowbend','M21　20 m 先に白帯のある橙の目印。進行方向を向いたまま、左右の雪面を見比べてください。')+'</div>'
+    page+='<div class="prior">'+photo('before','M20　既存の標識は折り返しの先です。')+'</div></fieldset>'
+    page+='<div class="half">'+photo('chute','氷壁の縁から登る　本線 11,602.5 m')+photo('fallreturn','滝の広場へ下る　本線 3,015 m')+'</div>'
+    page+='<p><a href="QA/waymarks.txt">道標の見通しを検査した記録</a>　霧やほかの人による遮り方は実機での確認が必要です。</p>'
     page+='<div class="tiles">'
     for view,index,text in [('cirque',4008,'岩壁を回る道'),('overlook',3820,'南西の雲を望む')]:
 
         row=route[index]
         page+=photo(view,f"{text}　{float(row['distance_m'])/1000:.2f} km・標高 {altitude(row)} m")
     page+='''<article><h3>休むとき</h3><p>途中のチェックポイントにはベンチと背後の手すりがあります。下りの標識を見て進むときも、最高到達記録は維持されます。</p><a href="QA/forks.txt">分岐の接続と通行幅を見る</a></article></div>
-<fieldset class="pair"><legend>谷沿いで樹林と雲を見比べる</legend>
+<fieldset class="pair sky"><legend>谷沿いで樹林と雲を見比べる</legend>
 <label><input name="sky" type="radio" value="new" checked>現在の森</label>
 <label><input name="sky" type="radio" value="sky">雲だけ変更</label>
 <label><input name="sky" type="radio" value="old">調整前</label>'''
@@ -236,7 +246,7 @@ def field_guide(data,rev):
 <p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/hillside.txt">斜面の境界</a>　<a href="QA/seracs.txt">氷の柱</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/talus.txt">岩と氷の接地</a>　<a href="QA/arrivals.txt">着地点</a>　<a href="QA/heading.txt">方位表示</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M20　 /　 ROUTE 3</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M21　 /　 ROUTE 3</div>
 <p>作品識別名は KAGAMI 65535、山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')
