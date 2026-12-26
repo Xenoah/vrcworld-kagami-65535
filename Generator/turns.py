@@ -38,8 +38,9 @@ scene=bpy.context.scene
 assert bpy.data.filepath and scene.render.engine=='CYCLES'
 dest=Path(bpy.data.filepath).parent/'Turns'
 dest.mkdir(exist_ok=True)
+weather={'whitebend':'snowbend','quietbend':'snowbend','driftcrest':'crest'}
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else list(angles)
-assert len(set(args))==len(args) and all(x in angles for x in args)
+assert len(set(args))==len(args) and all(x in angles or x in weather for x in args)
 scene.render.use_persistent_data=True
 scene.render.resolution_x=int(os.getenv('WIDTH',1280))
 scene.render.resolution_y=scene.render.resolution_x*9//16
@@ -63,7 +64,8 @@ def cross(i,x=0):
     assert abs(a.z-b.z)<.002 and (a-b).length>3.47 and abs(x)<1.2
     return (a+b)*.5+(b-a).normalized()*x
 
-for label in args:
+for capture in args:
+    label=weather.get(capture,capture)
     metres,x,lead=angles[label]
     i=round(metres/2.5)
     assert i*2.5==metres
@@ -97,14 +99,22 @@ for label in args:
     if prior:assert label=='snowbend'
     original=os.getenv('GRAVEL_PRIOR')=='1'
     if original:assert label=='stonebed'
-    capture='oldbed' if original else 'before' if prior else label
-    name=dest/('Kagami-M33-'+capture+'.png')
+    if capture in weather:assert not prior and not original
+    capture='oldbed' if original else 'before' if prior else capture
+    name=dest/('Kagami-M34-'+capture+'.png')
+    cloud=None
+    if capture in weather and capture!='quietbend':
+        import runpy
+        study=runpy.run_path(str(Path(__file__).with_name('flurry.py')))
+        cloud=study['flurry'](scene,o,foot)
     if os.getenv('CHECK_ONLY')=='1':
-        print('CHECK',label,metres,round(foot.z+5649,2))
+        print('CHECK',capture,metres,round(foot.z+5649,2))
+        if cloud:cloud.hide_render=True
         continue
     if name.exists():raise FileExistsError(name)
     scene.render.filepath=str(name)
-    print('EYE',label,'distance %.1f m, altitude %.2f m, %.2f m above deck, yaw %.1f deg'%(
+    print('EYE',capture,'distance %.1f m, altitude %.2f m, %.2f m above deck, yaw %.1f deg'%(
         metres,foot.z+5649,height,math.degrees(math.atan2(view.x,view.y))),flush=True)
     bpy.ops.render.render(write_still=True)
     assert name.stat().st_size>32768
+    if cloud:cloud.hide_render=True
