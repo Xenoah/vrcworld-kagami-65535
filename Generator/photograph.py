@@ -115,16 +115,23 @@ def mountain(bs,add,wire,c,tread=False):
         assert len(raw)==512*512*4
         image.pixels.foreach_set(raw.astype('f')/255.)
         image.update();image.pack()
+        stones=bpy.data.images.new('KAGAMI • gravel',512,512,alpha=True)
+        stones.alpha_mode='CHANNEL_PACKED'
+        stones.colorspace_settings.name='Non-Color'
+        tile=raw.reshape(-1,4).copy()
+        tile[:,1:3]=np.fromfile(root/'Unity/Assets/Kagami/Editor/Gravel.bytes',np.uint8).reshape(-1,2)
+        stones.pixels.foreach_set(tile.astype('f').ravel()/255.)
+        stones.update();stones.pack()
 
         def plus(a,b):return op('ADD',a,b)
         def times(a,b):return op('MULTIPLY',a,b)
-        def axes(x,y):
+        def axes(x,y,tex=image):
             v=add('CombineXYZ')
             wire(*x,v,0);wire(*y,v,1)
-            tile=add('TexImage');tile.image=image;tile.extension='REPEAT';tile.interpolation='Linear'
+            tile=add('TexImage');tile.image=tex;tile.extension='REPEAT';tile.interpolation='Linear'
             wire(v,0,tile,0)
             sample=add('SeparateXYZ');wire(tile,'Color',sample,0)
-            return (sample,0),(sample,1),(tile,'Alpha')
+            return (sample,0),(sample,1),(sample,2),(tile,'Alpha')
         def smooth(value,lo,hi):
             t=add('MapRange');t.interpolation_type='SMOOTHSTEP';t.clamp=True
             for i,v in enumerate((value,lo,hi)):
@@ -137,11 +144,11 @@ def mountain(bs,add,wire,c,tread=False):
         x,z,y=(coord,0),(coord,1),(coord,2)
         a=times(plus(x,times(y,.191)),.073)
         b=times(plus(z,times(y,-.294)),.073)
-        big,_,_=axes(times(a,.039),times(b,.039))
-        spot,grey,_=axes(times(plus(times(a,.72),times(b,-.69)),.226),
+        big,_,_,_=axes(times(a,.039),times(b,.039))
+        spot,grey,_,veins=axes(times(plus(times(a,.72),times(b,-.69)),.226),
                          times(plus(times(b,.72),times(a,.69)),.226))
-        red,grit,lichen=axes(times(plus(x,times(y,.051)),.219),
-                             times(plus(z,times(y,-.087)),.219))
+        red,grit,relief,lichen=axes(times(plus(x,times(y,.051)),.219),
+                             times(plus(z,times(y,-.087)),.219),stones)
         uv=add('UVMap');uv.uv_map='Trail'
         profile=add('SeparateXYZ');wire(uv,0,profile,0)
         wear=(profile,1)
@@ -154,9 +161,19 @@ def mountain(bs,add,wire,c,tread=False):
         soil=rgb('7A5135')
         for lo,hi,paint in [(2600,3330,'A2815C'),(3350,3840,'5F5F5D'),(3930,4520,'78909A'),(4530,6400,'B4C8D6')]:
             soil=mix(smooth(elevation,lo,hi),soil,rgb(paint))
-        flecks=smooth(grit,.74,.96)
-        tone=plus(plus(.61,times(red,.35)),plus(times(.24,grit),plus(times(.17,lichen),times(.26,flecks))))
-        base=mix(packed,base,mix(1.,soil,tone,'MULTIPLY'))
+        def bounded(x,lo,hi):return op('MINIMUM',hi,op('MAXIMUM',lo,x))
+        def opposite(x):return op('SUBTRACT',1.,x)
+        drift=times(bounded(plus(shift(veins,.56),shift(spot,.19)),-.165,.165),opposite(wear))
+        wide=bounded(plus(plus(.153,times(.25,wear)),plus(shift(spot,.12),shift(lichen,.105))),.14,.46)
+        axis=op('ABSOLUTE',op('SUBTRACT',(profile,0),drift),0)
+        trace=opposite(smooth(axis,plus(wide,-.098),plus(wide,.092)))
+        bare=opposite(times(.64,smooth(elevation,4070,4950)))
+        exposed=times(opposite(times(.37,trace)),bare)
+        path=times(packed,opposite(times(.49,times(opposite(wear),opposite(trace)))))
+        pebbles=plus(times(2.07,plus(grit,-.48)),times(.39,plus(relief,-.278)))
+        dust=plus(plus(.976,shift(red,.32)),plus(shift(lichen,.16),times(-.09,trace)))
+        tone=op('MAXIMUM',.14,plus(dust,times(exposed,pebbles)))
+        base=mix(path,base,mix(1.,soil,tone,'MULTIPLY'))
         bs.inputs['Roughness'].default_value=.83
     wire(*base,bs,'Base Color')
     for field,distance,strength in [(middle,1.13,.43),(fine,.094,.66)]:
@@ -168,8 +185,8 @@ def mountain(bs,add,wire,c,tread=False):
         layer=b
     if tread:
         chip=add('Bump')
-        chip.inputs['Distance'].default_value=.013;chip.inputs['Strength'].default_value=.51
-        wire(*grit,chip,'Height');wire(layer,0,chip,'Normal')
+        chip.inputs['Distance'].default_value=.029;chip.inputs['Strength'].default_value=.55
+        wire(*times(times(exposed,relief),packed),chip,'Height');wire(layer,0,chip,'Normal')
         layer=chip
     wire(layer,0,bs,'Normal')
     cam=add('CameraData')

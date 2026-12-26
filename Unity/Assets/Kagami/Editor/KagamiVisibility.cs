@@ -137,7 +137,30 @@ public static partial class KagamiLayout
         var mat=new Material(shader);
         ColorUtility.TryParseHtmlString("#"+hex,out var c);mat.color=c;
         mat.SetTexture("_Field",terrainField);
-        if(path) mat.EnableKeyword("KAGAMI_PATH");
+        if(path)
+        {
+            // Only the shared Footpath material uses this additional tile.
+            // Keep red and alpha identical to Strata at the loose margins.
+            var pixels=File.ReadAllBytes(Source+"Strata.bytes");
+            var grains=File.ReadAllBytes(Source+"Gravel.bytes");
+            if(pixels.Length!=512*512*4 || grains.Length!=512*512*2)
+                throw new InvalidDataException("Gravel tile size");
+            for(int j=0;j<512*512;j++)
+            {
+                pixels[4*j+1]=grains[2*j];
+                pixels[4*j+2]=grains[2*j+1];
+            }
+            var grit=new Texture2D(512,512,TextureFormat.RGBA32,true,true);
+            grit.name="Gravel";
+            grit.wrapMode=TextureWrapMode.Repeat;
+            grit.filterMode=FilterMode.Trilinear;
+            grit.anisoLevel=2;
+            grit.SetPixelData<byte>(pixels,0);
+            grit.Apply(true,false);
+            AssetDatabase.CreateAsset(grit,dest+"/Gravel.asset");
+            mat.SetTexture("_Gravel",grit);
+            mat.EnableKeyword("KAGAMI_PATH");
+        }
         mat.SetFloat("_Ice",ice?1:0);
         mat.SetFloat("_Alpine",slope?1:0);
         mat.SetFloat("_Stone",stone?1:0);

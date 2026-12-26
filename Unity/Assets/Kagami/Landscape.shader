@@ -4,6 +4,7 @@ Shader "Kagami/Landscape"
     {
         _Color ("Base",Color)=(1,1,1,1)
         _Field ("Strata",2D)="gray" {}
+        _Gravel ("Trail gravel",2D)="gray" {}
         _Scale ("Scale",Float)=1
         _Ice ("Glacier",Float)=0
         _Stone ("Scree",Float)=0
@@ -19,6 +20,9 @@ Shader "Kagami/Landscape"
         #pragma surface surf Lambert noforwardadd
         #pragma shader_feature_local _ KAGAMI_PATH
         sampler2D _Field;
+        #if defined(KAGAMI_PATH)
+            sampler2D _Gravel;
+        #endif
         fixed4 _Color;
         float _Scale;
         half _Ice, _Alpine, _Stone;
@@ -70,9 +74,9 @@ Shader "Kagami/Landscape"
             o.Albedo=saturate(tint*v);
             #if defined(KAGAMI_PATH)
                 // Continue the elevation bands from the banks onto the tread.
-                // One extra sample only for paths, from the existing mip chain.
+                // One extra sample for paths. R and A still match Strata.
                 float2 field=i.worldPos.xz+float2(.051,-.087)*i.worldPos.y;
-                half4 chips=tex2D(_Field,field*.219);
+                half4 chips=tex2D(_Gravel,field*.219);
                 half wear=saturate(i.uv_Field.y);
                 half crossfall=abs(i.uv_Field.x);
                 half edge=clamp(.43+.34*wear+.43*(grain.r-.5)+.31*(chips.r-.5)+.14*(chips.a-.5),.34,.83);
@@ -88,9 +92,17 @@ Shader "Kagami/Landscape"
                 #ifndef UNITY_COLORSPACE_GAMMA
                     ground=GammaToLinearSpace(ground);
                 #endif
-                half flecks=smoothstep(.74,.96,chips.g);
-                half patina=.61+.35*chips.r+.24*chips.g+.17*chips.a+.26*flecks;
-                o.Albedo=lerp(o.Albedo,saturate(ground*patina),amount);
+                // The compacted strip weaves within the walkable envelope.
+                // Keep it subdued in plazas. Snow softens exposed gravel.
+                half drift=clamp(.56*(grain.a-.5)+.19*(grain.r-.5),-.165,.165)*(1.-wear);
+                half width=clamp(.153+.25*wear+.12*(grain.r-.5)+.105*(chips.a-.5),.14,.46);
+                half tread=1.-smoothstep(width-.098,width+.092,abs(i.uv_Field.x-drift));
+                half bare=1.-smoothstep(4070.,4950.,hTread)*.64;
+                half exposure=(1.-.37*tread)*bare;
+                half track=amount*(1.-.49*(1.-wear)*(1.-tread));
+                half patina=.976+.32*(chips.r-.5)+.16*(chips.a-.5)-.09*tread
+                    +exposure*(2.07*(chips.g-.48)+.39*(chips.b-.278));
+                o.Albedo=lerp(o.Albedo,saturate(ground*max(.14,patina)),track);
             #endif
             o.Emission=.065*_Ice*o.Albedo;
             o.Alpha=1;

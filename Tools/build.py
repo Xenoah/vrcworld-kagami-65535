@@ -42,4 +42,5 @@ assert hashlib.sha256((GEN/'Park.bin').read_bytes()).hexdigest() == '9db12fc9d28
 subprocess.run([sys.executable, str(GEN/'scenery.py')],check=True)
 subprocess.run([sys.executable, str(ROOT/'Tools/ambience.py')], check=True)
 subprocess.run([sys.executable, str(ROOT/'Tools/soil.py')],check=True)
+subprocess.run([sys.executable, str(ROOT/'Tools/gravel.py')],check=True)
 subprocess.run([sys.executable, str(ROOT/'Tools/bough.py')],check=True)

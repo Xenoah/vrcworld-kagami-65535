@@ -8,6 +8,8 @@ shader=Path(__file__).resolve().parents[1]/'Unity/Assets/Kagami/Landscape.shader
 src=shader.read_text()
 assert '#pragma shader_feature_local _ KAGAMI_PATH' in src
 assert src.count('CGPROGRAM')==src.count('ENDCG')==1
+assert 'half4 chips=tex2D(_Gravel,field*.219);' in src
+assert 'abs(i.uv_Field.x-drift)' in src and 'max(.14,patina)' in src
 body=src[src.index('sampler2D _Field;'):src.index('ENDCG')]
 header="""
 #define fixed4 float4

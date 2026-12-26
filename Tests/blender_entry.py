@@ -52,6 +52,15 @@ tile.pixels.foreach_get(values)
 raw=np.fromfile('Unity/Assets/Kagami/Editor/Strata.bytes',np.uint8)
 assert np.array_equal(np.rint(values*255),raw),'packed field bytes'
 print('PASS 39 walking surfaces share one tread material with matching coordinates and all four packed channels.')
+gravel=bpy.data.images['KAGAMI • gravel']
+assert gravel.packed_file and gravel.colorspace_settings.name=='Non-Color' and gravel.alpha_mode=='CHANNEL_PACKED'
+gravel.pixels.foreach_get(values)
+control=raw.reshape(-1,4).copy()
+control[:,1:3]=np.fromfile('Unity/Assets/Kagami/Editor/Gravel.bytes',np.uint8).reshape(-1,2)
+assert np.array_equal(np.rint(values*255),control.ravel())
+images=[t.image for t in bpy.data.materials['tread 93603B'].node_tree.nodes if t.type=='TEX_IMAGE']
+assert len(images)==3 and images.count(tile)==2 and images.count(gravel)==1
+print('PASS gravel tile with three Strata channels sampled across separate frequencies and exact clast channels.')
 sprays=0
 for o in meshes.values():
     m=o.data

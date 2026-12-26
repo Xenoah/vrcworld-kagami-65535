@@ -209,6 +209,7 @@ namespace UnityEngine
         public string name;public int anisoLevel;
         public TextureWrapMode wrapMode;
         public FilterMode filterMode;
+        public byte[] uploaded;
         readonly int length;
         public Texture2D(int w,int h,TextureFormat type,bool mipmap,bool linear){length=w*h*4;}
         bool supplied;
@@ -216,6 +217,7 @@ namespace UnityEngine
         public void SetPixelData<T>(T[] data,int level) where T:struct
         {
             if(typeof(T)!=typeof(byte)||level!=0||data.Length!=length)throw new Exception("Expected RGBA32 mip zero");
+            uploaded=(byte[])(object)data;
             supplied=true;
         }
         public void Apply(bool mipmaps,bool discard)
@@ -231,7 +233,8 @@ namespace UnityEngine
         public Material(Shader s){shader=s;}
         public void EnableKeyword(string name){keywords.Add(name);}
         public bool IsKeywordEnabled(string name){return keywords.Contains(name);}
-        public void SetTexture(string key,Texture2D data){if(!data)throw new Exception(key);}
+        public Dictionary<string,Texture2D> maps=new Dictionary<string,Texture2D>();
+        public void SetTexture(string key,Texture2D data){if(!data)throw new Exception(key);maps[key]=data;}
         readonly Dictionary<string,float> values=new Dictionary<string,float>();
         public void SetFloat(string x,float f){values[x]=f;}
         public float GetFloat(string x){return values[x];}
@@ -1102,7 +1105,7 @@ public class SceneTest
         KagamiLayout.Create();
         KagamiAudit.CheckBindings();
         CheckImportGuards();CheckMeshWidths();
-        Assert(Texture2D.generated==3,"shared terrain data");
+        Assert(Texture2D.generated==4,"shared terrain data");
         CheckClouds();
         var outcrops=All<MeshRenderer>().Where(r=>r.name.StartsWith("Flora") &&
             r.sharedMaterial.shader.name=="Kagami/Landscape" && !r.name.EndsWith("_553D32")).ToArray();
@@ -1157,6 +1160,20 @@ public class SceneTest
         var footway=floors.Select(o=>o.GetComponent<MeshRenderer>().sharedMaterial).Distinct().Single();
         Assert(footway.IsKeywordEnabled("KAGAMI_PATH") && All<MeshRenderer>().Count(r=>r.sharedMaterial==footway)==39,
             "one walking material on exactly the 39 walk surfaces");
+        var gravel=footway.maps["_Gravel"];
+        var original=footway.maps["_Field"].uploaded;
+        var pieces=File.ReadAllBytes("Assets/Kagami/Editor/Gravel.bytes");
+        Assert(gravel.name=="Gravel" && gravel.wrapMode==TextureWrapMode.Repeat &&
+            gravel.filterMode==FilterMode.Trilinear && gravel.anisoLevel==2,"trail gravel setup");
+        Assert(All<MeshRenderer>().Count(r=>r.sharedMaterial.maps.ContainsKey("_Gravel"))==39,"gravel surfaces only");
+        int paired=0;
+        for(int i=0;i<512*512;i++)
+        {
+            if(gravel.uploaded[4*i]==original[4*i] && gravel.uploaded[4*i+3]==original[4*i+3] &&
+              gravel.uploaded[4*i+1]==pieces[2*i] && gravel.uploaded[4*i+2]==pieces[2*i+1])paired++;
+        }
+        Assert(paired==262144,"gravel control channels");
+        Console.WriteLine("PASS 262144 paired gravel texels, 39 floors and no new walk material.");
         using(var file=new StreamWriter(args[0]+"/treads.tsv"))
         {
             int count=0;
