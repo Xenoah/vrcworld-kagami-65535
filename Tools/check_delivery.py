@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M28 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M29 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M28.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M29.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -27,7 +27,7 @@ def read_checked(source, inner=False):
         assert 'SHA256.json' not in hashes
         expected = set(hashes) | {'SHA256.json'}
         if inner:
-            assert len(hashes) == 37
+            assert len(hashes) == 39
             expected.add('README.md')
             assert all(name.startswith('Assets/Kagami/') for name in hashes)
         assert expected == set(names)
@@ -172,7 +172,13 @@ def check(source, expected=None):
     assert b'PASS 2160 start, audio and receiver samples' in data['QA/blender.txt']
     assert b'PASS 2 uninterrupted pier cables' in data['QA/rests.txt']
     assert b'PASS 738 inscription vertices, 32 views' in data['QA/rests.txt']
-    assert len(images)==37 and images==expected_images
+    assert len(assets['Assets/Kagami/Editor/Sedge.bytes'])==512*512*4
+    assert b'Shader "Kagami/Sedge"' in assets['Assets/Kagami/Sedge.shader']
+    for report in ('heath','entry','blender'):
+        assert b'PASS 1631 sedge clumps' in data['QA/'+report+'.txt']
+    assert b'PASS 2 sedge variants' in data['QA/shader.txt']
+    assert data['index.html'].count(b'name="sedges" type="radio"')==2
+    assert len(images)==43 and images==expected_images
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
@@ -182,7 +188,7 @@ def check(source, expected=None):
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     assert data['index.html'].count(b'<svg ')==11
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 3, 9 sites, 37 Cycles views, 11 charts, 25 states, guide and Worlds payload')
+    print('Verified route 3, 9 sites, 43 Cycles views, 11 charts, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)

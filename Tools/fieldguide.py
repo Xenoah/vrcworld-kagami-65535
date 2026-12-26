@@ -1,12 +1,14 @@
-"""Create the offline M28 field guide from the R3 route and Cycles views."""
+"""Create the offline M29 field guide from the R3 route and Cycles views."""
 import csv
 from html import escape
 import io
 import re
 
-VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze","before","snowbend","chute","fallreturn","stonebed","oldbed","heathsoil","bluesnow","pre14","post14","cedar","oldcedar","begin","lab00","map00","map16","oldrung","cove","banks","barebank","oldstart","arrival","seated","register00","previous","kiosk","ready"]
+VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze","before","snowbend","chute","fallreturn","stonebed","oldbed","heathsoil","bluesnow","pre14","post14","cedar","oldcedar","begin","lab00","map00","map16","oldrung","cove","banks","barebank","oldstart","arrival","seated","register00","previous","kiosk","ready","bareheath","shelter","reedline","tawny","grassfall","uppergrass"]
 
 def image_path(name):
+    if name=='bareheath':return 'Blender/Views/Kagami-M22-heathsoil.png'
+    if name in ('heathsoil','shelter','reedline','tawny','grassfall','uppergrass'):return 'Blender/Views/Kagami-M29-'+name+'.png'
     if name in ('cove','banks','cedar'):return 'Blender/Views/Kagami-M26-'+name+'.png'
     if name=='barebank':return 'Blender/Views/Kagami-M24-cedar.png'
     if name in ('map00','map16'):return 'Blender/Views/Kagami-M25-'+name+'.png'
@@ -18,7 +20,7 @@ def image_path(name):
     if name=='lab00':return 'Blender/Views/Kagami-M24-'+name+'.png'
     if name=='oldcedar':return 'Blender/Views/Kagami-M15-cedar.png'
     if name in ('before','snowbend','chute','fallreturn'):return 'Blender/Views/Kagami-M21-'+name+'.png'
-    if name in ('stonebed','oldbed','heathsoil','bluesnow'):return 'Blender/Views/Kagami-M22-'+name+'.png'
+    if name in ('stonebed','oldbed','bluesnow'):return 'Blender/Views/Kagami-M22-'+name+'.png'
     if name in ('pre14','post14'):return 'Blender/Views/Kagami-M25-'+name+'.png'
     if name=='valley':return 'Blender/Views/Kagami-M16-ravine.png'
     if name=='haze':return 'Blender/Views/Kagami-M19-ravine.png'
@@ -160,7 +162,7 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M28</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M29</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
 <p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。足元の踏み跡、登りと下りの道標、谷の森、雲海、携帯地図を Blender Cycles で撮影しました。全 37 枚のうち雪の折り返しの 2 枚と鏡湖で座った 1 枚は目の高さ 1.10 m、ほかの写真は約 1.60 m です。Unity と VRChat の動作は未確認です。</p>
 </div>{photo('gallery','氷壁の間を通る本線　11.33 km・標高 '+altitude(route[4532])+' m')}</div>
@@ -241,7 +243,20 @@ def field_guide(data,rev):
 <label><input name="pebbles" type="radio" value="old">元の路面</label>'''
     page+='<div class="current">'+photo('stonebed','M22　標高 3,851.7 m。石が露出する路肩と踏み固めた部分を見比べてください。')+'</div>'
     page+='<div class="prior">'+photo('oldbed','M21　同じ地点で撮影した旧路面。')+'</div></fieldset>'
-    page+='<div class="half">'+photo('heathsoil','草原の上部を登る　本線 7,015 m')+photo('bluesnow','高所の雪道を下る　本線 17,535 m')+'</div>'
+    page+='''<h3>草原から岩場へ</h3>
+<p>風の草原を過ぎたら、土の色と草丈の変化を見てください。7,015 m 地点からは、左に穂のついた草、右に橙の道標が見えます。</p>
+<fieldset class="pair heath"><legend>標高 3,346 m の路肩を見比べる</legend>
+<label><input name="sedges" type="radio" value="new" checked>穂のある草原</label>
+<label><input name="sedges" type="radio" value="old">草を加える前</label>'''
+    page+='<div class="current">'+photo('heathsoil','M29　岩の手前に風になびく草の葉。本線の中央を歩けます。')+'</div>'
+    page+='<div class="prior">'+photo('bareheath','M22　同じ目線から見た土の路肩。')+'</div></fieldset>'
+    page+='<div class="half">'
+    for view,metres,text in [('reedline',5892.5,'草原の入口'),('shelter',6522.5,'草原の先の丘'),
+                              ('tawny',6945,'土の斜面に続く穂'),('grassfall',7722.5,'岩の間を登る'),
+                              ('uppergrass',8670,'分岐に沿う短い草'),('bluesnow',17535,'雪道を下る')]:
+        row=route[int(metres/2.5)]
+        page+=photo(view,f"{text}　{metres:,.0f} m 地点・標高 {altitude(row)} m")
+    page+='</div><p><a href="QA/heath.txt">草の位置と地中の岩を測った記録</a></p>'
     page+='<p><a href="QA/treads.txt">39 面の踏み跡と境界の検査記録</a></p>'
     page+='''<h3>下山するときの目印を探す</h3>
 <p>CP22 から CP21 に下る途中、本線 16,195 m で左に曲がる手前です。進行方向を向いて橙と白の目印を探してください。道を見失ったら、足を止めて携帯地図で青い DOWN の方向を確かめられます。</p>
@@ -307,11 +322,11 @@ def field_guide(data,rev):
     page+='''<p><a href="QA/beacons.txt">観測位置の遮蔽検査</a></p></section>
 <section id="files"><div class="stamp">07　 /　 WORKSHOP</div><h2>制作データを開く</h2>
 <p>まず <a href="README.md">導入手順</a> を確認します。新しい Worlds プロジェクトには <a href="Kagami-Worlds-Import.zip">インポート用 ZIP</a> の Assets/Kagami を展開します。既存の Unity を終了したり、別のプロジェクトの上に展開したりしないでください。</p>
-<p><a href="Blender/Kagami-6553p5.blend">Blender ファイル</a> には 88 台のカメラがあります。展示を切り替えるときは「01 Arrival」と「02 Experiment」の片方だけを表示します。</p>
+<p><a href="Blender/Kagami-6553p5.blend">Blender ファイル</a> には 95 台のカメラがあります。展示を切り替えるときは「01 Arrival」と「02 Experiment」の片方だけを表示します。</p>
 <p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/hillside.txt">斜面の境界</a>　<a href="QA/seracs.txt">氷の柱</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/talus.txt">岩と氷の接地</a>　<a href="QA/arrivals.txt">着地点</a>　<a href="QA/heading.txt">方位表示</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M28　 /　 ROUTE 3</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M29　 /　 ROUTE 3</div>
 <p>作品識別名は KAGAMI 65535、山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')
