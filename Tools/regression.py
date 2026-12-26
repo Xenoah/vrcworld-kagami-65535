@@ -54,6 +54,8 @@ def main():
     if args.shader:run('shader',python,'Tests/terrain_shader.py')
     if args.sdk:run('sdk',python,'Tests/sdk_surface.py',*[p.resolve() for p in args.sdk])
     if args.study:
+        run('waymarks',os.environ.get('BLENDER','blender'),'-b','--factory-startup','--disable-autoexec','-t','2',
+            '--python-exit-code','1','-P',root/'Tests/waymarks.py')
         run('blender',os.environ.get('BLENDER','blender'),'-b','--factory-startup','--disable-autoexec','-t','4',
             args.study.resolve(),'--python-exit-code','1','-P',root/'Tests/blender_entry.py','-P',root/'Tests/visitors.py')
     run('cost',python,'Tests/budget.py',*([args.reference.resolve()] if args.reference else []))

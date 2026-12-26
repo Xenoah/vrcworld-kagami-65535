@@ -8,6 +8,9 @@ from mathutils import Vector
 
 # Metres measured on the grade, side offset, metres to look ahead.
 angles={
+    'snowbend':(16195,-.9,-20),
+    'chute':(11602.5,0,22.5),
+    'fallreturn':(3015,.9,-32.5),
     'lava':(4652.5,.15,26),
     'cirque':(10020,-.21,32),
     'east':(22882.5,.12,29),
@@ -57,16 +60,21 @@ for label in args:
     i=round(metres/2.5)
     assert i*2.5==metres
     foot=cross(i,x)
-    eye=foot+Vector((0,0,1.60))
+    height=1.10 if label=='snowbend' else 1.60
+    eye=foot+Vector((0,0,height))
     # Face slightly into the approaching bend. Keep some foreground under
     # the horizon and allow the user to reproduce the same shot on foot.
     target=cross(i+round(lead/2.5))+Vector((0,0,.2))
     view=target-eye
+    if label=='snowbend':
+        # Look horizontally downhill along the same tangent as the BVH test.
+        right=cross(i,.5)-cross(i,-.5)
+        view=Vector((right.y,-right.x,0))
     if label in ('overlook','highcloud'):
         yaw=math.radians(220 if label=='overlook' else 176)
         view=Vector((math.sin(yaw),math.cos(yaw),-math.tan(math.radians(11))))
     cam=bpy.data.cameras.new('Bend '+label)
-    cam.lens=21
+    cam.lens=36/(2*(16/9)*math.tan(math.radians(30))) if label=='snowbend' else 21
     cam.sensor_width=36
     cam.sensor_fit='HORIZONTAL'
     cam.clip_start=.05
@@ -76,14 +84,16 @@ for label in args:
     o.location=eye
     o.rotation_euler=view.to_track_quat('-Z','Y').to_euler()
     scene.camera=o
-    assert abs(o.location.z-foot.z-1.60)<.001
-    name=dest/('Kagami-M20-'+label+'.png')
+    assert abs(o.location.z-foot.z-height)<.001
+    prior=os.getenv('BEND_PRIOR')=='1'
+    if prior:assert label=='snowbend'
+    name=dest/('Kagami-M21-'+('before' if prior else label)+'.png')
     if os.getenv('CHECK_ONLY')=='1':
         print('CHECK',label,metres,round(foot.z+5649,2))
         continue
     if name.exists():raise FileExistsError(name)
     scene.render.filepath=str(name)
-    print('EYE',label,'distance %.1f m, altitude %.2f m, 1.60 m above deck, yaw %.1f deg'%(
-        metres,foot.z+5649,math.degrees(math.atan2(view.x,view.y))),flush=True)
+    print('EYE',label,'distance %.1f m, altitude %.2f m, %.2f m above deck, yaw %.1f deg'%(
+        metres,foot.z+5649,height,math.degrees(math.atan2(view.x,view.y))),flush=True)
     bpy.ops.render.render(write_still=True)
     assert name.stat().st_size>32768

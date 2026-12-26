@@ -615,6 +615,23 @@ def guides():
             box(amber,q+up*1.1,(.126,.109,.31))
             box(white,q+up*1.12,(.137,.116,.068))
             M=np.eye(3);O=np.zeros(3)
+
+    # Orange-sleeved wands at blind approaches only. Distances on the main
+    # route in metres, with side as seen uphill. Keep the unlined sections.
+    turns=[(12.5,1),(2982.5,-1),(6925,1),(7025,1),(8225,1),(8975,1),
+           (11625,1),(12175,-1),(12375,1),(12475,1),(12725,1),(14225,1),
+           (14975,-1),(16175,1),(16475,1),(19775,-1),(20025,1),
+           (20225,-1),(22025,1),(23225,1)]
+    for distance,side in turns:
+        i=round(distance/2.5)
+        assert P[i,0]==distance
+        frame(i,'Guides%02d'%(i//300))
+        q=v(side*min(P[i,7]-.26,4.55),0,0)
+        tube(navy,q-up*.045,q+up*1.34,.040,.025,5)
+        box(amber,q+up*1.20,(.174,.152,.37))
+        box(white,q+up*1.24,(.188,.163,.071))
+    M=np.eye(3);O=np.zeros(3)
+
 def furniture():
     # Racks bridge the switches to their displays; no geometry on the trail axis.
     def frame_box(x,y,width,z,height):
@@ -661,6 +678,16 @@ def save():
                 outer.setdefault(band,[]).append(verts[idx])
                 continue
             if name.startswith(b'Markers_'):
+                if col==b'193340':
+                    # Upper shaft caps in the source touch the much wider
+                    # orange cap at exactly the same height. Inset the tip
+                    # by 4 cm and omit the four hidden triangles per shaft.
+                    vv=np.frombuffer(data,'<f4',count=3*n).reshape(-1,12,3).copy()
+                    faces=np.frombuffer(data,'<i4',offset=n*12).reshape(-1,20,3)
+                    assert len(vv)==len(faces) and np.all(faces[:,16:]%12>=6)
+                    vv[:,6:,1]-=.04
+                    data=vv.tobytes()+faces[:,:16].tobytes()
+                    t=16*len(faces)
                 name=name.rstrip(bytes(1))+b'_'+col
                 h=struct.pack('<40s6sii',name,col,n,t)
             if name.startswith(b'Deck_'):
