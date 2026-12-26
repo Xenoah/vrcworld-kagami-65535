@@ -1,7 +1,7 @@
 """Inspect reopened off-centre Cycles frames, using linear RGB and pixel centres.
 
 After rendering the PAIR=1 study, run with Blender:
-blender -b --factory-startup --python-exit-code 1 -P Tests/photometry.py -- work/study13
+blender -b --factory-startup --python-exit-code 1 -P Tests/photometry.py -- work/study14
 """
 import bpy, sys, math
 import numpy as np
@@ -9,7 +9,7 @@ from pathlib import Path
 
 directory=Path(sys.argv[sys.argv.index('--')+1])
 def read(key):
-    image=bpy.data.images.load(str((directory/('Kagami-M13-'+key+'.png')).resolve()))
+    image=bpy.data.images.load(str((directory/('Kagami-M14-'+key+'.png')).resolve()))
     assert tuple(image.size)==(1920,1080)
     values=np.empty(1920*1080*4,dtype=np.float32)
     image.pixels.foreach_get(values)

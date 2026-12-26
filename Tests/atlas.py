@@ -7,7 +7,7 @@ atlas=np.fromfile(folder/'Atlas.bytes',np.uint8).reshape(1024,2048,4)
 assert (atlas[:,:,3]==255).all()
 def uv(points):
     # Derive both scales independently of the rasteriser.
-    return np.stack((.5+points[...,2]/11600,.57-points[...,0]/5800),axis=-1)
+    return np.stack((.5+points[...,2]/13920,.57-points[...,0]/6960),axis=-1)
 def sample(points,ink):
     px=np.rint(uv(points)*[2048,1024]).astype(int)
     return (atlas[px[...,1],px[...,0],:3]==ink).all(axis=-1)

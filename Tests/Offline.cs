@@ -101,8 +101,8 @@ namespace VRC.SDK3.Persistence
     {
         public static int saved,reads,writes;
         public static bool available=true;
-        public static bool TryGetInt(VRCPlayerApi p,string key,out int value){if(key!="kagami_route2_6553p5_highest")throw new Exception("wrong progress key");reads++;value=saved;return available;}
-        public static void SetInt(string key,int value){if(key!="kagami_route2_6553p5_highest")throw new Exception("wrong progress key");saved=value;writes++;}
+        public static bool TryGetInt(VRCPlayerApi p,string key,out int value){if(key!="kagami_route3_6553p5_highest")throw new Exception("wrong progress key");reads++;value=saved;return available;}
+        public static void SetInt(string key,int value){if(key!="kagami_route3_6553p5_highest")throw new Exception("wrong progress key");saved=value;writes++;}
     }
 }
 namespace VRC.SDK3.UdonNetworkCalling

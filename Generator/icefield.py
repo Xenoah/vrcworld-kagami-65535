@@ -19,6 +19,17 @@ def place(g,blocks):
     g.frame(4800,'Lab16')
     shelves=[surface(g.buckets,'')]+[surface(g.detail,l) for l in ('Mid','Far')]
     for a,b,r,t,k in blocks:
+        # Chainage along the new glacier bend, not a tangent line
+        # extrapolated 85 m to either side of the camp.
+        step=a[1]/2.5+4800
+        i=int(step);t=step-i
+        row=(1-t)*g.P[i]+t*g.P[i+1]
+        sign=1 if a[0]>0 else -1
+        lateral=max(abs(a[0]),row[7]+3.62)
+        point=row[[1,3,2]]+g.v(row[6],-row[5],0)*lateral*sign
+        offset=g.M.T@(point-g.O)
+        delta=g.v(offset[0]-a[0],offset[1]-a[1],0.)
+        a=a+delta;b=b+delta
         xy=(g.O+g.M@a)[:2]
         z=[ravine.elevation(mesh,xy)-g.O[2] for mesh in shelves]
         form(g,a,b,r,t,k,z)

@@ -101,7 +101,7 @@ public static partial class KagamiLayout
             chart.AddComponent<MeshFilter>().sharedMesh=board;
             chart.AddComponent<MeshRenderer>().sharedMaterial=ink;
             Vector3 p=t.position;
-            var here=new Vector3(p.z*2.68f/11600f,(.035f-p.x/11600f)*2.68f,-.02f);
+            var here=new Vector3(p.z*2.68f/13920f,(.035f-p.x/13920f)*2.68f,-.02f);
             LocalBox(chart.transform,"You are here",here,new Vector3(.048f,.048f,.023f),coral);
             atlas.targetPins[i]=LocalBox(chart.transform,"Selected camp",Vector3.zero,new Vector3(.037f,.037f,.017f),mint).transform;
             atlas.destination[i]=Label(stand,"LOADING",new Vector3(0,.958f,-.10f),.0195f);

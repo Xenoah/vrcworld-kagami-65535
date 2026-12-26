@@ -1,5 +1,6 @@
 """Connected outer ridges in metre coordinates. Shared by both renderers."""
 import numpy as np
+import landforms
 
 def emit(out,name,color,x,y,z):
     x,y,z=np.broadcast_arrays(x,y,z)
@@ -22,13 +23,13 @@ def ranges(route,out):
     for sign in (-1,1):
         for band in (0,1):
             seed=sign*6.77+band*3.62
-            y=np.linspace(-5960,6800,267)[:,None]
+            y=np.linspace(-7100,7530,267)[:,None]
             u=np.array([-1,-.76,-.54,-.36,-.22,-.102,0,.095,.22,.40,.67,1])[None,:]
             spine=2580+1890*band+329*np.sin(y/791+seed)+163*np.sin(y/327-seed)
             x=sign*spine+u*(1000+220*band)
             cut=abs(u)
             s=y+u*sign*(380+172*np.cos(y/715+seed))
-            level=np.interp(s,route[:,3],route[:,2])
+            level=landforms.valley(route,s)
             # Each ridge rises from below the massif and turns down towards
             # the lake and the pass. No repeated towers or open ridge ends.
             rise=898+band*351+profile(s,seed)*.79
@@ -36,7 +37,7 @@ def ranges(route,out):
             summit=np.minimum(level+rise,np.minimum(route[-1,2]-91,cap))
             shoulder=190*np.cos(s/130+seed+u*4)+106*np.sin(s/56-u*4.2)
             tip=summit-(1050+201*band)*cut**.81+shoulder*np.minimum(1,cut*4)
-            tip-=1280*cut**4+np.maximum(0,abs(y-260)-4840)*1.25
+            tip-=1280*cut**4+np.maximum(0,abs(y-260)-5700)*1.25
             z=tip-202*np.exp(-((u*sign+.37)/.097)**2)
             assert np.min(abs(x))>950
             emit(out,'Crags%d%d'%(sign+1,band),'687988' if band==0 else '8498A9',x,y,z)
@@ -46,7 +47,7 @@ def ranges(route,out):
     for j in range(2):
         x=np.linspace(-4980,4980,181)[None,:]
         u=np.array([-1,-.63,-.34,-.15,0,.13,.29,.48,.75,1])[:,None]
-        y=-6540-1280*j+u*(732+359*j)+173*np.sin(x/663-j*2)+66*np.sin(x/239+1.2*j)
+        y=-7560-1280*j+u*(732+359*j)+173*np.sin(x/663-j*2)+66*np.sin(x/239+1.2*j)
         s=x+u*202
         summit=-2950+850*j+profile(s,1.8+j*8.135)*(.41+.35*j)
         z=summit-(730+640*j)*abs(u)**1.13-75*np.sin(s/71+j+u)*abs(u)

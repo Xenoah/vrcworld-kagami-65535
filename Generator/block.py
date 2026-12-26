@@ -35,20 +35,24 @@ def noise(step):
 def sat(t):return np.clip(t,0,1)
 warp=noise(960)*220+noise(340)*40
 ridge=(1-abs(noise(1500)))*1300+(1-abs(noise(700)))*550+(1-abs(noise(240)))*210+noise(110)*58+noise(60)*24
-yh=np.interp(zz,P[:,3],P[:,2]); xt=np.interp(zz,P[:,3],P[:,1])
-val=abs(xx-xt)
+from scipy.spatial import cKDTree
+import landforms
+yh=landforms.valley(P,zz)
+val,hit=cKDTree(P[:,[1,3]]).query(np.stack((xx,zz),axis=-1))
 side=sat((abs(xx+warp)-900)/1900)
 y=yh-190-0.43*val+side*(ridge+0.27*val+500)+(1-side)*(ridge-1350)*sat(val/1500)*.62
 y=np.minimum(y,P[-1,2]-165-abs(xx)*.04+noise(570)*82)
-y-=sat((zz-5220)/1580)*1390
-y-=sat((-zz-4900)/1200)*300
+y-=sat((zz-P[-1,3])/830)*1390
+y-=sat((P[0,3]+270-zz)/760)*450
+# Use all track points whose footprint overlaps the grid cell, including
+# southbound sections and both sides of a hairpin.
 near=np.full_like(xx,1e5,dtype=float)
 for row,Z in enumerate(z):
- L=np.searchsorted(P[:,3],Z-100);R=np.searchsorted(P[:,3],Z+100)
- if R<=L:continue
- local=P[L:R]; d=abs(x[:,None]-local[None,:,1])
+ local=P[abs(P[:,3]-Z)<100]
+ if not len(local):continue
+ d=abs(x[:,None]-local[None,:,1])
  near[row]=np.where(d<100,local[None,:,2]-22,1e5).min(axis=1)
-y=np.minimum(y,near)
+y=np.minimum(np.minimum(y,near),landforms.optical_ceiling(P,xx,zz,49))
 for k in range(10):
  u=k*33;v=(k+1)*33+1 if k<9 else len(z)
  pts=np.stack([xx[u:v],y[u:v],zz[u:v]],axis=-1).reshape((-1,3))
@@ -62,7 +66,7 @@ for k in range(10):
   if not len(mask):continue
   ix,rem=np.unique(mask,return_inverse=True)
   obj('Massif_%02d_%02d'%(k,j),col,pts[ix],rem)
-obj('Lake','2A8089',[(-1680,-3206,-6110),(1560,-3206,-6110),(-1680,-3206,-4500),(1560,-3206,-4500)],grid(2,2))
+obj('Lake','2A8089',[(-1680,-3206,-7250),(1560,-3206,-7250),(-1680,-3206,-5550),(1560,-3206,-5550)],grid(2,2))
 items={}
 def surf(label,col,verts,faces):
  v,t=items.setdefault((label,col),([],[])); d=len(v);v.extend(verts)

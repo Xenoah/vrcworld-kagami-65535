@@ -14,7 +14,7 @@ with (folder.parents[3]/'Generator/Park.bin').open('rb') as src:
         points=np.frombuffer(src.read(n*12),'<f4').reshape(-1,3)
         tri=np.frombuffer(src.read(t*12),'<i4').reshape(-1,3)
         legacy.setdefault(name[:9].decode(),[]).append(points[tri])
-assert len(legacy)==10 and sum(map(len,legacy.values()))==41
+assert len(legacy)==10 and sum(map(len,legacy.values()))==42
 new={k:(v,f) for k,v,f in scene('Park.bytes') if k.startswith('Massif_')}
 assert set(new)==set(legacy)
 previous=None
@@ -33,4 +33,4 @@ for k in sorted(new):
     previous=north
     count+=len(f)
 assert count==194300 and sum(len(v) for v,f in new.values())==100395
-print('PASS 194300 original triangles in identical order and winding, 41 to 10 meshes, 21582 fewer vertices.')
+print('PASS 194300 original triangles in identical order and winding, 42 to 10 meshes, 22373 fewer vertices.')

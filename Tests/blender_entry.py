@@ -87,7 +87,7 @@ def check_grid(group,title,depth,west,south,step,count,corners):
     print(title+' normal error, p99.9 %.5f degrees, worst %.5f degrees'%(p999,worst))
     assert len(angles)==corners and p999<.04 and worst<.15
     print('PASS',count,'hills with smooth terrain boundaries and shared custom normals.' if group=='Ridge' else 'massif pieces with matching corner normals and one base colour.')
-check_grid('Ridge','Hillside',1131,1450,5650,10.,39,1966200)
+check_grid('Ridge','Hillside',1131,1740,6780,12.,39,1966200)
 check_grid('Massif','Massif',336,5800,6600,40.,10,582900)
 field=bpy.data.collections['03 Field chart']
 assert field.hide_render and field.hide_viewport and len(field.objects)==6

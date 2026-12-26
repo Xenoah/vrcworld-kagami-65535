@@ -3,6 +3,7 @@ from pathlib import Path
 from math import sin,cos,tau,pi,sqrt
 import random,struct,collections,sys,biomes,ravine,ranges,byways,crossings
 import numpy as np
+import landforms
 
 ROOT=Path(__file__).resolve().parents[1]
 G=ROOT/'Generator'
@@ -195,7 +196,7 @@ def backcountry():
     for side in (-1,1):
         group='Foreshore%d'%(side+1)
         for j in range(50):
-            x=side*(1430+130*sin(j/8)+rnd(-95,95));y=rnd(-6130,-4680)
+            x=side*(1430+130*sin(j/8)+rnd(-95,95));y=rnd(-7250,-5530)
             rock('405A4E',(x,y,-3266),(rnd(180,425),rnd(125,315),rnd(70,205)),j)
     from scipy.ndimage import gaussian_filter
     rng=np.random.default_rng(510)
@@ -338,8 +339,8 @@ def foothills():
     from scipy.spatial import cKDTree
     global group,M,O
     M=np.eye(3);O=np.zeros(3)
-    step=10
-    X=np.arange(-1450,1451,step);Z=np.arange(-5650,5651,step)
+    step=12
+    X=np.arange(-1740,1741,step);Z=np.arange(-6780,6781,step)
     x,z=np.meshgrid(X,Z)
     dist,ix=cKDTree(P[:,[1,3]]).query(np.stack((x,z),axis=-1))
     from scipy.ndimage import gaussian_filter, maximum_filter
@@ -354,13 +355,13 @@ def foothills():
     h=np.minimum(h,P[-1,2]-.27*np.abs(x))
     # Protect every deck triangle even at the hairpins.
     h=np.minimum(h,np.where(dist<28,P[ix,2]-11,1e6))
-    h-=np.clip((np.abs(x)-1130)/300,0,1)*760
+    h-=np.clip((np.abs(x)-1390)/340,0,1)*760
     h-=np.maximum(0,z-P[-1,3]-46)*1.45
     h-=np.maximum(0,P[0,3]-z-10)*.73
     h+=np.clip((dist-110)/175,0,1)*(35*noise(8)+11*noise(1)+25*noise(3))
     h=np.minimum(h,P[-1,2]-28-abs(x)*.20)
     import atlas,hills
-    h=hills.weathering(h,dist)
+    h=landforms.hillside(P,ix,dist,x,z,hills.weathering(h,dist))
     atlas.render(P,X,Z,h,OUT.with_name("Atlas.bytes"))
     hills.emit(x,z,h,buckets,detail)
 
@@ -368,16 +369,34 @@ def alpine():
     # Near trail skirts replace the 1.35 km vertical walls in the source study.
     global group,M,O
     M=np.eye(3);O=np.zeros(3)
+    edge,features=landforms.buttresses(P)
     for i in range(32):
-        row=P[300*i:300*i+301];s=row[:,0]
+        part=slice(300*i,300*i+301)
+        row=P[part];s=row[:,0]
         for side in [-1,1]:
             group='Skirt%02d'%i
             c=['41583F','636F45','6D7560','4E5960','97B5CC','CADCE5','DBE6ED','E4EFF6'][i//4]
             strips=[]
             for j,(w,drop) in enumerate([(0,0),(1,.24),(5,2.3),(12,7),(21,19),(32,38),(43,80)]):
                 fluct=(np.sin(s*.032+side)+.47*np.sin(s*.17)+.22*np.sin(s*.713))
-                r=side*(row[:,7]+w*(1+fluct*.099))
-                strips.append(np.stack([row[:,1]+r*row[:,6],row[:,3]-r*row[:,5],row[:,2]-drop*(1+.24*fluct)],axis=1))
+                # Compress flanks smoothly on sharp bends. The exterior edge
+                # stays on the same side of the tangent as its walkable edge.
+                raw=w*(1+fluct*.099)
+                reach=raw/(1+(raw/edge[part])**6)**(1/6)
+                r=side*(row[:,7]+reach)
+                # Alternating convex spurs and shallow side gullies. The
+                # trail edge, clear strip and flat CP platforms never move.
+                relief=features[part]*side
+                lift=(0,.06,3.9,11.8,14.5,6.,0.)[j]*relief
+                floor=row[:,2]-drop*(1+.24*fluct)+lift
+                x=row[:,1]+r*row[:,6];z=row[:,3]-r*row[:,5]
+                if i==31 and side==-1:
+                    # The steeper final approach bends toward the balcony.
+                    # Shape a lee-side gully solely outside the walk strip.
+                    ceiling=landforms.optical_ceiling(P,x,z,17)
+                    w0=np.clip((reach-2)/9,0,1)*np.clip((s-23716)/115,0,1)
+                    floor-=np.maximum(0,floor-ceiling)*w0
+                strips.append(np.stack([x,z,floor],axis=1))
             verts=np.stack(strips,axis=1).reshape(-1,3)
             faces=[(n,n+1,n+8,n+7)[::side] for n in range(2100) if n%7!=6]
             geom(c,verts,faces)
@@ -616,7 +635,7 @@ def furniture():
         box(gold,(x,y,2.299),(.545,.19,.038))
         for s in [-1,1]:box(iron,(x+s*.269,y,2.195),(.04,.18,.204))
     frame(0,'Mount00')
-    frame_box(2.06,10.64,1.7,1.272,.98)
+    frame_box(2.76,10.64,1.7,1.272,.98)
     frame_box(2.94,3.17,3.08,1.32,.91)
     frame(1200,'Mount04')
     box(cedar,(2.72,-2.54,1.16),(2.22,.085,.41))

@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 8849 M13 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M14 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M13.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M14.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -75,6 +75,7 @@ def check(source, expected=None):
     assert b'PASS 9601 ambient poses' in data['QA/entry.txt']
     assert b'PASS 1270 distinct 16-bit meshes' in data['QA/entry.txt']
     assert b'PASS 117 hill meshes' in data['QA/entry.txt']
+    assert b'PASS 4 broad returns' in data['QA/alignment.txt']
     assert b'PASS 39 hillside tiles' in data['QA/hillside.txt']
     assert b'PASS 160 ice formations' in data['QA/seracs.txt']
     assert b'PASS 39 hills with smooth terrain' in data['QA/blender.txt']
@@ -87,23 +88,23 @@ def check(source, expected=None):
     assert b'PASS 4 shared approaches' in data['QA/crossings.txt']
     assert b'PASS four landing camera heights' in data['QA/blender.txt']
     assert 'Blender/Kagami-6553p5.blend' in data
-    assert b'PASS route revision 2, summit 6553.5 m' in data['QA/elevation.txt']
+    assert b'PASS route revision 3, summit 6553.5 m' in data['QA/elevation.txt']
     assert b'PASS 217 observation positions' in data['QA/beacons.txt']
     assert b'PASS 75 controls' in data['QA/access.txt']
     assert b'PASS 69 approaches' in data['QA/approach.txt']
     assert b'6553.5 m' in data['QA/active.tsv']
-    assert b'1601 m' in data['QA/active.tsv']
-    assert sha(data['Design/Stations.csv']) == '0a047b2e70d733060205548ff26a2f4ef8ffda3bbe2d28419f6cf5894d09635c'
-    assert sha(data['Design/Route.csv']) == '60d8d05d2a24bcc893a33ce2e08c4acba74a0961d8b758d01b6840fff6085196'
-    assert b'kagami_route2_6553p5_highest' in assets['Assets/Kagami/KagamiLog.cs']
+    assert b'1979 m' in data['QA/active.tsv']
+    assert sha(data['Design/Stations.csv']) == '73dd70786754a5e67b82a6456c7b12f10e3006849d5098050218315c1132f1e9'
+    assert sha(data['Design/Route.csv']) == '5933d9ae41b085f2f1c2a61fccd8b154c9b877e836e2fa01e5ef901bd2589dd8'
+    assert b'kagami_route3_6553p5_highest' in assets['Assets/Kagami/KagamiLog.cs']
     images = {key for key in data if key.endswith('.png')}
     assert b'PASS approach and three visitor views at rung 12' in data['QA/blender.txt']
     assert b'UP 12 OF 24' in data['QA/climbmap.tsv']
     for i in range(24):
         pose=data['QA/Positions/step%02d.tsv'%i]
         assert pose.count(b'Foot plate')==1 and ('UP   %d / 24'%(i+1)).encode() in pose
-    expected_images = {'Blender/Views/Kagami-M13-'+key+'.png' for key in VIEWS}
-    expected_images.update(['QA/Kagami-M13-auto.png', 'QA/Kagami-M13-reply.png'])
+    expected_images = {'Blender/Views/Kagami-M14-'+key+'.png' for key in VIEWS}
+    expected_images.update(['QA/Kagami-M14-auto.png', 'QA/Kagami-M14-reply.png'])
     assert len(images)==39 and images==expected_images
     for key in images:
         raw = data[key]
@@ -113,12 +114,12 @@ def check(source, expected=None):
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     for status in ['auto', 'reply']:
-        name = 'QA/Kagami-M13-' + status + '.png'
+        name = 'QA/Kagami-M14-' + status + '.png'
         assert struct.unpack('>II', data[name][16:24]) == (1920, 1080)
         assert ('href="' + name + '"').encode() in data['index.html']
     assert b'PASS paired Cycles frames' in data['QA/photometry.txt']
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 2, 9 sites, 37 Cycles views, 2 signal frames, 25 states, guide and Worlds payload')
+    print('Verified route 3, 9 sites, 37 Cycles views, 2 signal frames, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)

@@ -18,9 +18,9 @@ public class KagamiLog : UdonSharpBehaviour
     private int current;
     private float groundedY;
     private bool hasGround;
-    // Route 2 has different physical gates and elevations. Leave the previous
+    // Route 3 moves the gates but keeps the elevations. Leave each earlier
     // record intact and start this route with an independent CP sequence.
-    private const string Key = "kagami_route2_6553p5_highest";
+    private const string Key = "kagami_route3_6553p5_highest";
 
     // Opt-in, local-only rung traversal. Never immobilise a player, alter
     // gravity, move a solid underneath them, or advance a trail gate here.

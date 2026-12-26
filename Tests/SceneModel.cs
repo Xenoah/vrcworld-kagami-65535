@@ -447,8 +447,8 @@ public class SceneTest
                     Assert(atlas.destination[camp].text.Contains(">  CP"+(k<10?"0":"")+k+" "),"target CP");
                     if(k==32)Assert(atlas.destination[camp].text.Contains("6553.5 m"),"portal summit decimetres");
                     Vector3 pin=atlas.targetPins[camp].localPosition;
-                    Assert(Mathf.Abs(pin.x-p[k].position.z*2.68f/11600)<.0001f &&
-                           Mathf.Abs(pin.y-(.035f-p[k].position.x/11600)*2.68f)<.0001f,"portal map projection");
+                    Assert(Mathf.Abs(pin.x-p[k].position.z*2.68f/13920)<.0001f &&
+                           Mathf.Abs(pin.y-(.035f-p[k].position.x/13920)*2.68f)<.0001f,"portal map projection");
                     confirm.Interact();
                     Assert(player.warps==before+(can?1:0),"only explicit travel to open camp");
                     if(can)
@@ -486,7 +486,7 @@ public class SceneTest
                    Math.Abs(double.Parse(value,System.Globalization.CultureInfo.InvariantCulture)-(player.pos.y+5649))<.051,"personal CP and altitude");
             if(k==32)Assert(value=="6553.5","summit decimetres");
             Vector3 pin=atlas.pointer.localPosition;
-            Assert(Mathf.Abs(pin.x-player.pos.z*1.08f/11600)<.0001f && Mathf.Abs(pin.y-(.035f-player.pos.x/11600)*1.08f)<.0001f,"personal projection");
+            Assert(Mathf.Abs(pin.x-player.pos.z*1.08f/13920)<.0001f && Mathf.Abs(pin.y-(.035f-player.pos.x/13920)*1.08f)<.0001f,"personal projection");
             if(k==14) Export(chartFile,atlas.pocket.transform);
             var anchor=atlas.pocket.transform.position;
             player.pos+=Vector3.forward;
@@ -882,7 +882,7 @@ public class SceneTest
         var distance=camera.farClipPlane;
         camera.farClipPlane=9000;ExpectBroken("reference camera range");camera.farClipPlane=distance;
         saved=summit.localPosition;
-        summit.localPosition=saved+.5f*Vector3.up;ExpectBroken("R2 camp height CP32");
+        summit.localPosition=saved+.5f*Vector3.up;ExpectBroken("R3 camp height CP32");
         summit.localPosition=saved;
         saved=flash.localPosition;
         flash.localPosition=saved+.5f*Vector3.up;ExpectBroken("return optical axis");
@@ -943,7 +943,7 @@ public class SceneTest
             for(int i=0;i<m.vertices.Length;i++)
             {
                 var v=m.vertices[i];var n=m.normals[i];
-                int k=(int)((v.x+1450)/10)+291*(int)((v.z+5650)/10);
+                int k=(int)((v.x+1740)/12)+291*(int)((v.z+6780)/12);
                 Assert(Mathf.Abs(n.sqrMagnitude-1)<.00001f && n.y>.01f,"normal direction");
                 if(seen[k]){Assert(Vector3.Distance(normals[k],n)==0,"surface normal seam");joins++;}
                 else {seen[k]=true;normals[k]=n;}

@@ -51,7 +51,7 @@ public class KagamiAtlas : UdonSharpBehaviour
     // Same projection as Generator/atlas.py. Northernmost points at right.
     private Vector3 Pin(Vector3 p,float w,float depth)
     {
-        return new Vector3(p.z*w/11600f,(.035f-p.x/11600f)*w,depth);
+        return new Vector3(p.z*w/13920f,(.035f-p.x/13920f)*w,depth);
     }
     public void _Press(int camp,int mode,Vector3 at)
     {

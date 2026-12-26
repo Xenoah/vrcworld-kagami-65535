@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study13')
+out=root/'work'/os.getenv('SHOOT','study14')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -240,7 +240,7 @@ def shader(col,name):
 
 def hill_normals(objects,outer=False):
     import numpy as np
-    depth,west,south,step,count=(336,5800.,6600.,40.,10) if outer else (1131,1450.,5650.,10.,39)
+    depth,west,south,step,count=(336,5800.,6600.,40.,10) if outer else (1131,1740.,6780.,12.,39)
     dem=np.full((depth,291),np.nan)
     samples=[]
     for obj in objects:

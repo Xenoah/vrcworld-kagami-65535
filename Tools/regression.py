@@ -45,6 +45,7 @@ def main():
     run('entry',python,'Tests/import_entry.py')
     run('treads',python,'Tests/treads.py')
     run('massif',python,'Tests/massif.py')
+    run('alignment',python,'Tests/alignment.py')
     if args.shader:run('shader',python,'Tests/terrain_shader.py')
     if args.sdk:run('sdk',python,'Tests/sdk_surface.py',*[p.resolve() for p in args.sdk])
     if args.study:

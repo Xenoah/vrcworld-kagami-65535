@@ -101,15 +101,15 @@ public static partial class KagamiLayout
         public Band(Transform parent,string key){ root=Node(key,parent,Vector3.zero).transform; }
     }
     // A tile's border must not get a different lighting normal when its
-    // neighbour changes LOD. All hills share the original 10 m height field.
+    // neighbour changes LOD. All hills share the shared 12 m height field.
     // Preserve lighting where the outer 40 m survey bands meet, too.
     static void HillNormals(Transform parent,bool outer)
     {
         const int width=291;
         int depth=outer?336:1131;
-        float cell=outer?40f:10f;
-        float west=outer?5800f:1450f;
-        float south=outer?6600f:5650f;
+        float cell=outer?40f:12f;
+        float west=outer?5800f:1740f;
+        float south=outer?6600f:6780f;
         var field=new float[width*depth];
         var present=new bool[field.Length];
         var meshes=new List<Mesh>();
@@ -156,7 +156,7 @@ public static partial class KagamiLayout
 
     static void ObjectBands(Transform parent)
     {
-        // 750 m trail sections and 900 m relief tiles retain independent scenery meshes.
+        // 750 m trail sections and 1080 m relief tiles retain independent scenery meshes.
         var groups=new Dictionary<string,Band>();
         var fine=parent.GetComponentsInChildren<MeshRenderer>(true);
         foreach(var mesh in fine)

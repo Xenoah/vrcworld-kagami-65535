@@ -1,4 +1,4 @@
-"""Create the offline M13 field guide from the R2 route and Cycles views."""
+"""Create the offline M14 field guide from the R3 route and Cycles views."""
 import csv
 from html import escape
 import io
@@ -66,14 +66,14 @@ def field_guide(data,rev):
       ('氷河の書庫','氷の中の気泡を探す','ICE で光のスリットを一つずつ移します。青い層に浮かぶ小さな気泡を探して、外の氷壁の縞と見比べてください。'),
       ('星見峠','淡い星を浮かべる','SKY で遮光板を開閉します。光を遮ったときだけ見える星はどこにあるでしょうか。'),
       ('雷鳥無線局','尾根を越えて受信する','RADIO を押して直接受信と中継を切り替えます。尾根の陰で直接の信号が弱くなる想定です。白い印が下段へ移ると、中継局が信号を受け取って再送します。模擬信号を使い、実際の電波は送受信しません。'),
-      ('測量の鞍部','山頂までを測る','SURVEY で照準を重ねます。山頂への直線距離は約 1,601 m。曲がりながら登る道の残り 3 km と比べてみてください。'),
+      ('測量の鞍部','山頂までを測る','SURVEY で照準を重ねます。山頂への直線距離は約 1,979 m。曲がりながら登る道の残り 3 km と比べてみてください。'),
       ('鏡岳山頂','鏡湖へ光を送る','石標の先から木道を左へ。湖畔を見るときは、床の真鍮の目盛りから南の柵に少し近づきます。展望台で X と Y、または ASSIST で照準を合わせて鏡を押します。受光器で手動返信があると青く点灯します。再送は 15 秒後です。')]
     def altitude(row):
         return format(round(float(row['altitude_m'])*10)/10,',.1f').removesuffix('.0')
     seen=set()
     def photo(name,caption):
         qa=name in ['auto','reply']
-        path=('QA/' if qa else 'Blender/Views/')+'Kagami-M13-'+name+'.png'
+        path=('QA/' if qa else 'Blender/Views/')+'Kagami-M14-'+name+'.png'
         assert path in data and name not in seen
         seen.add(name)
         w,h=1920,1080
@@ -90,7 +90,7 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 02　 ·　 M13</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M14</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
 <p>本線 24 km の途中で見つかる観測装置と寄り道を、Blender Cycles で撮影しました。風景と操作の写真 37 枚、光の比較 2 枚はいずれも 1,920 × 1,080 です。Unity と VRChat での動作は未確認です。</p>
 </div>{photo('crest','本線 22.925 km 地点から眺める雪の稜線')}</div>
@@ -125,7 +125,7 @@ def field_guide(data,rev):
 <p>分岐に入ると A〜E の道名に変わり、合流後の距離も含めて表示します。梯子のそばで USE AT LIP が出たら足場のボタンを使います。CHECK MARKERS が出たときは、周囲の道標を確認してください。地図を見ても到達記録は変わりません。</p>'''
     page+=pair(('pocket','CP14　標高と次の地点への道案内'),('map32','CP32　鏡湖まで戻る行き先を確認'))
     page+='''<h3>再参加と落下復帰</h3>
-<p>再参加時は鏡湖から始まります。保存記録の読み込み後に RESUME を選ぶと、順に通過した最高地点に戻れます。第 2 ルートの記録は旧版と別に保存します。キャンプ間の移動と梯子の使用で最高到達地点は変わりません。落下時は最後の有効な地点や梯子の足場へ戻ります。</p></section>'''
+<p>再参加時は鏡湖から始まります。保存記録の読み込み後に RESUME を選ぶと、順に通過した最高地点に戻れます。第 3 ルートの記録は旧版と別に保存します。キャンプ間の移動と梯子の使用で最高到達地点は変わりません。落下時は最後の有効な地点や梯子の足場へ戻ります。</p></section>'''
     page+='''<section id="trail"><div class="stamp">03　 /　 THE TRAIL</div><h2>林縁から雪の稜線へ</h2>
 <p>整備された路肩が途切れても、橙の杭を目印に進めます。金色の二本線の先は岩や雪の分岐道です。A は CP11 の先で右に入る岩場、B は CP14 の先で左に入る雪渓、C は CP25 の先で右に入る稜線です。どの道も次のチェックポイントの手前で本線に合流します。看板の残り距離は本線換算です。</p>'''
     page+='<div class="tiles">'
@@ -170,7 +170,7 @@ def field_guide(data,rev):
                        ('relay','RELAY　中継局が受信して再送する経路を下段に示します。'))
     page+='''</section><section id="signal"><div class="stamp">06　 /　 LIGHT LINK</div>
 <h2>山頂から見た青い返信</h2>
-<p>湖畔と山頂の光路は約 11.19 km。山頂からの送信後 6.4 秒で湖畔の表示が変わります。15 秒になるまでに湖畔で OPEN を押すと山頂に青い光が届きます。返信がなければ自動受信となり、青は点きません。時間は展示用の演出です。</p>
+<p>湖畔と山頂の光路は約 13.06 km。山頂からの送信後 6.4 秒で湖畔の表示が変わります。15 秒になるまでに湖畔で OPEN を押すと山頂に青い光が届きます。返信がなければ自動受信となり、青は点きません。時間は展示用の演出です。</p>
 <p>下は山頂で右へ 1.50 m 移動し、目の高さ 1.65 m、垂直視野角 60° で送信から 10 秒後を想定した比較です。画面中央の少し右下に注目してください。線形霧と補助光を Cycles で近似しています。</p>'''
     page+=pair(('auto','自動受信　青い光は消えたままです。'),('reply','手動返信　青い光と暗い外周を確認できます。'))
     page+='''<p><a href="QA/photometry.txt">光点の画素検査</a>　<a href="QA/beacons.txt">観測位置の遮蔽検査</a></p></section>
@@ -180,7 +180,7 @@ def field_guide(data,rev):
 <p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/hillside.txt">斜面の境界</a>　<a href="QA/seracs.txt">氷の柱</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)|{'auto','reply'}
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 8849　 /　 M13　 /　 ROUTE 2</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M14　 /　 ROUTE 3</div>
 <p>作品識別名の数字は旧版に由来します。この版の山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')

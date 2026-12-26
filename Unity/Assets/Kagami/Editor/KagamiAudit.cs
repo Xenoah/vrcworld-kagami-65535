@@ -34,7 +34,7 @@ public static class KagamiAudit
         Require(camera && camera.farClipPlane>=13800f && camera.nearClipPlane<=.1f,"reference camera range");
         var camps=new[]{2449f,2757f,3167f,3667f,4219f,4809f,5425f,6028f,6553.5f};
         for(int i=0;i<camps.Length;i++)
-            Require(Mathf.Abs(log.stations[4*i].position.y+5648.88f-camps[i])<.002f,"R2 camp height CP"+4*i);
+            Require(Mathf.Abs(log.stations[4*i].position.y+5648.88f-camps[i])<.002f,"R3 camp height CP"+4*i);
         var gates=All<KagamiGate>().OrderBy(x=>x.number).ToArray();
         Require(gates.Length==33,"gate count");
         for(int i=0;i<33;i++)
@@ -65,7 +65,7 @@ public static class KagamiAudit
         var lake=log.stations[0].position+Vector3.up*1.58f;
         var ridge=log.stations[32].TransformPoint(-22.24f,3.33f,-37.21f);
         var axis=(ridge-lake).normalized;
-        Require(Mathf.Abs(Vector3.Distance(ridge,lake)-11193.526f)<.01f,"R2 optical range");
+        Require(Mathf.Abs(Vector3.Distance(ridge,lake)-13055.594f)<.01f,"R3 optical range");
         foreach(var disc in new[]{link.departure,link.test})
             Require(Vector3.Distance(disc.transform.position,lake+axis*720)<.01f,"outgoing optical axis");
         foreach(var disc in new[]{link.arrival,link.replyFlash})

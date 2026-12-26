@@ -1,4 +1,4 @@
-"""Rasterise the walking meshes and the actual 10 m relief grid into a park map.
+"""Rasterise the walking meshes and the actual 12 m relief grid into a park map.
 RGBA, row 0 is the south-east corner in texture coordinates, north points right.
 No geographic source, font or texture files are required.
 """
@@ -23,7 +23,7 @@ LETTERS={
  '+':'17d7 717d','-':'17d7','/':'1ed1',
 }
 def rgb(color):return tuple(bytes.fromhex(color))
-def uv(x,z):return .5+z/11600,.57-x/5800
+def uv(x,z):return .5+z/13920,.57-x/6960
 
 def render(route,xs,zs,h,output):
     plot=np.empty((H,W,4),np.uint8);plot[:]=(*rgb(INK),255)
@@ -50,15 +50,15 @@ def render(route,xs,zs,h,output):
             x+=pitch
 
     # North is to the right. The header and altitude profile leave a
-    # rectangular area for all the actual samples of the 10 m grid.
+    # rectangular area for all the actual samples of the 12 m grid.
     xx,yy=np.meshgrid(np.arange(28,W-28),np.arange(328,840))
-    world_x=(.57-yy/H)*5800
-    world_z=(xx/W-.5)*11600
-    height=map_coordinates(h,[(world_z-zs[0])/10,(world_x-xs[0])/10],order=1,mode='nearest')
+    world_x=(.57-yy/H)*6960
+    world_z=(xx/W-.5)*13920
+    height=map_coordinates(h,[(world_z-zs[0])/12,(world_x-xs[0])/12],order=1,mode='nearest')
     level=np.clip((height+3200)/4104.5,0,1)
     palette=np.array([rgb(c) for c in ['1A4948','366555','7B845B','847459','7B8689','87AFBB','BDD7DF','DFEDF1']])
     color=np.stack([np.interp(level,np.linspace(0,1,len(palette)),c) for c in palette.T],axis=-1)
-    dy,dx=np.gradient(height,11600/W)
+    dy,dx=np.gradient(height,13920/W)
     shade=.79+.34*(1+.74*dx-.51*dy)/np.sqrt(1+dx*dx+dy*dy)
     contours=(np.abs(((height+5649+100)%200)-100)<3.1)
     shade[contours]*=.73
@@ -135,7 +135,7 @@ def render(route,xs,zs,h,output):
             a,b=callout(x,y,1 if cp%2 else -1,False)
             rect(a-15,b-12,30,24,INK)
             label('%02d'%cp,a,b-9,18)
-    label('KAGAMI  /  R2',295,933,42,anchor='center')
+    label('KAGAMI  /  R3',295,933,42,anchor='center')
     label('CP  CAMP PORTAL',896,935,28,GOLD)
     label('A B C  SIDE TRAILS',1472,935,28,GOLD)
     label('N',1861,928,36,FROST)

@@ -1,4 +1,4 @@
-"""Revision 2 checks on the actual import geometry, signs and survey.
+"""Revision 3 checks on the actual import geometry, signs and survey.
 
 Run after Tests/import_entry.py. All distances are metres in Unity coordinates.
 """
@@ -15,7 +15,7 @@ from lettering import altitude_label, painter
 def check():
     route = np.loadtxt(root/'Generator/Route.csv', delimiter=',', skiprows=1)
     assert hashlib.sha256((folder/'Stations.csv').read_bytes()).hexdigest() == (
-        '0a047b2e70d733060205548ff26a2f4ef8ffda3bbe2d28419f6cf5894d09635c')
+        '73dd70786754a5e67b82a6456c7b12f10e3006849d5098050218315c1132f1e9')
     assert np.array_equal(stations, route[::300])
     assert np.array_equal(stations[:,0], np.arange(33)*750)
     assert np.array_equal(stations[::4,4], [2449,2757,3167,3667,4219,4809,5425,6028,6553.5])
@@ -23,7 +23,7 @@ def check():
     legs = np.diff(route[:,1:4], axis=0)
     assert np.max(abs(np.linalg.norm(legs, axis=1)-2.5)) < .000002
     plan = np.linalg.norm(legs[:,[0,2]], axis=1).sum()
-    assert abs(plan-23592.023821)<.002
+    assert abs(plan-23578.432703)<.002
     assert (legs[:,1]>=0).all() and abs(legs[:,1].sum()-4104.5)<.000002
     print('Plan %.4f m, rise %.4f m, 9600 three-dimensional steps'% (plan,legs[:,1].sum()))
     # Only retain the parts being measured. Never substitute the prototype Park.bin.
@@ -69,16 +69,16 @@ def check():
         assert 'CP%02d  >  CP%02d   %.1f m'%((4*i-4)%36,4*i,r[4]) in active
     assert 'SUMMIT   6553.5 m' in active and '8849 m' not in active
     survey = np.linalg.norm(stations[28,1:4]-stations[32,1:4])
-    assert round(survey)==1601 and 'SLOPE RANGE   1601 m' in active
+    assert round(survey)==1979 and 'SLOPE RANGE   1979 m' in active
     key = (folder.parent/'KagamiLog.cs').read_text()
-    assert 'kagami_route1' not in key and key.count('"kagami_route2_6553p5_highest"')==1
-    print('CP28 survey %.4f m, 9 portal displays, summit sign and independent R2 key'%survey)
+    assert 'kagami_route1' not in key and 'kagami_route2' not in key and key.count('"kagami_route3_6553p5_highest"')==1
+    print('CP28 survey %.4f m, 9 portal displays, summit sign and independent R3 key'%survey)
     # Fit the two-sided glass with a plane through its centre. Its normal must be
     # parallel to the actual ray between the lake and the summit sighting station.
     ray = local(32,-22.24,3.45,-37.21)-local(0,0,1.70,0)
     distance = np.linalg.norm(ray)
     tilt = np.degrees(np.arcsin(ray[1]/distance))
-    assert abs(distance-11193.525734)<.002 and abs(tilt-21.520957)<.001
+    assert abs(distance-13055.593909)<.002 and abs(tilt-18.331860)<.001
     for name in ['BC_A5F1FA','Lookout_A5F1FA']:
         glass = chosen[name][0]
         normal = np.linalg.eigh(np.cov(glass.T))[1][:,0]
@@ -86,7 +86,7 @@ def check():
         assert angle < .05, (name,angle)
         print('%s optical axis error %.5f degrees'%(name,angle))
     print('Sightline %.4f m, elevation %.5f degrees'%(distance,tilt))
-    print('PASS route revision 2, summit 6553.5 m. Geometry and offline states only.')
+    print('PASS route revision 3, summit 6553.5 m. Geometry and offline states only.')
 
 if __name__=='__main__':
     check()

@@ -28,9 +28,9 @@ def check_patch(points,tri):
     directed=np.sort(i*count+j)
     assert np.all(np.diff(directed)>0)
     boundary=np.setdiff1d(directed,j*count+i,assume_unique=True)
-    assert len(boundary)==2*sum(high-low)//10
+    assert len(boundary)==2*sum(high-low)//12
     u=xz[boundary//count];v=xz[boundary%count]
-    assert np.all(np.linalg.norm(u-v,axis=1)==10)
+    assert np.all(np.linalg.norm(u-v,axis=1)==12)
     assert np.all(np.any((u==v)&((u==low)|(u==high)),axis=1))
     assert count-(len(i)+len(boundary))//2+len(tri)==1
     sides=[]
@@ -40,7 +40,7 @@ def check_patch(points,tri):
             sides.append(side[side[:,2-2*d].argsort()])
     return sides
 
-# Check endpoints as well as the interior. No dropped 10 m sample and no
+# Check endpoints as well as the interior. No dropped 12 m sample and no
 # T-junctions across two neighbours or at a four-way intersection.
 edges={}
 dem=np.full((1131,291),np.nan,dtype='<f4')
@@ -50,8 +50,8 @@ for level in levels:
             key=level+'Ridge%02d%s'%(row,'WCE'[col])
             p,t=tiles[key]
             edges[level,row,col]=check_patch(p,t)
-            r=((p[:,2]+5650)/10).astype(int)
-            c=((p[:,0]+1450)/10).astype(int)
+            r=((p[:,2]+6780)/12).astype(int)
+            c=((p[:,0]+1740)/12).astype(int)
             if not level:dem[r,c]=p[:,1]
             else:assert np.array_equal(dem[r,c],p[:,1])
 assert np.isfinite(dem).all()
@@ -69,12 +69,12 @@ for row in range(13):
                     joins+=1
 assert joins==558
 points=np.loadtxt(route,delimiter=',',skiprows=1)
-xz=np.stack(np.meshgrid(np.arange(-1450,1451,10),np.arange(-5650,5651,10)),axis=-1)
+xz=np.stack(np.meshgrid(np.arange(-1740,1741,12),np.arange(-6780,6781,12)),axis=-1)
 fixed=cKDTree(points[:,[1,3]]).query(xz)[0]<=52.
-# Digest of the same 24,615 exported float32 elevations from M10.
-assert fixed.sum()==24615
-assert hashlib.sha256(dem[fixed].tobytes()).hexdigest()=='aac1f6dd6f5aa2a7d2982a237d8afd3b0fcd04a106a516ebdfcd6a7d05d9d166'
+# Digest of the same 16,990 exported float32 elevations at the R3 design freeze.
+assert fixed.sum()==16990
+assert hashlib.sha256(dem[fixed].tobytes()).hexdigest()=='eda9504262ac39d4f042eaac435670da286c5193693af0e2f72123249b324b0e'
 step=max(np.abs(np.diff(dem,axis=i)).max() for i in (0,1))
-print('Peak axis-aligned height difference over 10 m in the lower terrain %.3f m'%step)
+print('Peak axis-aligned height difference over 12 m in the lower terrain %.3f m'%step)
 assert step<46.
-print('PASS 39 hillside tiles, 117 manifolds, 62 shared boundaries x 9 LOD choices, 24615 unchanged trail-side elevations.')
+print('PASS 39 hillside tiles, 117 manifolds, 62 shared boundaries x 9 LOD choices, 16990 unchanged trail-side elevations.')

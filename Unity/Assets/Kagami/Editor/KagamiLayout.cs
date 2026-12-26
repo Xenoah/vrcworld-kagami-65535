@@ -192,8 +192,8 @@ public static partial class KagamiLayout
         signal.ack=LocalBox(guide,"Blue return",new Vector3(-.51f,0,0),new Vector3(.12f,.24f,.04f),Paint("52BFFF",true));
         signal.ack.SetActive(false);
         for(int i=0;i<3;i++) Button(guide,new Vector3((i-1)*.55f,-.54f,0),i==0?"X":i==1?"Y":"ASSIST",i,signal,null);
-        Button(start,new Vector3(2.06f,.853f,10.42f),"OPEN",3,signal,null);
-        var panel=LocalBox(start,"Receiver",new Vector3(2.06f,1.381f,10.53f),new Vector3(1.58f,.64f,.11f),Paint("173545"));
+        Button(start,new Vector3(2.76f,.853f,10.42f),"OPEN",3,signal,null);
+        var panel=LocalBox(start,"Receiver",new Vector3(2.76f,1.381f,10.53f),new Vector3(1.58f,.64f,.11f),Paint("173545"));
         signal.receiver=Label(panel.transform,"OPEN RECEIVER",Vector3.back*.066f,.019f);
         Museum(pts,signal);
     }

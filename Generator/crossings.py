@@ -68,8 +68,14 @@ def install(park):
             # before the trail when the two surfaces share a common edge.
             ids=np.arange(len(a))
             if name=='B':ids=ids[::-1]
-            width=np.clip((ids-9)*.22,0,1)[:,None]
-            e=a-out*width*1.2-up*(.16+width*2.)
+            # Fan the scree across the true gap to the main climb. A
+            # nearly vertical curtain would leave a trench here. At the
+            # landing both edges stay exactly flush with the main trail.
+            height=.13+.075*np.sin(ids*.51)
+            sep=sites[cp][1]*.5*(1-np.cos(np.pi*np.maximum(0,ids-9)/101))
+            spread=.257+.046*np.cos(ids*.21)+.026*np.cos(ids*.66)
+            e=a-out*(sep*spread)[:,None]-up*(height+sep*(.184+.033*np.sin(ids*.29)))[:,None]
+            toe=a-out*(sep*.79)[:,None]-up*(1.7+sep*.68)[:,None]
             ridge=1.02*np.sin(ids*.133)+.74*np.cos(ids*.388)+.33*np.sin(ids*1.07)
             noise=ridge*np.clip((len(a)-ids-4)/8,0,1)
             g=b+out*(3.37+noise+.58*np.sin(ids*.33))[:,None]-up*(1.02-.37*noise)[:,None]
@@ -82,9 +88,9 @@ def install(park):
             for j in range(10,len(a)-6,4):
                 if j%5==0:continue
                 k=j if name=='A' else len(a)-1-j
-                amount=1.29+.57*cos(j*.88)
+                amount=.81+.41*cos(j*.88)+.25*sin(j*.37)
                 for q,scale in ((k,1.),(k+1,.65+.28*sin(j*.57))):
-                    t=.52+.115*sin(q*.36)
+                    t=.53+.18*sin(q*.36)+.067*cos(q*1.2)
                     spine[q]=b[q]+(g[q]-b[q])*t+up*amount*scale
             pts=list(b)+list(g)
             index={q:len(pts)+i for i,q in enumerate(spine)}
@@ -104,7 +110,7 @@ def install(park):
                 faces.extend(tri[::side] for tri in left+right)
             park.geom(stone,pts,faces)
             strip(g,g+out*(13+2.84*noise)[:,None]-up*39,side,stone)
-            strip(e,e-out*(width*4)-up*31,-side,stone)
+            strip(e,toe,-side,stone)
             park.group='Guides%d'%cp
             for j in range(5,len(a)-3,10):
                 k=j if name=='A' else -1-j
