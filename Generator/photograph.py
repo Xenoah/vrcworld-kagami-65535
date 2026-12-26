@@ -120,8 +120,8 @@ def mountain(bs,add,wire,c):
 
 materials={}
 def shader(col,name):
-    kind='gravel' if name.startswith('Deck_') else 'meadow' if name.startswith('Meadow') else 'ice' if name.startswith(('Glacier','Lab16')) and col not in ['CA873D','193643','884932','384853','FFCC7B','FF691D','F2F6F8'] else 'water' if name=='Lake' else 'wood' if col in ['9B6245','AC7953','A26B48','B27D55','955B3D','884932'] else 'relief' if name.startswith(('Massif','Skirt','Flora','Ridge')) else 'solid'
-    alpine=name.startswith(('Ridge','Skirt','Massif','Berm','Byway','Crags','Backbank','Horizon')) or (name.startswith('Deck_') and col=='706E64')
+    kind='gravel' if name.startswith('Deck_') else 'meadow' if name.startswith('Meadow') else 'ice' if name.startswith(('Glacier','Lab16','IceCut')) and col not in ['CA873D','193643','884932','384853','FFCC7B','FF691D','F2F6F8'] else 'water' if name=='Lake' else 'wood' if col in ['9B6245','AC7953','A26B48','B27D55','955B3D','884932'] else 'relief' if name.startswith(('Massif','Skirt','Flora','Ridge')) else 'solid'
+    alpine=name.startswith(('Ridge','Skirt','Massif','Berm','Byway','Pass','Rampart','Scarp','Crags','Backbank','Horizon')) or (name.startswith('Deck_') and col=='706E64')
     if alpine:kind='alpine'
     if name.startswith('Falls_') and col in ('87CEDE','9CCFDE','C3EBF5','DAF5FF'):kind='cascade'
     if name.startswith('Falls_') and col in ('354841','364143','2A4840','505C52','567643'):kind='relief'
@@ -282,6 +282,19 @@ for cp in range(0,33,4):
     z=8.35 if cp==0 else 5.88
     views['portal%02d'%cp]=camera('%02d • Camp map'%cp,cp,(offset,z-2.35,1.60),(offset,z,1.517),19)
 if state=='both':
+    import crossings
+    import numpy as np
+    route=np.loadtxt(root/'Generator/Route.csv',delimiter=',',skiprows=1)
+    for cp in (17,19):
+        origin,r,f,parts=crossings.track(route,cp)
+        for tag,d,x,y,pitch,lens in ([('bridge',-1,0,2.84,-.244,19),('return',1,.23,1.8,-.56,17)]
+                                 if cp==17 else [('cliff',-1,0,4.84,.39,17),('lip',1,-.24,1.66,-.84,16)]):
+            w=0 if d==1 else -1
+            base=sum(t[w] for t in parts[(d+1)//2])*.5
+            eye=Vector(base+x*r+f*y*d)+Vector((0,0,1.6))
+            dest=eye-Vector(f)*d+Vector((0,0,pitch))
+            shot=views[tag]=camera('%02d • '%cp+tag,cp,(0,0,1.6),(0,1,1.6),lens)
+            shot.location=eye;shot.rotation_euler=(dest-eye).to_track_quat('-Z','Y').to_euler()
     views['pocket']=camera('14 • Field chart',14,(0,0,1.6),(0,.82,1.515),19)
 s.camera=views['begin']
 s.view_settings.exposure=-.25

@@ -8,6 +8,8 @@ using VRC.SDK3.Persistence;
 public class KagamiLog : UdonSharpBehaviour
 {
     public Transform[] stations;
+    public Transform[] landings;
+    private int recovery=-1;
     public TextMesh board;
     public GameObject resumeLamp;
     private bool ready;
@@ -41,6 +43,7 @@ public class KagamiLog : UdonSharpBehaviour
     {
         if (index < 0 || index >= stations.Length || index > unlocked + 1) return;
         current = index;
+        recovery=-1;
         if (index <= unlocked) return;
         unlocked = index;
         if (ready) PlayerData.SetInt(Key, unlocked);
@@ -59,8 +62,22 @@ public class KagamiLog : UdonSharpBehaviour
         if (!ready || index<0 || index>unlocked || index%4!=0 || index>=stations.Length) return false;
         if (!Utilities.IsValid(stations[index]) || !Utilities.IsValid(Networking.LocalPlayer)) return false;
         current=index;
+        recovery=-1;
         ReturnToStation();
         return true;
+    }
+
+    // A rung button only moves the local player between the two adjacent
+    // landing pads. Both directions leave the gate sequence untouched.
+    public void _Cross(int from)
+    {
+        VRCPlayerApi player=Networking.LocalPlayer;
+        if (!Utilities.IsValid(player) || landings==null || landings.Length!=4 || from<0 || from>=4) return;
+        int target=from%2==0?from+1:from-1;
+        if (!Utilities.IsValid(landings[from]) || !Utilities.IsValid(landings[target])) return;
+        if (Vector3.Distance(landings[from].position,player.GetPosition())>3f) return;
+        recovery=target;
+        ReturnToStation();
     }
 
     public bool AtSummit()
@@ -70,11 +87,12 @@ public class KagamiLog : UdonSharpBehaviour
 
     public override void Interact()
     {
-        if (ready && unlocked > 0) { current = unlocked; ReturnToStation(); }
+        if (ready && unlocked > 0) { current = unlocked; recovery=-1; ReturnToStation(); }
     }
     private void ReturnToStation()
     {
         Transform t = stations[current];
+        if (recovery>=0 && landings!=null && recovery<landings.Length) t=landings[recovery];
         if (!Utilities.IsValid(t) || !Utilities.IsValid(Networking.LocalPlayer)) return;
         hasGround = false;
         Networking.LocalPlayer.SetVelocity(Vector3.zero);
@@ -83,7 +101,7 @@ public class KagamiLog : UdonSharpBehaviour
 
     public override void OnPlayerRespawn(VRCPlayerApi player)
     {
-        if (player.isLocal) { current = 0; hasGround = false; }
+        if (player.isLocal) { current = 0; recovery=-1; hasGround = false; }
     }
 
     private void Start() { if (!ready) InteractionText="登山記録を読み込み中"; CheckFooting(); }
@@ -94,7 +112,16 @@ public class KagamiLog : UdonSharpBehaviour
         if (Utilities.IsValid(p))
         {
             float y = p.GetPosition().y;
-            if (p.IsPlayerGrounded()) { groundedY = y; hasGround = true; }
+            if (p.IsPlayerGrounded())
+            {
+                groundedY = y; hasGround = true;
+                // Walking the bridge also arms the nearer pad. Do not
+                // move the player or award a CP merely for entering it.
+                if (landings!=null)
+                    for (int i=0;i<landings.Length;i++)
+                        if (Utilities.IsValid(landings[i]) && Vector3.Distance(p.GetPosition(),landings[i].position)<2.45f)
+                            recovery=i;
+            }
             else if (hasGround && y < groundedY - 6f) ReturnToStation();
         }
         SendCustomEventDelayedSeconds(nameof(CheckFooting), 0.2f);

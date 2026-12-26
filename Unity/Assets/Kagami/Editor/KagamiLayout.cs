@@ -26,7 +26,7 @@ public static partial class KagamiLayout
             m.color = c;
             if (!glow)
             {
-                bool brass=hex=="CA873D"||hex=="FFCC7B"||hex=="A5F1FA";
+                bool brass=hex=="CFDEE4"||hex=="CA873D"||hex=="FFCC7B"||hex=="A5F1FA";
                 m.SetFloat("_Glossiness",brass ? .78f:hex=="2A8089" ? .89f:.15f);
                 m.SetFloat("_Metallic",brass ? .76f:.02f);
             }
@@ -217,10 +217,10 @@ public static partial class KagamiLayout
         var renderer=go.GetComponent<MeshRenderer>();
         if(name.StartsWith("Massif")||name.StartsWith("Ridge")||name.StartsWith("Skirt"))
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-        if(name.StartsWith("Markers_")||name.StartsWith("Pier")||name.StartsWith("Lookout")||name.StartsWith("Meadow")||name.StartsWith("Glacier")||name.StartsWith("Mount")||name.StartsWith("Board")||name.StartsWith("Guides")||name.StartsWith("Rest")||name.StartsWith("BC_")||name.StartsWith("Falls_")||name.StartsWith("Peak_")||name.StartsWith("Lab"))
+        if(name.StartsWith("Scarp")||name.StartsWith("IceCut")||name.StartsWith("Cross")||name.StartsWith("Rampart")||name.StartsWith("Markers_")||name.StartsWith("Pier")||name.StartsWith("Lookout")||name.StartsWith("Meadow")||name.StartsWith("Glacier")||name.StartsWith("Mount")||name.StartsWith("Board")||name.StartsWith("Guides")||name.StartsWith("Rest")||name.StartsWith("BC_")||name.StartsWith("Falls_")||name.StartsWith("Peak_")||name.StartsWith("Lab"))
         {
             var level=go.AddComponent<LODGroup>();
-            float reach=(name.StartsWith("Glacier")||name.StartsWith("Meadow"))?180f:name.StartsWith("Board")?75f:name.StartsWith("Rest")?90f:350f;
+            float reach=name.StartsWith("Cross")?120f:(name.StartsWith("Glacier")||name.StartsWith("Meadow"))?180f:name.StartsWith("Board")?75f:name.StartsWith("Rest")?90f:350f;
             var b=renderer.bounds;
             level.localReferencePoint=go.transform.InverseTransformPoint(b.center);
             level.size=2f;
@@ -242,6 +242,7 @@ public static partial class KagamiLayout
         var geo=Node("01   Relief + walkway",null,Vector3.zero).transform;
         var cp=Node("02   Stations",null,Vector3.zero).transform;
         var misc=Node("03   Signals",null,Vector3.zero).transform;
+        var passes=new Dictionary<string,Vector3[]>();
         var blades=new List<Transform>();
         var names=new HashSet<string>();
         using(var r=new BinaryReader(File.OpenRead(Source+"Park.bytes")))
@@ -266,7 +267,8 @@ public static partial class KagamiLayout
                 go.AddComponent<MeshRenderer>().sharedMaterial=Surface(name,color);
                 if(name.StartsWith("Rotor_")) blades.Add(go.transform);
                 ConfigureVisibility(go,name);
-                if(name.StartsWith("Deck_") || name.StartsWith("Byway")) go.AddComponent<MeshCollider>().sharedMesh=mesh;
+                if(name.StartsWith("Pass"))passes.Add(name.Split('_')[0],verts);
+                if(name.StartsWith("Deck_") || name.StartsWith("Byway") || name.StartsWith("Pass")) go.AddComponent<MeshCollider>().sharedMesh=mesh;
             }
         }
         ObjectBands(geo);
@@ -318,6 +320,7 @@ public static partial class KagamiLayout
         log.stations=pts;log.board=Label(kiosk.transform,"LOADING...",Vector3.back*.12f,.021f);
         log.resumeLamp=Block("Ready",misc,kiosk.transform.position+Vector3.up*.54f,Quaternion.identity,new Vector3(1.3f,.1f,.1f),orange,false);
         log.resumeLamp.SetActive(false);
+        Crossings(passes,misc,log);
         UdonSharpEditorUtility.CopyProxyToUdon(log);
         for(int i=0;i<33;i++)
         {

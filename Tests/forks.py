@@ -55,6 +55,10 @@ def check():
         print('CP%02d'%cp,'centreline %.3f m, min width %.3f m, maximum %.4f degrees, 2 x 9 shared edges'%(
           np.linalg.norm(np.diff(path,axis=0),axis=1).sum(),width.min(),slope.max()))
     prisms=np.vstack(probes)
+    clear(geometry,prisms)
+    print('PASS 3 complete loops, 6 entrances,',len(prisms),'clear prisms, both states, all scenery tiers. No player physics.')
+
+def clear(geometry,prisms):
     lo,hi=prisms.min(1),prisms.max(1)
     mid=(lo+hi)/2
     tree=cKDTree(mid)
@@ -82,6 +86,5 @@ def check():
         for box in obstacles(objects(work/(key+'.tsv'))):
             test(box.name,(box.p+(signs*box.extent)@box.rotation)[None],box.rotation)
     assert not failures,failures[:12]
-    print('PASS 3 complete loops, 6 entrances,',len(prisms),'clear prisms, both states, all scenery tiers. No player physics.')
 
 if __name__=='__main__':check()

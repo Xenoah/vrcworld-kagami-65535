@@ -12,14 +12,14 @@ public static partial class KagamiLayout
     static bool Alpine(string name,string hex)
     {
         return name.Contains("Skirt") || name.Contains("Ridge") || name.StartsWith("Massif") ||
-            name.StartsWith("Byway") || name.StartsWith("Berm") || name.StartsWith("Crags") ||
+            name.StartsWith("Byway") || name.StartsWith("Pass") || name.StartsWith("Rampart") || name.StartsWith("Scarp") || name.StartsWith("Berm") || name.StartsWith("Crags") ||
             name.StartsWith("Horizon") || name.StartsWith("Backbank") ||
             (name.StartsWith("Deck_") && hex=="706E64");
     }
     static Material Ground(string name,string hex)
     {
         bool leaves=name.StartsWith("Meadow") || name.StartsWith("Flora") || name.StartsWith("MidFlora");
-        bool ice=name.StartsWith("Glacier") || name.StartsWith("Lab16");
+        bool ice=name.StartsWith("IceCut") || name.StartsWith("Glacier") || name.StartsWith("Lab16");
         bool slope=Alpine(name,hex);
         string key=(leaves?"Grass":ice?"Serac":slope?"Relief":"Track")+hex;
         if(palette.TryGetValue(key,out var existing))return existing;
@@ -51,7 +51,7 @@ public static partial class KagamiLayout
 
     static Material Surface(string name,string hex)
     {
-        if(name.StartsWith("Deck_") || name.StartsWith("Meadow") || name.StartsWith("Glacier") ||
+        if(name.StartsWith("Deck_") || name.StartsWith("Meadow") || name.StartsWith("IceCut") || name.StartsWith("Glacier") ||
            Alpine(name,hex) || name.Contains("Flora") ||
            (name.StartsWith("Lab16") && (hex=="2C627C"||hex=="5CABC5"||hex=="438AA9"||hex=="6EC5D9"||
              hex=="ACECF0"||hex=="84CDD9"||hex=="9AD5E3"||hex=="BEE5EF"||hex=="E7F6FC")))

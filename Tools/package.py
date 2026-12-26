@@ -23,6 +23,7 @@ with (src/'Editor/Park.bytes').open('rb') as f:
         assert name not in names
         names.add(name);tris+=k;f.seek(12*(n+k),1)
     assert f.tell()==(src/'Editor/Park.bytes').stat().st_size
+    assert sum(k.startswith('Pass') for k in names)==4
     assert all('Deck_%02d'%i in names for i in range(32))
     assert all(any(x.startswith(key) for x in names) for key in ['Rotor_','BC_','Peak_','Cloud','Lab16','Lab28'])
 def sha(b):return hashlib.sha256(b).hexdigest()
@@ -34,7 +35,7 @@ def write(z,name,payload):
     info.create_system=3
     info.external_attr=0o100644<<16
     z.writestr(info,payload,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
-assert len(manifest)==32
+assert len(manifest)==33
 with zipfile.ZipFile(bundle,'w') as z:
     for key in manifest:write(z,key,(root/'Unity'/key).read_bytes())
     write(z,'README.md',(root/'README.md').read_bytes())

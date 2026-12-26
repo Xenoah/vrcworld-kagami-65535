@@ -22,7 +22,7 @@ def ranges(route,out):
     for sign in (-1,1):
         for band in (0,1):
             seed=sign*6.77+band*3.62
-            y=np.linspace(-5960,6800,321)[:,None]
+            y=np.linspace(-5960,6800,267)[:,None]
             u=np.array([-1,-.76,-.54,-.36,-.22,-.102,0,.095,.22,.40,.67,1])[None,:]
             spine=2580+1890*band+329*np.sin(y/791+seed)+163*np.sin(y/327-seed)
             x=sign*spine+u*(1000+220*band)
@@ -44,7 +44,7 @@ def ranges(route,out):
     # The headlands behind the lake overlap at the waterline, then split
     # into rippling watersheds beneath the distant belts of cloud.
     for j in range(2):
-        x=np.linspace(-4980,4980,233)[None,:]
+        x=np.linspace(-4980,4980,181)[None,:]
         u=np.array([-1,-.63,-.34,-.15,0,.13,.29,.48,.75,1])[:,None]
         y=-6540-1280*j+u*(732+359*j)+173*np.sin(x/663-j*2)+66*np.sin(x/239+1.2*j)
         s=x+u*202
@@ -57,7 +57,7 @@ def ranges(route,out):
     # perimeter drops into shadow instead of exposing the underside of a slab.
     for side in (-1,1):
         for bank in (0,1):
-            s=np.linspace(-1,1,79)[:,None]
+            s=np.linspace(-1,1,55)[:,None]
             t=np.linspace(-1,1,20)[None,:]
             y=-1220+bank*2580+s*1695
             x=side*(3090-475*bank+170*np.sin(y/420+side))+t*1390

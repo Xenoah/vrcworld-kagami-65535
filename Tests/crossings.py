@@ -1,0 +1,90 @@
+"""Test exported side routes, both ladder systems and the actual support boxes.
+This checks authored geometry and the offline layout, without controller physics.
+"""
+import numpy as np
+from access import objects,work,scene
+from forks import cells,clear
+from volume import UP,LOW,HIGH
+
+geometry={n:(v,f) for n,v,f in scene('Park.bytes')}
+boxes=list(objects(work/'layout.tsv'))
+assert sum(k.startswith('Pass') for k in geometry)==4
+probes=[]
+def slab(origin,x,z,w,first,last):
+    footprint=np.array([origin+a*x+b*z for a,b in [(-w,first),(w,first),(w,last),(-w,last)]])
+    probes.append(np.vstack([footprint+UP*LOW,footprint+UP*HIGH])[None])
+
+def check(cp,side):
+    route=geometry['Deck_%02d'%cp][0].reshape(301,2,3)
+    boundaries=[]
+    for suffix in 'AB':
+        key='Pass%d%s'%(cp,suffix)
+        v,f=next(pair for n,pair in geometry.items() if n.startswith(key+'_'))
+        count=109 if cp==17 else 111
+        assert v.shape==(2*count,3) and f.shape==(2*count-2,3)
+        order=np.array([[0,1,2],[1,3,2]])[:,::side][:,[0,2,1]]
+        assert np.array_equal(f,(np.arange(0,len(v)-2,2)[:,None,None]+order).reshape(-1,3))
+        p,q,r=v[f].transpose(1,0,2)
+        normal=np.cross(q-p,r-p)
+        slope=np.degrees(np.arctan2(np.hypot(normal[:,0],normal[:,2]),normal[:,1]))
+        assert slope.max()<=22.4 and np.all(normal[:,1]>0)
+        a,b=v[::2],v[1::2]
+        width=np.linalg.norm(b-a,axis=1)
+        assert width.min()>=3.49
+        mid=(a+b)*.5
+        assert (np.diff(mid[:,1])>=0).all()
+        print(key,'%.3f m long, %.3f m wide minimum, %.4f deg max'%(
+            np.linalg.norm(np.diff(mid,axis=0),axis=1).sum(),width.min(),slope.max()))
+        approach=suffix=='A'
+        anchor=slice(0,10) if approach else slice(-10,None)
+        walk=slice(2,8) if approach else slice(-8,-2)
+        j=(1+side)//2
+        assert np.array_equal(a[anchor],route[40:261][anchor,j])
+        probes.append(cells(a[walk],b[walk],0,.71))
+        road=route[40:261][walk]
+        probes.append(cells(road[:,0],road[:,1],.46 if j else 0,1 if j else .54))
+        # Follow the side trail to the level terrace, then narrow the corridor
+        # into the two climbing rails. Keep all original gate checks intact.
+        broad=slice(None,-3) if approach else slice(3,None)
+        probes.append(cells(a[broad],b[broad],.29,.71))
+        terrace=slice(-4,None) if approach else slice(0,4)
+        edge=-1 if approach else 0
+        lip=mid[edge]
+        assert (abs(v.reshape(-1,2,3)[terrace,:,1]-lip[1])<.001).all()
+        control,=[b for b in boxes if b.name=='Cross '+key and b.kind=='button']
+        x,y,z=control.rotation
+        normal=(1 if approach else -1)*side
+        assert np.linalg.norm((b[edge]-a[edge])*normal-4.24*x)<.002
+        assert np.allclose((control.p-lip)@control.rotation.T,[1.375,1.11,-1.05],atol=.002)
+        assert np.max(np.abs((mid[terrace]-lip)@x))<.001
+        assert abs(((mid[terrace]-lip)@z).min()+7.02)<.002
+        # Includes the actual dismount at -2.71 and an approach to the
+        # button at (+1.375, -2.31) with the full 32 cm radial envelope.
+        slab(lip,x,z,.45,-7.04,0 if cp==17 else -.85)
+        slab(lip+.6875*x,x,z,1.0075,-2.65,-1.98)
+        boundaries.append(lip)
+    a,b=boundaries
+    if cp==17:
+        floor,=[b for b in boxes if b.name=='Ice crossing']
+        x,y,z=floor.rotation
+        assert np.allclose(floor.extent,[.775,.067,4.65],atol=.001)
+        origin=floor.p+UP*floor.extent[1]
+        assert np.linalg.norm(origin-4.65*z-a)<.001 and np.linalg.norm(origin+4.65*z-b)<.001
+        assert np.linalg.norm(b-a-9.30*z)<.001
+        for sign in (-1,1):
+            assert any(t.name=='Ice line' and np.linalg.norm(t.p-origin-x*.773*sign-UP*.55)<.001 and
+                        np.allclose(t.extent,[.042,.55,4.65],atol=.001) for t in boxes)
+        slab(origin,x,z,.45,-4.65,4.65)
+    else:
+        assert np.linalg.norm(b-a-7.20*UP)<.001
+        wall,=[b for b in boxes if b.name=='Cliff face']
+        fence,=[b for b in boxes if b.name=='Cliff edge']
+        assert np.allclose(wall.extent,[2.115,3.60,.215],atol=.001)
+        assert np.allclose(fence.extent,[2.115,.54,.16],atol=.001)
+        assert abs(wall.p[1]-a[1]-3.6)<.001 and abs(fence.p[1]-b[1]-.54)<.001
+
+check(17,-1)
+check(19,1)
+prisms=np.vstack(probes)
+clear(geometry,prisms)
+print('PASS 4 shared approaches, 9.30 m bridge, 7.20 m rise,',len(prisms),'clear prisms and both control directions. No PhysX.')

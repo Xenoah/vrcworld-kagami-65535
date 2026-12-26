@@ -496,6 +496,58 @@ public class SceneTest
         Console.WriteLine("PASS "+tried+" camp choices, "+accepted+" returns with recovery, zero progress writes, 33 map poses, desktop and left grip handlers.");
     }
 
+    static void CheckCrossings(KagamiLog original,KagamiControl[] keys)
+    {
+        var user=Networking.LocalPlayer;
+        var order=original.landings;
+        int cases=0;
+        PlayerData.available=true;
+        for(int from=0;from<4;from++)
+        {
+            var key=keys.Single(b=>b.mode==11+from);
+            Assert(key.crossing==original && key.GetComponent<BoxCollider>(),"crossing hookup");
+            int to=from%2==0?from+1:from-1;
+            for(int saved=0;saved<=32;saved++)
+            {
+                PlayerData.saved=saved;PlayerData.writes=0;
+                var log=new KagamiLog{stations=original.stations,landings=order};
+                key.crossing=log;
+                log.OnPlayerRestored(user);
+                user.grounded=true;user.pos=original.stations[0].position;
+                int start=user.warps;
+                key.Interact();log._Cross(from);log._Cross(-1);log._Cross(4);
+                Assert(user.warps==start,"remote or invalid ladder input");
+                user.pos=order[from].position-Vector3.up*.12f;
+                log.CheckFooting();
+                Assert(user.warps==start,"no automatic transfer");
+                user.grounded=false;user.pos.y-=6.125f;log.CheckFooting();
+                Assert(user.warps==start+1 && Vector3.Distance(user.pos,order[from].position)<.001f,"foot approach and fall");
+                user.grounded=true;
+                user.pos=key.transform.position-1.26f*key.transform.forward-1.11f*Vector3.up;
+                user.velocity=new Vector3(2,5,2);key.Interact();
+                Assert(user.warps==start+2 && Vector3.Distance(user.pos,order[to].position)<.001f &&
+                       user.velocity.sqrMagnitude==0 && Vector3.Distance(user.facing.w,order[to].forward)<.001f,"dismount");
+                key.Interact();
+                Assert(user.warps==start+2,"stale click ignored");
+                log.CheckFooting();user.grounded=false;user.pos.y-=6.17f;log.CheckFooting();
+                Assert(user.warps==start+3 && Vector3.Distance(user.pos,order[to].position)<.001f,"recover to far pad");
+                user.grounded=true;
+                if(saved%4==0){log.Reach(0);user.pos=original.stations[0].position;}
+                if(saved%4==1){log.OnPlayerRespawn(user);user.pos=original.stations[0].position;}
+                if(saved%4==2)Assert(log._Travel(0),"return to camp");
+                if(saved%4==3)log.Interact();
+                log.CheckFooting();user.grounded=false;user.pos.y-=7;log.CheckFooting();
+                int expected=saved%4==3?saved:0;
+                Assert(Vector3.Distance(user.pos,original.stations[expected].position)<.001f,"old pad cleared");
+                Assert(log._Highest()==saved && PlayerData.saved==saved && PlayerData.writes==0,"no climbing credit");
+                cases++;
+            }
+            key.crossing=original;
+        }
+        user.grounded=true;
+        Console.WriteLine("PASS "+cases+" crossings and near/far fall returns, no gate credit or automatic transfers.");
+    }
+
     static void CheckVisits(KagamiLog original,KagamiGate[] gates)
     {
         var player=Networking.LocalPlayer;
@@ -605,8 +657,9 @@ public class SceneTest
         Assert(start.name=="CP00" && log.stations.Length==33 && gates.Length==33,"entrance");
         var floors=All<MeshCollider>();
         Assert(floors.Count(m=>m.sharedMesh.name.StartsWith("Deck_"))==32,"solid decks");
-        Assert(floors.Length==35 && new[]{"11","14","25"}.All(k=>floors.Count(m=>m.sharedMesh.name.StartsWith("Byway"+k+"_"))==1),"solid forks");
-        Assert(controls.Length==59 && labs.Length==6 && sound.beds.All(b=>b.clip),"wiring");
+        Assert(floors.Length==39 && new[]{"11","14","25"}.All(k=>floors.Count(m=>m.sharedMesh.name.StartsWith("Byway"+k+"_"))==1),"solid forks");
+        Assert(floors.Count(m=>m.sharedMesh.name.StartsWith("Pass"))==4,"ladder approaches");
+        Assert(controls.Length==63 && labs.Length==6 && sound.beds.All(b=>b.clip),"wiring");
         local.pos=start.position;local.grounded=true;Networking.now=110;
         foreach(var behaviour in All<UdonSharpBehaviour>())
         {
@@ -616,9 +669,9 @@ public class SceneTest
         log.OnPlayerRestored(local);
         var actions=All<UdonSharpBehaviour>().Where(b=>b.GetComponent<BoxCollider>() &&
             !b.GetComponent<BoxCollider>().isTrigger).ToArray();
-        Assert(actions.Length==69 && actions.All(b=>!string.IsNullOrEmpty(b.InteractionText) &&
+        Assert(actions.Length==73 && actions.All(b=>!string.IsNullOrEmpty(b.InteractionText) &&
             b.InteractionText.Any(c=>c>0x3000)),"Japanese interaction hints");
-        Console.WriteLine("PASS 69 local interaction hints");
+        Console.WriteLine("PASS 73 local interaction hints");
         var atlas=All<KagamiAtlas>().Single();
         atlas._Pulse();
         Export(args[0]+"/layout.tsv");
@@ -688,6 +741,7 @@ public class SceneTest
         Assert(signal.ack.visible && signal.replyFlash.visible && !signal.arrival.visible,"human reply");
         Export(args[0]+"/active.tsv");
         CheckAtlas(atlas,controls,log,gates,args[0]+"/pocket.tsv");
+        CheckCrossings(log,controls);
         CheckVisits(log,gates);
         Console.WriteLine("PASS "+All<BoxCollider>().Length+" boxes, 33 gates and 9 science stations in the offline graph.");
         Console.WriteLine("No Unity import, SDK build, player physics, Udon translation or network transport.");

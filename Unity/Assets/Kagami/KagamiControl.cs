@@ -6,6 +6,7 @@ public class KagamiControl : UdonSharpBehaviour
     public KagamiHydro hydro;
     public KagamiClimate climate;
     public KagamiAtlas atlas;
+    public KagamiLog crossing;
     public int camp;
     public int mode;
     private void Start()
@@ -20,11 +21,17 @@ public class KagamiControl : UdonSharpBehaviour
         if (mode==7) InteractionText="前のキャンプを表示";
         if (mode==8) InteractionText="次のキャンプを表示";
         if (mode==9) InteractionText="選択した訪問済みキャンプへ移動";
+        if (mode==11 || mode==12) InteractionText="氷の裂け目を渡る ／ 対岸の足場へ移動";
+        if (mode==13) InteractionText="梯子を上る ／ 崖上の足場へ移動";
+        if (mode==14) InteractionText="梯子を下りる ／ 崖下の足場へ移動";
         if (mode==10) InteractionText="自分の地形図を開閉 ／ J または左グリップを2回";
     }
 
     public override void Interact()
     {
+        if (mode>=11 && mode<=14 && VRC.SDKBase.Utilities.IsValid(VRC.SDKBase.Networking.LocalPlayer) &&
+            UnityEngine.Vector3.Distance(transform.position,VRC.SDKBase.Networking.LocalPlayer.GetPosition())<3.15f)
+            crossing._Cross(mode-11);
         if (mode==0) signal._Horizontal();
         if (mode==1) signal._Vertical();
         if (mode==2) signal._Assist();

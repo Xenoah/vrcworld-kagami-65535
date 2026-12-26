@@ -61,6 +61,14 @@ public static class KagamiAudit
         Require(All<KagamiSound>().Single().beds.All(x=>x.clip),"sound clips");
         var floors=All<MeshCollider>().Where(x=>x.name.StartsWith("Deck_")).OrderBy(x=>x.name).ToArray();
         Require(floors.Length==32,"deck count");
+        Require(log.landings.Length==4 && log.landings.All(t=>t!=null),"four dismounts");
+        for(int n=0;n<4;n++)
+        {
+            var button=All<KagamiControl>().Single(t=>t.mode==11+n);
+            Require(button.crossing==log,"ladder reference");
+        }
+        Require(All<MeshCollider>().Count(x=>x.name.StartsWith("Pass") && x.enabled && !x.convex)==4,"climb approaches");
+        Require(All<BoxCollider>().Count(x=>x.name=="Ice crossing" && x.enabled && !x.isTrigger)==1,"rung support");
         foreach(string trail in new[]{"11","14","25"})
         {
             var fork=All<MeshCollider>().Single(x=>x.name.StartsWith("Byway"+trail+"_"));
@@ -117,7 +125,7 @@ public static class KagamiAudit
         }
         var actions=All<KagamiControl>().Cast<Component>().Concat(labs.Cast<Component>())
             .Concat(new Component[]{log,hydro,link,All<KagamiSound>().Single()}).ToArray();
-        Require(actions.Length==69,"interactables");
+        Require(actions.Length==73,"interactables");
         foreach(var action in actions)
         {
             var button=action.GetComponent<BoxCollider>();
@@ -129,7 +137,7 @@ public static class KagamiAudit
                     "approach floor "+action.name);
             var q=support.point;
             Require(support.collider.name.StartsWith("Deck_") || support.collider.name=="Apron" ||
-                    support.collider.name=="Spur C","wrong approach floor "+action.name);
+                    support.collider.name=="Spur C" || support.collider.name.StartsWith("Pass"),"wrong approach floor "+action.name);
             Require(!Physics.CheckCapsule(q+.4f*Vector3.up,q+1.6f*Vector3.up,.32f,~0,QueryTriggerInteraction.Ignore),
                     "approach blocked "+action.name);
             foreach(float height in new[]{1.1f,1.65f})
@@ -139,6 +147,14 @@ public static class KagamiAudit
                 Require(Physics.Raycast(eye,p-eye,out hit,1.9f,~0,QueryTriggerInteraction.Ignore) &&
                         hit.collider==button,"control not first collider "+action.name+" height "+height);
             }
+        }
+        foreach(var marker in log.landings)
+        {
+            RaycastHit floor;
+            Require(Physics.Raycast(marker.position+Vector3.up,Vector3.down,out floor,1.2f,~0,QueryTriggerInteraction.Ignore) &&
+                floor.collider.name.StartsWith("Pass"),"unsupported dismount");
+            Require(!Physics.CheckCapsule(floor.point+Vector3.up*.4f,floor.point+Vector3.up*1.60f,.32f,~0,QueryTriggerInteraction.Ignore),
+                "blocked dismount");
         }
         var decks=All<BoxCollider>().Where(b=>b.name.StartsWith("Spur ") || b.name=="Apron").ToArray();
         Require(decks.Length==5 && decks.All(b=>b.enabled && b.gameObject.activeInHierarchy && !b.isTrigger),"walkway support");

@@ -1,7 +1,7 @@
 """Procedural art shared by Blender and Unity. Work in each station's X/right Y/forward Z/up frame."""
 from pathlib import Path
 from math import sin,cos,tau,pi,sqrt
-import random,struct,collections,sys,biomes,ravine,ranges,byways
+import random,struct,collections,sys,biomes,ravine,ranges,byways,crossings
 import numpy as np
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -412,6 +412,7 @@ def alpine():
         R.seed(882122+i*21)
         side=R.choice([-1,1]);w=P[i,7]
         if byways.fork(i):side=-byways.trails[i//300][0]
+        if crossings.occupied(i):side=-crossings.sites[i//300][0]
         for j in range(2):
             size=rnd(.7,2.7)
             x=side*(w+size*1.7)
@@ -674,6 +675,7 @@ if __name__=='__main__':
     biomes.decorate(sys.modules[__name__])
     byways.stones(sys.modules[__name__])
     byways.install(sys.modules[__name__])
+    crossings.install(sys.modules[__name__])
     import lettering
     lettering.install(P[::300],frame,box,geom)
     save()

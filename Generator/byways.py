@@ -3,7 +3,7 @@ A fork is joined by the exact shared edge of the primary trail at both ends.
 """
 import numpy as np
 from math import sin,cos,tau
-import random
+import random,crossings
 
 # CP segment, side, maximum lateral separation in metres, vertical excursion.
 trails={11:(1,39,4.7),14:(-1,30,2.4),25:(1,32,2.3)}
@@ -116,6 +116,7 @@ def stones(park):
             i=cp*300+j
             # Keep both mouths and their entire flanks empty.
             side=-trails[cp][0] if fork(i) else rng.choice((-1,1))
+            if crossings.occupied(i):side=-crossings.sites[cp][0]
             park.frame(i,'Flora%02d'%cp)
             edge=park.P[i,7]
             for k in range(rng.choice([1,2,3])):

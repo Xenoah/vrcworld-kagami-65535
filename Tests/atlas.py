@@ -24,6 +24,14 @@ for n,v,f,lo,hi in meshes:
     score=sample(center,gold).mean()
     print(n,'%.1f%% centre points on amber pixels'%(100*score))
     assert score>.85
+frost=np.array([143,229,235])
+for cp in (17,19):
+    for end in 'AB':
+        path,=[v for name,v,f,lo,hi in meshes if name.startswith('Pass%d%s_'%(cp,end))]
+        center=(path[::2]+path[1::2])*.5
+        score=sample(center,frost).mean()
+        assert score>.86,(cp,end,score)
+        print('CP%d%s %.1f%% centre points on blue pixels'%(cp,end,100*score))
 for pose in ('layout','active'):
     items=list(objects(work/(pose+'.tsv')))
     for k in range(0,33,4):
@@ -46,4 +54,4 @@ for pose in ('layout','active'):
                 for y in [-.64,0,.64]:
                     target=sheet.p+np.array([x,y,-.005])@sheet.rotation
                     assert not list(visibility(viewer,target,meshes)),(k,eye,x,y)
-print('PASS 33 CP symbols, 36 pin registrations to <0.6 texel, 3 paths and 324 chart sight lines against exported terrain.')
+print('PASS 33 CP symbols, 36 pin registrations to <0.6 texel, 3 loops, 4 ladder approaches and 324 chart sight lines against exported terrain.')

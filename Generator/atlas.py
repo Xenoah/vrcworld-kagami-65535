@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import map_coordinates
 from lettering import paths,GLYPHS
+import crossings
 from byways import track,trails
 
 W,H=2048,1024
@@ -84,10 +85,20 @@ def render(route,xs,zs,h,output):
         path=project((a+b)*.5)
         curve(path[::2],2,GOLD)
         paths_on_map.append((key,cp,path))
+    alpine=[]
+    for key,cp in zip('DE',sorted(crossings.sites)):
+        origin,_,_,parts=crossings.track(route,cp)
+        pair=[project((a+b)*.5) for a,b in parts]
+        for linepart in pair:curve(linepart,2,FROST)
+        center=project(origin[None,:])[0]
+        alpine.append((key,cp,center,pair))
     used=np.zeros((H,W),bool)
     for points in [line]+[p for _,_,p in paths_on_map]:
         for x,y in np.rint(points).astype(int):used[y-4:y+5,x-4:x+5]=True
     for x,y in np.rint(line[::300]).astype(int):used[y-13:y+14,x-13:x+14]=True
+    for _,_,_,pair in alpine:
+        for values in pair:
+            for x,y in np.rint(values).astype(int):used[y-4:y+5,x-4:x+5]=True
     def callout(x,y,side,large):
         width=21 if large else 17
         height=21 if large else 14
@@ -105,6 +116,12 @@ def render(route,xs,zs,h,output):
         used[w-height:w+height,u-width:u+width]=True
         stroke(x+v[0]*9,y+v[1]*9,u,w,1,INK)
         return u,w
+    for key,cp,center,_ in alpine:
+        x,y=center
+        a,b=callout(x,y,-crossings.sites[cp][0],True)
+        disc(a,b,19,INK)
+        label(key,a,b-13,26,FROST)
+        disc(x,y,6,INK);disc(x,y,4,FROST)
     for key,cp,path in paths_on_map:
         x,y=path[len(path)//2]
         a,b=callout(x,y,-trails[cp][0],True)
@@ -142,5 +159,7 @@ def render(route,xs,zs,h,output):
     rect(253,232,25,25,'97F6EB')
     label('TARGET',360,231,26,LIGHT)
     label('MAP    J  /  L GRIP X2',741,230,27,FROST)
+    label('D  ICE BRIDGE',1160,231,25,FROST)
+    label('E  CLIFF LADDER',1510,231,25,FROST)
     Path(output).write_bytes(plot.tobytes())
     return plot
