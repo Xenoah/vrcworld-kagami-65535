@@ -11,7 +11,7 @@ assert len(list(src.glob('Sound/*.wav')))==8
 assert (src/'Editor/Atlas.bytes').stat().st_size==2048*1024*4
 assert (src/'Editor/Strata.bytes').stat().st_size==512*512*4
 assert (src/'Editor/Bough.bytes').stat().st_size==256*256*4
-assert all((src/name).is_file() for name in ['Bough.shader','Landscape.shader','Signal.shader','Flurry.shader','AlpineWater.shader'])
+assert all((src/name).is_file() for name in ['Cloud.shader','Bough.shader','Landscape.shader','Signal.shader','Flurry.shader','AlpineWater.shader'])
 for audio in src.glob('Sound/*.wav'):
     with wave.open(str(audio)) as w:
         assert w.getframerate()==24000 and w.getnchannels()==1 and w.getsampwidth()==2 and w.getnframes()>0
@@ -36,7 +36,7 @@ def write(z,name,payload):
     info.create_system=3
     info.external_attr=0o100644<<16
     z.writestr(info,payload,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
-assert len(manifest)==35
+assert len(manifest)==36
 with zipfile.ZipFile(bundle,'w') as z:
     for key in manifest:write(z,key,(root/'Unity'/key).read_bytes())
     write(z,'README.md',(root/'README.md').read_bytes())

@@ -72,3 +72,27 @@ with tempfile.TemporaryDirectory() as temp:
         listing=subprocess.check_output(['spirv-dis',str(binary)]).decode()
         assert listing.count('OpImageSample')==1 and 'OpKill' in listing
 print('PASS 2 bough variants with one texture read each and surrogate alpha test. No shadow pass or GPU test.')
+cloud=shader.with_name('Cloud.shader').read_text()
+for mark in ('ZTest LEqual','ZWrite Off','Blend SrcAlpha OneMinusSrcAlpha','Cull Off',
+             'UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);','UNITY_APPLY_FOG(i.fogCoord,c);'):
+    assert mark in cloud
+body=cloud[cloud.index('sampler2D _Field;'):cloud.index('half4 frag(')]
+wrapper="""
+float4 main(float2 uv:TEXCOORD0,float4 scales:TEXCOORD1):SV_Target
+{
+    return cloudLayer(uv,scales);
+}
+"""
+with tempfile.TemporaryDirectory() as temp:
+    code=Path(temp)/'cloud.frag.hlsl'
+    binary=Path(temp)/'check.spv'
+    code.write_text("half3 LinearToGammaSpace(half3 c){return pow(saturate(c),1.0/2.2);}\n"+body+wrapper)
+    for gamma in (False,True):
+        options=['-DUNITY_COLORSPACE_GAMMA=1'] if gamma else []
+        test=subprocess.run(['glslangValidator','-D','-S','frag','-e','main','--hlsl-dx9-compatible',
+            '--auto-map-bindings','-V',*options,'-o',str(binary),str(code)],capture_output=True)
+        if test.returncode:raise RuntimeError(test.stdout.decode()+test.stderr.decode())
+        subprocess.run(['spirv-val',str(binary)],check=True)
+        listing=subprocess.check_output(['spirv-dis',str(binary)]).decode()
+        assert listing.count('OpImageSample')==2 and 'OpKill' not in listing
+print('PASS 2 cloud fragment variants with two texture reads each. Fog, stereo macros and blending require Unity.')

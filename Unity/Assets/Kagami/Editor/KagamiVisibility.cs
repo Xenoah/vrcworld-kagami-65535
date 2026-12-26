@@ -78,18 +78,8 @@ public static partial class KagamiLayout
         }
         mesh.uv=uv;
     }
-    static Material Ground(string name,string hex)
+    static void EnsureTerrainField()
     {
-        bool flora=name.StartsWith("Flora");
-        bool stone=flora && (hex=="435450" || hex=="545B54" || hex=="625D50" ||
-            hex=="7493AE" || hex=="BBD1DF" || hex=="DAECF4");
-        bool iceBank=flora && (hex=="42789E" || hex=="64B7CF" || hex=="98D6E5");
-        bool leaves=name.StartsWith("Meadow") || name.StartsWith("Flora") || name.StartsWith("MidFlora");
-        bool ice=iceBank || name.StartsWith("IceCut") || name.StartsWith("Glacier") || name.StartsWith("Lab16");
-        bool path=Trail(name);
-        bool slope=path||Alpine(name,hex);
-        string key=path?"Footpath":(stone?"Scree":iceBank?"IceBank":leaves?"Grass":ice?"Serac":slope?"Relief":"Track")+hex;
-        if(palette.TryGetValue(key,out var existing))return existing;
         if(!terrainField)
         {
             var data=File.ReadAllBytes(Source+"Strata.bytes");
@@ -102,6 +92,46 @@ public static partial class KagamiLayout
             terrainField.Apply(true,false);
             AssetDatabase.CreateAsset(terrainField,dest+"/Strata.asset");
         }
+    }
+    // A cloud has its own perimeter UVs. Do not infer them from its
+    // world-space bounds: a curved shore needs the same fade at every edge.
+    static void CloudUV(Mesh mesh,int count)
+    {
+        bool belt=mesh.name.StartsWith("CloudBelt");
+        int width=belt?125:20;
+        int height=belt?37:55;
+        if(count!=width*height)throw new InvalidDataException("Cloud grid "+mesh.name);
+        var uv=new Vector2[count];
+        for(int i=0;i<count;i++)
+            uv[i]=new Vector2((i%width)/(float)(width-1),(i/width)/(float)(height-1));
+        mesh.uv=uv;
+    }
+    static Material Cloud()
+    {
+        const string key="CloudDeck";
+        if(palette.TryGetValue(key,out var existing))return existing;
+        EnsureTerrainField();
+        var shader=Shader.Find("Kagami/Cloud");
+        if(!shader)throw new InvalidDataException("Missing cloud shader");
+        var mat=new Material(shader);
+        mat.SetTexture("_Field",terrainField);
+        AssetDatabase.CreateAsset(mat,dest+"/"+key+".mat");
+        palette[key]=mat;
+        return mat;
+    }
+    static Material Ground(string name,string hex)
+    {
+        bool flora=name.StartsWith("Flora");
+        bool stone=flora && (hex=="435450" || hex=="545B54" || hex=="625D50" ||
+            hex=="7493AE" || hex=="BBD1DF" || hex=="DAECF4");
+        bool iceBank=flora && (hex=="42789E" || hex=="64B7CF" || hex=="98D6E5");
+        bool leaves=name.StartsWith("Meadow") || name.StartsWith("Flora") || name.StartsWith("MidFlora");
+        bool ice=iceBank || name.StartsWith("IceCut") || name.StartsWith("Glacier") || name.StartsWith("Lab16");
+        bool path=Trail(name);
+        bool slope=path||Alpine(name,hex);
+        string key=path?"Footpath":(stone?"Scree":iceBank?"IceBank":leaves?"Grass":ice?"Serac":slope?"Relief":"Track")+hex;
+        if(palette.TryGetValue(key,out var existing))return existing;
+        EnsureTerrainField();
         var shader=Shader.Find("Kagami/Landscape");
         if(!shader)throw new InvalidDataException("Missing landscape shader");
         var mat=new Material(shader);
@@ -120,6 +150,7 @@ public static partial class KagamiLayout
 
     static Material Surface(string name,string hex)
     {
+        if(name.StartsWith("Cloud"))return Cloud();
         if(Needles(name,hex))return Foliage(hex);
         if(name.StartsWith("Deck_") || name.StartsWith("Meadow") || name.StartsWith("IceCut") || name.StartsWith("Glacier") ||
            Alpine(name,hex) || name.Contains("Flora") ||

@@ -215,6 +215,11 @@ public static partial class KagamiLayout
     {
         // Keep collision, checkpoint functions and the terrain independent of visual culling.
         var renderer=go.GetComponent<MeshRenderer>();
+        if(name.StartsWith("Cloud"))
+        {
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows=false;
+        }
         if(name.StartsWith("Massif")||name.StartsWith("Ridge")||name.StartsWith("Skirt"))
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         if(name.StartsWith("Scarp")||name.StartsWith("IceCut")||name.StartsWith("Cross")||name.StartsWith("Rampart")||name.StartsWith("Markers_")||name.StartsWith("Pier")||name.StartsWith("Lookout")||name.StartsWith("Meadow")||name.StartsWith("Glacier")||name.StartsWith("Mount")||name.StartsWith("Board")||name.StartsWith("Guides")||name.StartsWith("Rest")||name.StartsWith("BC_")||name.StartsWith("Falls_")||name.StartsWith("Peak_")||name.StartsWith("Lab"))
@@ -262,6 +267,7 @@ public static partial class KagamiLayout
                 for(int i=0;i<tris.Length;i++) tris[i]=r.ReadInt32();
                 var mesh=new Mesh { name=name, indexFormat=n<65535?UnityEngine.Rendering.IndexFormat.UInt16:UnityEngine.Rendering.IndexFormat.UInt32 };
                 mesh.vertices=verts;mesh.triangles=tris;mesh.RecalculateNormals();mesh.RecalculateBounds();
+                if(name.StartsWith("Cloud")) CloudUV(mesh,n);
                 if(Trail(name)) TrailProfile(mesh,verts,color);
                 if(Needles(name,color)) FoldUV(mesh,n);
                 AssetDatabase.CreateAsset(mesh,dest+"/"+name+".asset");

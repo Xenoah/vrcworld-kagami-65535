@@ -973,6 +973,15 @@ public class SceneTest
         down.transform.localPosition=saved;
         KagamiAudit.CheckBindings();
         Console.WriteLine("PASS two additional downhill faults, shared text and overlaid rows, detected and restored.");
+        var cloud=All<MeshFilter>().Single(m=>m.name=="CloudBelt01_DCEAF6").sharedMesh;
+        var savedUV=cloud.uv;
+        var changed=(Vector2[])savedUV.Clone();
+        changed[0]=new Vector2(.5f,.5f);
+        cloud.uv=changed;
+        ExpectBroken("cloud UV CloudBelt01_DCEAF6");
+        cloud.uv=savedUV;
+        KagamiAudit.CheckBindings();
+        Console.WriteLine("PASS corrupted cloud perimeter detected, then verified after restoration.");
     }
     static void ExpectBroken(string target)
     {
@@ -1061,6 +1070,32 @@ public class SceneTest
         Console.WriteLine("PASS "+count+" distinct 16-bit meshes, "+bytes+" bytes of raw indices in them. No driver measurement.");
     }
 
+    static void CheckClouds()
+    {
+        var all=All<MeshRenderer>().Where(r=>r.name.StartsWith("Cloud") &&
+            r.GetComponent<MeshFilter>() && r.GetComponent<MeshFilter>().sharedMesh!=null &&
+            (r.name.EndsWith("_DFEAF2") || r.name.EndsWith("_DCEAF6"))).ToArray();
+        Assert(all.Length==7 && all.Select(r=>r.sharedMaterial).Distinct().Count()==1,"cloud inventory");
+        int samples=0;
+        foreach(var bank in all)
+        {
+            var mesh=bank.GetComponent<MeshFilter>().sharedMesh;
+            int width=bank.name.StartsWith("CloudBelt")?125:20;
+            int height=width==125?37:55;
+            Assert(bank.sharedMaterial.shader.name=="Kagami/Cloud" && !bank.GetComponent<Collider>() &&
+                bank.shadowCastingMode==UnityEngine.Rendering.ShadowCastingMode.Off && !bank.receiveShadows,"cloud rendering");
+            var uv=mesh.uv;
+            Assert(uv.Length==width*height && uv.Length==mesh.vertices.Length,"cloud grid dimensions");
+            for(int i=0;i<uv.Length;i++)
+            {
+                Assert(Math.Abs(uv[i].x*(width-1)-(i%width))<.0001 &&
+                    Math.Abs(uv[i].y*(height-1)-(i/width))<.0001,"cloud grid boundary");
+                samples++;
+            }
+        }
+        Assert(samples==18275,"cloud grid coverage");
+        Console.WriteLine("PASS 7 cloud banks, "+samples+" UVs, one shared material, no new texture, collider or shadow pass.");
+    }
     public static void Main(string[] args)
     {
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
@@ -1068,6 +1103,7 @@ public class SceneTest
         KagamiAudit.CheckBindings();
         CheckImportGuards();CheckMeshWidths();
         Assert(Texture2D.generated==3,"shared terrain data");
+        CheckClouds();
         var outcrops=All<MeshRenderer>().Where(r=>r.name.StartsWith("Flora") &&
             r.sharedMaterial.shader.name=="Kagami/Landscape" && !r.name.EndsWith("_553D32")).ToArray();
         int blue=0;

@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study18')
+out=root/'work'/os.getenv('SHOOT','study19')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -209,11 +209,67 @@ def fir_surface(bs,add,wire,color):
     wire(bark,0,bs,'Base Color');wire(bark,0,bs,'Emission Color')
     bs.inputs['Emission Strength'].default_value=.065
 
+def cloud_surface(tree,bs,add,wire):
+    """Translucent perimeter and mottling from the same field as Kagami/Cloud."""
+    import numpy as np
+    image=bpy.data.images.get('KAGAMI • cloud field')
+    if not image:
+        data=np.fromfile(root/'Unity/Assets/Kagami/Editor/Strata.bytes',np.uint8)
+        image=bpy.data.images.new('KAGAMI • cloud field',512,512,alpha=True)
+        image.alpha_mode='CHANNEL_PACKED'
+        image.colorspace_settings.name='Non-Color'
+        image.pixels.foreach_set(data.astype('f')/255.)
+        image.update();image.pack()
+    def math2(kind,a,b):
+        node=add('Math',operation=kind)
+        for i,v in enumerate((a,b)):
+            if isinstance(v,tuple):wire(*v,node,i)
+            else:node.inputs[i].default_value=v
+        return node,0
+    def smooth(source,start,end):
+        node=add('MapRange')
+        node.interpolation_type='SMOOTHSTEP';node.clamp=True
+        node.inputs['From Min'].default_value=start
+        node.inputs['From Max'].default_value=end
+        wire(*source,node,'Value')
+        return node,0
+    def sample(coords,frequency):
+        scale=add('VectorMath',operation='SCALE')
+        wire(coords,0,scale,0);scale.inputs['Scale'].default_value=frequency
+        tile=add('TexImage');tile.image=image;tile.extension='REPEAT';tile.interpolation='Linear'
+        wire(scale,0,tile,0)
+        red=add('SeparateXYZ');wire(tile,0,red,0)
+        return red,0
+    g=add('NewGeometry');xyz=add('SeparateXYZ');wire(g,'Position',xyz,0)
+    offset=add('CombineXYZ')
+    for i,k in enumerate([.25,-.31]):
+        wire(*math2('ADD',(xyz,i),math2('MULTIPLY',(xyz,2),k)),offset,i)
+    low=sample(offset,.00052)
+    high=sample(offset,.00163)
+    uv=add('UVMap');uv.uv_map='Cloud rim'
+    channels=add('SeparateXYZ');wire(uv,0,channels,0)
+    edges=[math2('MINIMUM',(channels,i),math2('SUBTRACT',1.,(channels,i))) for i in range(2)]
+    rim=math2('MINIMUM',*edges)
+    cover=smooth(math2('ADD',rim,math2('MULTIPLY',math2('SUBTRACT',high,.5),.045)),.028,.18)
+    mass=smooth(math2('ADD',math2('MULTIPLY',low,.66),math2('MULTIPLY',high,.34)),.065,.88)
+    alpha=math2('MULTIPLY',cover,math2('ADD',.13,math2('MULTIPLY',mass,.68)))
+    color=add('MixRGB')
+    color.inputs[1].default_value=(.38,.50,.64,1)
+    color.inputs[2].default_value=(.92,.97,1.,1)
+    wire(*mass,color,0)
+    light=add('Emission');wire(color,0,light,'Color')
+    light.inputs['Strength'].default_value=1.32
+    mix=add('MixShader');wire(*alpha,mix,0)
+    wire(add('BsdfTransparent'),0,mix,1);wire(light,0,mix,2)
+    wire(mix,0,tree.nodes.get('Material Output'),'Surface')
+    tree.nodes.remove(bs)
+
 materials={}
 def shader(col,name):
     kind='gravel' if name.startswith('Deck_') else 'meadow' if name.startswith('Meadow') else 'ice' if name.startswith(('Glacier','Lab16','IceCut')) and col not in ['CA873D','193643','884932','384853','FFCC7B','FF691D','F2F6F8'] else 'water' if name=='Lake' else 'wood' if col in ['9B6245','AC7953','A26B48','B27D55','955B3D','884932'] else 'relief' if name.startswith(('Massif','Skirt','Flora','Ridge')) else 'solid'
     alpine=name.startswith(('Ridge','Skirt','Massif','Berm','Byway','Pass','Rampart','Scarp','Crags','Backbank','Horizon')) or (name.startswith('Deck_') and col=='706E64')
     if alpine:kind='alpine'
+    if name.startswith('Cloud'):kind,col='cloud','DCEAF6'
     if name.startswith('Flora') and col in leafcolors:kind='fir'
     if name.startswith('Flora') and col in ('435450','545B54','625D50','7493AE','BBD1DF','DAECF4'):kind='scree'
     if name.startswith('Flora') and col in ('42789E','64B7CF','98D6E5'):kind='ice'
@@ -231,8 +287,9 @@ def shader(col,name):
         inp['Metallic'].default_value=.88;inp['Roughness'].default_value=.21 if col!='A5F1FA' else .064
     if col in ['FFDB88','FF691D','FB6929']:
         inp['Emission Color'].default_value=c;inp['Emission Strength'].default_value=3.8 if col=='FFDB88' else .19
-    if name.startswith('Cloud'):
-        inp['Emission Color'].default_value=c;inp['Emission Strength'].default_value=.26
+    if kind=='cloud':
+        cloud_surface(t,bs,add,wire)
+        return ma
     if kind=='water':
         inp['Base Color'].default_value=(.014,.133,.137,1)
         inp['Metallic'].default_value=.36;inp['Roughness'].default_value=.113
@@ -329,6 +386,13 @@ with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
         mesh=bpy.data.meshes.new(name)
         mesh.from_pydata(verts,[],faces);mesh.update()
         mesh.materials.append(shader(col,name))
+        if name.startswith('Cloud'):
+            width,height=(125,37) if name.startswith('CloudBelt') else (20,55)
+            assert n==height*width
+            layer=mesh.uv_layers.new(name='Cloud rim')
+            for loop in mesh.loops:
+                i=loop.vertex_index
+                layer.data[loop.index].uv=((i%width)/(width-1),(i//width)/(height-1))
         if name.startswith('Flora') and col in leafcolors:
             assert len(verts)%4==0
             layer=mesh.uv_layers.new(name='Needles')
@@ -353,6 +417,9 @@ with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
             for poly in mesh.polygons:poly.use_smooth=True
         if key.startswith('Ridge'):key='Ridge'
         o=link(bpy.data.objects.new(name,mesh),key)
+        if name.startswith('Cloud'):
+            o.visible_shadow=False
+            o.visible_diffuse=False
         if key in ('Massif','Lake','Skirt','Ridge','CloudBelt','Cloud','Crags','Horizon','Backbank','Berm','Byway'):
             for p in mesh.polygons:p.use_smooth=True
         if key in ('BC','Peak','Rotor','Falls') and col in ('CA873D','FFCC7B','193643','884932','384853'):

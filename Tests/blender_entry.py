@@ -87,6 +87,34 @@ assert len(bedrock)==115 and len(set(bedrock))==9
 print('PASS 115 rock and ice meshes with nine shared materials and two scales of surface relief.')
 # Reopen the actual corner normals. Blender encodes custom normals at
 # finite precision. Compare them with the shared grid used by the importer.
+clouds=[o for n,o in meshes.items() if n.startswith('Cloud') and n.endswith(('_DCEAF6','_DFEAF2'))]
+assert len(clouds)==7 and len({o.data.materials[0].name for o in clouds})==1
+texture=bpy.data.images['KAGAMI • cloud field']
+assert texture.packed_file and tuple(texture.size)==(512,512)
+data=np.empty(512*512*4,np.float32)
+texture.pixels.foreach_get(data)
+original=np.fromfile('Unity/Assets/Kagami/Editor/Strata.bytes',np.uint8)
+assert np.max(np.abs(data[::4]*255-original[::4]))<.51
+loops=0
+for o in clouds:
+    assert not o.visible_shadow and not o.visible_diffuse
+    m=o.data
+    w,h=(125,37) if o.name.startswith('CloudBelt') else (20,55)
+    assert len(m.vertices)==w*h and len(m.polygons)==2*(w-1)*(h-1)
+    uv=m.uv_layers['Cloud rim'].data
+    coords=np.empty(len(uv)*2,np.float32)
+    uv.foreach_get('uv',coords)
+    ids=np.empty(len(uv),np.int32)
+    m.loops.foreach_get('vertex_index',ids)
+    assert np.allclose(coords.reshape(-1,2),np.stack(((ids%w)/(w-1),(ids//w)/(h-1)),axis=1),atol=1e-6)
+    loops+=len(uv)
+    nodes=m.materials[0].node_tree.nodes
+    assert len([n for n in nodes if n.type=='TEX_IMAGE' and n.image==texture])==2
+    assert nodes.get('Material Output').inputs['Surface'].links[0].from_node.type=='MIX_SHADER'
+    assert len([n for n in nodes if n.type=='BSDF_TRANSPARENT'])==1
+assert loops==104976
+print('PASS 7 cloud banks, 104976 UV corners, two field reads and a packed red channel identical within half a byte.')
+
 def check_grid(group,title,depth,west,south,step,count,corners):
     dem=np.full((depth,291),np.nan)
     hills=[]

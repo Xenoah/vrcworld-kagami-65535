@@ -44,6 +44,25 @@ public static class KagamiAudit
             Require(Vector3.Distance(box.transform.position,log.stations[i].position+Vector3.up*2)<.003f &&
                     Vector3.Dot(box.transform.forward,log.stations[i].forward)>.999f,"gate alignment "+i);
         }
+        var clouds=All<MeshRenderer>().Where(r=>r.name.StartsWith("Cloud") &&
+            (r.name.EndsWith("_DCEAF6") || r.name.EndsWith("_DFEAF2"))).ToArray();
+        Require(clouds.Length==7 && clouds.Select(r=>r.sharedMaterial).Distinct().Count()==1,"cloud inventory");
+        foreach(var bank in clouds)
+        {
+            var mf=bank.GetComponent<MeshFilter>();
+            Require(mf && mf.sharedMesh!=null && bank.sharedMaterial &&
+                bank.sharedMaterial.shader && bank.sharedMaterial.shader.name=="Kagami/Cloud" &&
+                bank.shadowCastingMode==UnityEngine.Rendering.ShadowCastingMode.Off &&
+                !bank.GetComponent<Collider>(),"cloud shader "+bank.name);
+            var uv=mf.sharedMesh.uv;
+            int width=bank.name.StartsWith("CloudBelt")?125:20;
+            int height=width==125?37:55;
+            Require(uv.Length==width*height,"cloud grid "+bank.name);
+            string message="cloud UV "+bank.name;
+            for(int j=0;j<uv.Length;j++)
+                Require(Mathf.Abs(uv[j].x*(width-1)-j%width)<.0001f &&
+                    Mathf.Abs(uv[j].y*(height-1)-j/width)<.0001f,message);
+        }
         var atlas=All<KagamiAtlas>().Single();
         Require(atlas.log==log && atlas.pocket && !atlas.pocket.activeSelf && atlas.pointer && atlas.reading && atlas.guide,"personal map");
         Require(atlas.descent && atlas.descent!=atlas.guide &&
