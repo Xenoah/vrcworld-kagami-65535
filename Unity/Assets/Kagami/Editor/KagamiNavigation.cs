@@ -1,3 +1,4 @@
+using TMPro;
 using System;
 using System.IO;
 using System.Collections.Generic;
@@ -82,7 +83,7 @@ public static partial class KagamiLayout
         var atlas=root.AddUdonSharpComponent<KagamiAtlas>();
         atlas.log=log;
         Trace(atlas,walks);
-        atlas.destination=new TextMesh[9];
+        atlas.destination=new TMP_Text[9];
         atlas.warpKeys=new KagamiControl[9];
         atlas.available=new GameObject[9];
         atlas.targetPins=new Transform[9];
@@ -121,7 +122,8 @@ public static partial class KagamiLayout
         }
         atlas.pocket=Node("Field chart",root.transform,Vector3.zero);
         atlas.pocket.AddComponent<MeshFilter>().sharedMesh=field;
-        atlas.pocket.AddComponent<MeshRenderer>().sharedMaterial=ink;
+        atlas.sheet=atlas.pocket.AddComponent<MeshRenderer>();
+        atlas.sheet.sharedMaterial=ink;
         atlas.pointer=LocalBox(atlas.pocket.transform,"Position",Vector3.zero,new Vector3(.016f,.016f,.006f),coral).transform;
         // A high-contrast open arrow leaves the exact location square
         // exposed. Use an unscaled pivot so the tips turn without shear.
@@ -147,6 +149,7 @@ public static partial class KagamiLayout
         var fork=LocalBox(atlas.forkBand.transform,"Fork strip",Vector3.zero,new Vector3(1.08f,.064f,.006f),Paint("803B18"));
         atlas.forkLabel=Label(fork.transform,"",Vector3.back*.006f,.0064f);
         atlas.forkBand.SetActive(false);
+        PartyChart(atlas,pts,walks);
         atlas.pocket.SetActive(false);
         UdonSharpEditorUtility.CopyProxyToUdon(atlas);
         return atlas.pocket;

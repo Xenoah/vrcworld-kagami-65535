@@ -1,3 +1,4 @@
+using TMPro;
 // Offline data extraction only. Do not install under Unity Assets.
 // Run the production layout with a small in-memory scene graph. No engine,
 // asset import, Udon compiler, text rasterisation or physics are emulated.
@@ -48,7 +49,7 @@ namespace UnityEngine
         public T AddComponent<T>() where T:Component,new()
         {
             T c=new T();c.gameObject=this;components.Add(c);
-            if(c is TextMesh)AddComponent<MeshRenderer>();
+            if(c is TMP_Text)AddComponent<MeshRenderer>().sharedMaterial=TMP_Settings.defaultFontAsset.material;
             if(c is ParticleSystem)AddComponent<ParticleSystemRenderer>();
             return c;
         }
@@ -252,7 +253,7 @@ namespace UnityEngine
     }
     public class Material:Object
     {
-        public Color color;public Shader shader;
+        public int renderQueue;public Color color;public Shader shader;
         HashSet<string> keywords=new HashSet<string>();
         public Material(Shader s){shader=s;}
         public void EnableKeyword(string name){keywords.Add(name);}
@@ -288,12 +289,11 @@ namespace UnityEngine
     public enum TextAlignment {Center}
     public enum TextAnchor {MiddleCenter}
     public class Font {public Material material=new Material(null);}
-    public class TextMesh:Component
+    public static class Resources
     {
-        public string text;public Font font;public int fontSize;public float characterSize;
-        public TextAnchor anchor;public TextAlignment alignment;
+        public static T Load<T>(string n) where T:class,new(){return n=="TMP Settings"?new T():null;}
+        public static T GetBuiltinResource<T>(string n) where T:new(){return new T();}
     }
-    public static class Resources {public static T GetBuiltinResource<T>(string n) where T:new(){return new T();}}
     public class Camera:Component { public string tag; public float nearClipPlane,farClipPlane; }
     public enum LightType {Directional}
     public class Light:Component {public LightType type;public Color color;public float intensity;}
@@ -394,7 +394,7 @@ public class SceneTest
                 if(subtree && !o.transform.Within(subtree))continue;
                 if(!o.visible && o.name=="Foot plate")continue;
                 var b=o.GetComponent<BoxCollider>();
-                var m=o.GetComponent<TextMesh>();
+                var m=o.GetComponent<TMP_Text>();
                 var r=o.GetComponent<MeshRenderer>();
                 var u=o.GetComponent<UdonSharpBehaviour>();
                 bool draw=o.visible && r && r.enabled && o.primitive==PrimitiveType.Cube;
@@ -405,7 +405,7 @@ public class SceneTest
                 if(chart)size=o.name=="Camp chart"?new Vector3(2.68f,1.34f,.001f):p.scale.product(new Vector3(1.08f,.54f,.001f));
                 string kind=chart?"atlas":m?"text":b&&b.isTrigger?"trigger":b&&u?"button":b?"solid":"detail";
                 w.WriteLine(String.Join("\t",kind,o.name,p.position,p.rotation.u,p.rotation.v,p.rotation.w,size,
-                    chart?"FFFFFF":draw?r.sharedMaterial.color.hex:"-",m?m.text.Replace("\n","|"):"-",m?m.characterSize*(subtree?p.scale.y:1f):0));
+                    chart?"FFFFFF":draw?r.sharedMaterial.color.hex:"-",m?m.text.Replace("\n","|"):"-",m?m.fontSize/64f*(subtree?p.scale.y:1f):0));
             }
         }
     }
@@ -428,7 +428,9 @@ public class SceneTest
                     log.WriteLine(String.Join("\t",group.name,center,group.size,tier.ratio,tris,tier.draw.Length));
                 }
             }
-            var fixedMeshes=All<MeshRenderer>().Where(r=>r.GetComponent<MeshFilter>()&&!seen.Contains(r)).ToArray();
+            // The personal relief is inactive except in the opt-in player view.
+            var relief=All<KagamiParty>().Single().panel.transform;
+            var fixedMeshes=All<MeshRenderer>().Where(r=>r.GetComponent<MeshFilter>()&&!seen.Contains(r)&&!r.transform.Within(relief)).ToArray();
             log.WriteLine(String.Join("\t","Always",Vector3.zero,1,0,
                 fixedMeshes.Sum(r=>r.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3),fixedMeshes.Length));
         }
@@ -1357,7 +1359,8 @@ public class SceneTest
         }
         // Count and size independently from both source streams. The
         // two atlas sheets add four triangles reused across ten displays.
-        int expected=2;long expectedBytes=24;
+        // M39 adds a 59 x 227 grid, 2675 path spans and one reusable pin quad.
+        int expected=5;long expectedBytes=24+6L*(58*226*2+2675*2+2);
         foreach(var file in new[]{"Park","Views"})
         using(var stream=new BinaryReader(File.OpenRead("Assets/Kagami/Editor/"+file+".bytes")))
         {

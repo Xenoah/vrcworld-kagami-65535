@@ -1,3 +1,4 @@
+using TMPro;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -53,12 +54,20 @@ public static partial class KagamiLayout
         return o;
     }
 
-    static TextMesh Label(Transform t, string words, Vector3 delta, float scale)
+    static TMP_Text Label(Transform t, string words, Vector3 delta, float scale)
     {
         var o=Node("Label",t.parent,t.position+t.rotation*delta);o.transform.rotation=t.rotation;
-        var txt=o.AddComponent<TextMesh>();
-        txt.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); o.GetComponent<MeshRenderer>().sharedMaterial=txt.font.material; txt.fontSize=64;txt.characterSize=scale;txt.anchor=TextAnchor.MiddleCenter;
-        txt.alignment=TextAlignment.Center;txt.text=words;return txt;
+        var txt=o.AddComponent<TextMeshPro>();
+        txt.font=TMP_Settings.defaultFontAsset;
+        txt.isOrthographic=false;
+        txt.fontSize=64f*scale;
+        txt.richText=false;
+        txt.parseCtrlCharacters=false;
+        txt.enableWordWrapping=false;
+        txt.alignment=TextAlignmentOptions.Center;
+        txt.rectTransform.sizeDelta=new Vector2(160f*scale,26f*scale);
+        txt.text=words;
+        return txt;
     }
 
     static GameObject LocalBox(Transform reference, string name, Vector3 at, Vector3 size, Material material, bool solid=false)
@@ -275,6 +284,9 @@ public static partial class KagamiLayout
             throw new InvalidOperationException("Wait until edit mode and compilation are complete.");
         if(!File.Exists(Source+"Park.bytes") || !File.Exists(Source+"Stations.csv") || !File.Exists(Source+"Views.bytes") || !File.Exists(Source+"Strata.bytes") || !File.Exists(Source+"Gravel.bytes") || !File.Exists(Source+"Bough.bytes") || !File.Exists(Source+"Sedge.bytes") || !File.Exists(Source+"Firn.bytes") || !File.Exists(Source+"Atlas.bytes"))
             throw new FileNotFoundException("Place Kagami directly inside Assets before running.");
+        // Check before asking to switch scenes or creating output assets.
+        if(!Resources.Load<TMP_Settings>("TMP Settings") || !TMP_Settings.defaultFontAsset)
+            throw new InvalidOperationException("Import TMP Essential Resources and assign the default font in TMP Settings.");
         if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         dest=AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets","KagamiStudy"));
@@ -321,6 +333,7 @@ public static partial class KagamiLayout
                 else if(facet && name.StartsWith("Glacier_"))chips.Add(go.GetComponent<MeshRenderer>());
                 else if(name.StartsWith("IceCut17_"))crevasse.Add(go.GetComponent<MeshRenderer>());
                 else ConfigureVisibility(go,name);
+                if(name.StartsWith("Ridge"))walks.Add(name,verts);
                 if(name.StartsWith("Pass"))passes.Add(name.Split('_')[0],verts);
                 if(name.StartsWith("Deck_") || name.StartsWith("Byway") || name.StartsWith("Pass"))
                 {

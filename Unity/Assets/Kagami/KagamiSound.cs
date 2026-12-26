@@ -1,3 +1,4 @@
+using TMPro;
 using UdonSharp;
 using UnityEngine;
 using VRC.SDKBase;
@@ -8,7 +9,7 @@ public class KagamiSound : UdonSharpBehaviour
 {
     public Transform[] stations;
     public AudioSource[] beds;
-    public TextMesh display;
+    public TMP_Text display;
     public AudioSource radio;
     public AudioSource chime;
     private int mode;

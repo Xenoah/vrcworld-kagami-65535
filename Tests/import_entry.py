@@ -31,15 +31,23 @@ with tempfile.TemporaryDirectory(prefix='Kagami-Import-') as temp:
             p.write_bytes(data)
         assert z.read('README.md')==(root/'README.md').read_bytes()
     scripts=sorted(stage.glob('Assets/Kagami/**/*.cs'))
-    assert len(scripts)==16
+    assert len(scripts)==18
     print('PASS',len(files),'verified import files and',len(scripts),'C# sources in a fresh Assets folder.',flush=True)
     exe=stage/'Layout.exe'
-    if sys.argv[1:] not in ([],['--journey']):raise SystemExit("Expected no flags or --journey")
+    if sys.argv[1:] not in ([],['--journey'],['--party']):raise SystemExit("Expected no flags, --party or --journey")
     journey=sys.argv[1:]==['--journey']
+    party=sys.argv[1:]==['--party']
     command=compiler()+['-define:LAYOUT','-out:'+str(exe),str(root/'Tests/Offline.cs'),str(root/'Tests/SceneModel.cs')]+list(map(str,scripts))
     if journey:command+=['-main:KagamiJourney',str(root/'Tests/Journey.cs')]
+    if party:command+=['-main:KagamiPartyCheck',str(root/'Tests/Party.cs')]
     subprocess.run(command,cwd=stage,check=True)
     subprocess.run([runtime,str(exe),str(stage)],cwd=stage,check=True)
+    if party:
+        folder=output/'m39'
+        folder.mkdir(exist_ok=True)
+        for name in ('relief.bin','crew.tsv','group.tsv','crowd.tsv'):
+            (folder/name).write_bytes((stage/name).read_bytes())
+        raise SystemExit(0)
     if journey:raise SystemExit(0)
     for name in ['arrivals.tsv','layout.tsv','active.tsv','budget.tsv','pocket.tsv','climbmap.tsv','vrdown.tsv','treads.tsv','snowsteps.tsv','pre14.tsv','post14.tsv']+['fork'+k+d+'.tsv' for k in 'ABCDE' for d in ('up','down')]+['phase%02d.tsv'%i for i in range(25)]+['step%02d.tsv'%i for i in range(24)]:
         data=(stage/name).read_bytes()

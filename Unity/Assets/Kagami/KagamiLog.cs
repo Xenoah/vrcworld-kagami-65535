@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UdonSharp;
 using VRC.SDKBase;
@@ -11,7 +12,7 @@ public class KagamiLog : UdonSharpBehaviour
     public Transform[] stations;
     public Transform[] landings;
     private int recovery=-1;
-    public TextMesh board;
+    public TMP_Text board;
     public GameObject resumeLamp;
     private bool ready;
     private int unlocked;
@@ -26,7 +27,7 @@ public class KagamiLog : UdonSharpBehaviour
     // gravity, move a solid underneath them, or advance a trail gate here.
     public Transform rungOrigin;
     public Transform foothold;
-    public TextMesh rungDisplay;
+    public TMP_Text rungDisplay;
     private int rungFrom=-1;
     private int rungIndex;
     private float nextRung;

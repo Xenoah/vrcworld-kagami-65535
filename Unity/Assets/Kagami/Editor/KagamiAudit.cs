@@ -71,6 +71,25 @@ public static class KagamiAudit
             weather.flakes.sharedMaterial && weather.flakes.sharedMaterial.shader &&
             weather.flakes.sharedMaterial.shader.name=="Kagami/Flurry" &&
             weather.drift.GetComponentsInChildren<Collider>(true).Length==0,"local flurries");
+        var party=All<KagamiParty>().Single();
+        Require(atlas.party==party && party.panel && party.panel.transform.parent==atlas.pocket.transform &&
+            !party.panel.activeSelf && atlas.sheet==atlas.pocket.GetComponent<MeshRenderer>() && atlas.sheet.enabled &&
+            atlas.partyHint && atlas.partyHint.transform.parent==atlas.pocket.transform,"relief controls");
+        Require(party.pins.Length==128 && party.pins.Distinct().Count()==128 && party.accents.Length==3 &&
+            party.names.Length==3 && party.locations.Length==3 && party.stations.SequenceEqual(log.stations),"relief capacity");
+        var pivot=party.focus.parent;
+        Require(pivot && pivot.parent==party.panel.transform && Vector3.Distance(pivot.localScale,Vector3.one*.00005f)<1e-9f,
+            "relief scale");
+        var marks=party.pins.Concat(party.accents).Concat(new[]{party.focus,party.self}).ToArray();
+        Require(marks.Distinct().Count()==133 && marks.All(t=>t && t.parent==pivot && !t.gameObject.activeSelf &&
+            t.GetComponent<MeshFilter>().sharedMesh.name=="Party mark" &&
+            t.GetComponent<MeshRenderer>().sharedMaterial.shader.name=="Kagami/Relief"),"relief marker bindings");
+        var captions=party.names.Concat(party.locations).Concat(new[]{party.title,party.detail});
+        Require(captions.Distinct().Count()==8 && captions.All(t=>t && !t.richText && string.IsNullOrEmpty(t.text)),
+            "relief label safety");
+        var parts=pivot.GetComponentsInChildren<MeshFilter>(true);
+        Require(parts.Length==135 && parts.Single(f=>f.name=="Relief").sharedMesh.vertices.Length==59*227 &&
+            parts.Single(f=>f.name=="Itinerary").sharedMesh.vertices.Length==5362,"relief geometry");
         Require(atlas.descent && atlas.descent!=atlas.guide &&
             atlas.descent.transform.parent==atlas.pocket.transform && atlas.guide.transform.parent==atlas.pocket.transform &&
             Mathf.Abs(atlas.descent.transform.localPosition.y-atlas.guide.transform.localPosition.y+.062f)<.001f &&

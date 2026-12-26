@@ -1,3 +1,4 @@
+using TMPro;
 using UdonSharp;
 using UnityEngine;
 using VRC.SDKBase;
@@ -14,7 +15,7 @@ public class KagamiClimate : UdonSharpBehaviour
     private float lastWeight=-1f;
     private bool sheltered;
     public GameObject[] optional;
-    public TextMesh[] notices;
+    public TMP_Text[] notices;
     private bool snow=true;
     private bool vista=true;
 

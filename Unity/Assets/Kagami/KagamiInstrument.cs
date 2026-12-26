@@ -1,3 +1,4 @@
+using TMPro;
 using UdonSharp;
 using UnityEngine;
 
@@ -9,7 +10,7 @@ public class KagamiInstrument : UdonSharpBehaviour
     public int rangeMeters;
     public Transform actuator;
     public GameObject reveal;
-    public TextMesh display;
+    public TMP_Text display;
     public AudioSource tone;
     public AudioClip direct;
     public AudioClip relay;

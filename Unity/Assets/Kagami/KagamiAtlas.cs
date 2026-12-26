@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UdonSharp;
 using VRC.SDKBase;
@@ -8,18 +9,22 @@ using VRC.Udon.Common;
 public class KagamiAtlas : UdonSharpBehaviour
 {
     public KagamiLog log;
-    public TextMesh[] destination;
+    public TMP_Text[] destination;
     public KagamiControl[] warpKeys;
     public GameObject[] available;
     public Transform[] targetPins;
     public GameObject pocket;
+    public KagamiParty party;
+    public MeshRenderer sheet;
+    public GameObject partyHint;
+    private float rightGrip=-1f;
     public Transform pointer;
     public Transform bearing;
-    public TextMesh reading;
-    public TextMesh guide;
-    public TextMesh descent;
+    public TMP_Text reading;
+    public TMP_Text guide;
+    public TMP_Text descent;
     public GameObject forkBand;
-    public TextMesh forkLabel;
+    public TMP_Text forkLabel;
     public Vector3[] course;
     public float[] sideRemaining;
     public int[] sideCP;
@@ -31,7 +36,7 @@ public class KagamiAtlas : UdonSharpBehaviour
 
     private void Start()
     {
-        pocket.SetActive(false);
+        CloseChart();
         for (int i=0;i<9;i++) selected[i]=(i+1)%9;
         _Pulse();
     }
@@ -67,7 +72,7 @@ public class KagamiAtlas : UdonSharpBehaviour
         if (Vector3.Distance(at,player.GetPosition())>3.45f) return;
         if (mode==10) { _Toggle(); return; }
         if (mode==7 || mode==8) selected[camp]=(selected[camp]+(mode==7?8:1))%9;
-        if (mode==9 && selected[camp]!=camp && log._Travel(4*selected[camp])) pocket.SetActive(false);
+        if (mode==9 && selected[camp]!=camp && log._Travel(4*selected[camp])) CloseChart();
         Sign(camp,log._Highest());
     }
     public void _Pulse()
@@ -78,7 +83,11 @@ public class KagamiAtlas : UdonSharpBehaviour
             seen=highest;
             for (int i=0;i<9;i++) Sign(i,highest);
         }
-        if (pocket.activeSelf) Locate();
+        if (pocket.activeSelf)
+        {
+            Locate();
+            if (party.panel.activeSelf) party._Refresh(0);
+        }
         SendCustomEventDelayedSeconds(nameof(_Pulse),.35f);
     }
     // Resolve to a local path tangent, never a straight bearing to a CP.
@@ -249,9 +258,9 @@ public class KagamiAtlas : UdonSharpBehaviour
     private void Locate()
     {
         VRCPlayerApi player=Networking.LocalPlayer;
-        if (!Utilities.IsValid(player)) { pocket.SetActive(false); return; }
+        if (!Utilities.IsValid(player)) { CloseChart(); return; }
         Vector3 p=player.GetPosition();
-        if (atRung!=log._Flight() || Vector3.Distance(atOpen,p)>3f) { pocket.SetActive(false); return; }
+        if (atRung!=log._Flight() || Vector3.Distance(atOpen,p)>3f) { CloseChart(); return; }
         int cp=0;
         float best=1e10f;
         for (int i=0;i<33;i++)
@@ -271,9 +280,23 @@ public class KagamiAtlas : UdonSharpBehaviour
         }
         reading.text="NEAR "+Code(cp)+"    /    "+Altitude(p.y+5649f)+" m    /    "+(seen<0?"LOADING":"BEST "+Code(seen));
     }
+    private void Relief(bool active)
+    {
+        sheet.enabled=!active;
+        pointer.gameObject.SetActive(!active);
+        bearing.gameObject.SetActive(!active);
+        if (active) party._Show();
+        else party._Hide();
+    }
+    private void CloseChart()
+    {
+        rightGrip=-1f;
+        if (party.panel.activeSelf) Relief(false);
+        pocket.SetActive(false);
+    }
     public void _Toggle()
     {
-        if (pocket.activeSelf) { pocket.SetActive(false); return; }
+        if (pocket.activeSelf) { CloseChart(); return; }
         VRCPlayerApi player=Networking.LocalPlayer;
         if (!Utilities.IsValid(player)) return;
         VRCPlayerApi.TrackingData view=player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
@@ -290,6 +313,7 @@ public class KagamiAtlas : UdonSharpBehaviour
         pocket.transform.localScale=new Vector3(scale,scale,scale);
         pocket.transform.rotation=facing;
         pocket.transform.position=view.position+facing*(new Vector3(0,.018f,.82f)*scale);
+        partyHint.SetActive(atRung==0);
         pocket.SetActive(true);
         Locate();
     }
@@ -298,14 +322,36 @@ public class KagamiAtlas : UdonSharpBehaviour
         if (Input.GetKeyDown(KeyCode.J)) _Toggle();
         if (!pocket.activeSelf) return;
         VRCPlayerApi player=Networking.LocalPlayer;
-        if (Utilities.IsValid(player)) Point(player);
+        if (atRung==0 && log._Flight()==0)
+        {
+            if (Input.GetKeyDown(KeyCode.P)) Relief(!party.panel.activeSelf);
+            else if (party.panel.activeSelf)
+            {
+                if (Input.GetKeyDown(KeyCode.N)) party._Refresh(1);
+                else if (Input.GetKeyDown(KeyCode.B)) party._Refresh(4);
+            }
+        }
+        if (Utilities.IsValid(player) && !party.panel.activeSelf) Point(player);
     }
     public override void InputGrab(bool value,UdonInputEventArgs args)
     {
-        if (!value || args.handType!=HandType.LEFT) return;
         VRCPlayerApi player=Networking.LocalPlayer;
         if (!Utilities.IsValid(player) || !player.IsUserInVR()) return;
         float now=Time.time;
+        if (args.handType==HandType.RIGHT)
+        {
+            // A ladder owns the entire right grip gesture until landing.
+            if (!pocket.activeSelf || atRung!=0 || log._Flight()!=0) { rightGrip=-1f; return; }
+            if (value) { if (rightGrip<0f) rightGrip=now; return; }
+            if (rightGrip<0f) return;
+            float hold=now-rightGrip;
+            rightGrip=-1f;
+            if (!party.panel.activeSelf) Relief(true);
+            else if (hold>=1.1f) Relief(false);
+            else party._Refresh(hold>=.5f?4:1);
+            return;
+        }
+        if (!value || args.handType!=HandType.LEFT) return;
         if (previousGrip>=0 && now-previousGrip<.42f)
         {
             previousGrip=-1f;
@@ -315,6 +361,6 @@ public class KagamiAtlas : UdonSharpBehaviour
     }
     public override void OnPlayerRespawn(VRCPlayerApi player)
     {
-        if (player.isLocal) { pocket.SetActive(false);previousGrip=-1f; }
+        if (player.isLocal) { CloseChart();previousGrip=-1f; }
     }
 }

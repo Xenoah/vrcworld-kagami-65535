@@ -1,3 +1,4 @@
+using TMPro;
 // Offline stand-ins only. Never copy this directory under Unity Assets.
 // The tested implementations are the actual C# files in Unity/Assets/Kagami.
 using System;
@@ -7,11 +8,36 @@ using UnityEngine;
 using VRC.SDKBase;
 using VRC.SDK3.Persistence;
 
+namespace TMPro
+{
+    #if LAYOUT
+    public class TMP_FontAsset:UnityEngine.Object { public Material material=new Material(Shader.Find("TextMeshPro/Distance Field")); }
+    public class TMP_Settings:UnityEngine.Object
+    {
+        public static TMP_FontAsset defaultFontAsset=new TMP_FontAsset();
+    }
+    public enum TextAlignmentOptions {Center}
+    public class TextMeshPro:TMP_Text {}
+    public class TMP_Text:UnityEngine.Component
+    {
+        public bool richText=true,parseCtrlCharacters=true,isOrthographic,enableWordWrapping;
+        public TMP_FontAsset font;
+        public TextAlignmentOptions alignment;
+        public class Frame {public Vector2 sizeDelta;}
+        public Frame rectTransform=new Frame();
+    #else
+    public class TMP_Text
+    {
+    #endif
+        public float fontSize;
+        public string text;
+    }
+}
 namespace UnityEngine
 {
     public enum Space { Self }
-    public enum KeyCode { J,K,L }
-    public static class Input { public static bool pressed,step,back; public static bool GetKeyDown(KeyCode code){return code==KeyCode.J?pressed:code==KeyCode.K?step:back;} }
+    public enum KeyCode { J,K,L,P,N,B }
+    public static class Input { public static bool pressed,step,back,party,next,page; public static bool GetKeyDown(KeyCode code){return code==KeyCode.J?pressed:code==KeyCode.K?step:code==KeyCode.L?back:code==KeyCode.P?party:code==KeyCode.N?next:page;} }
     public struct Vector2 { public float x,y; public Vector2(float u,float v){x=u;y=v;} }
     #if !LAYOUT
     public class GameObject { public Transform transform=new Transform(); public bool active; public bool activeSelf {get{return active;}} public int switches; public void SetActive(bool value){active=value;switches++;} }
@@ -25,6 +51,7 @@ namespace UnityEngine
         }
     }
     public class Renderer { public Material material=new Material(); }
+    public class MeshRenderer:Renderer {public bool enabled;}
     public class AudioClip {}
     public class AudioSource
     {
@@ -34,7 +61,7 @@ namespace UnityEngine
         public void Play(){ isPlaying=true; }
         public void PlayOneShot(AudioClip clip){}
     }
-    public class TextMesh { public string text; }
+
     public class Transform
     {
         public GameObject gameObject;
@@ -84,6 +111,17 @@ namespace VRC.SDKBase
     public static class Utilities { public static bool IsValid(object o){return o!=null;} }
     public class VRCPlayerApi
     {
+        public int playerId;
+        public string displayName;
+        public static VRCPlayerApi[] people=new VRCPlayerApi[0];
+        public static int queries,samples;
+        public static int GetPlayerCount(){queries++;return people.Length;}
+        public static VRCPlayerApi[] GetPlayers(VRCPlayerApi[] result)
+        {
+            samples++;
+            Array.Copy(people,result,people.Length);
+            return result;
+        }
         public bool isLocal,grounded; public Vector3 pos; public int warps; public Quaternion facing;
         public bool headset;
         public Vector3 velocity;
@@ -142,6 +180,8 @@ namespace UdonSharp
         public GameObject gameObject=new GameObject();
         #endif
         public string InteractionText {get;set;}
+        public virtual void OnPlayerJoined(VRCPlayerApi p){}
+        public virtual void OnPlayerLeft(VRCPlayerApi p){}
         public virtual void OnPlayerRestored(VRCPlayerApi p){}
         public virtual void OnPlayerRespawn(VRCPlayerApi p){}
         public virtual void OnPlayerTriggerEnter(VRCPlayerApi p){}
@@ -178,7 +218,7 @@ public class Offline
     static GameObject[] Lights(int n){return Enumerable.Range(0,n).Select(i=>new GameObject()).ToArray();}
     static KagamiSignal Link()
     {
-        var link=new KagamiSignal{lamps=Lights(9),distant=Lights(9),departure=new GameObject(),arrival=new GameObject(),replyFlash=new GameObject(),summit=new TextMesh(),receiver=new TextMesh(),ack=new GameObject(),sight=new Transform(),test=new GameObject()};
+        var link=new KagamiSignal{lamps=Lights(9),distant=Lights(9),departure=new GameObject(),arrival=new GameObject(),replyFlash=new GameObject(),summit=new TMP_Text(),receiver=new TMP_Text(),ack=new GameObject(),sight=new Transform(),test=new GameObject()};
         link.keys=Enumerable.Range(0,4).Select(i=>new KagamiControl{signal=link,mode=i}).ToArray();
         return link;
     }
@@ -313,7 +353,7 @@ public class Offline
     public static void Main()
     {
         var p=Networking.LocalPlayer;
-        var log=new KagamiLog{stations=Enumerable.Range(0,33).Select(i=>new Transform{position=new Vector3(0,i*100,0)}).ToArray(),board=new TextMesh(),resumeLamp=new GameObject()};
+        var log=new KagamiLog{stations=Enumerable.Range(0,33).Select(i=>new Transform{position=new Vector3(0,i*100,0)}).ToArray(),board=new TMP_Text(),resumeLamp=new GameObject()};
         var gate=new KagamiGate{log=log,number=1};
         gate.OnPlayerTriggerEnter(new VRCPlayerApi());
         log.Reach(2);log.Interact();
@@ -366,7 +406,7 @@ public class Offline
         hub.log.OnPlayerRespawn(p);hub.Interact();Check(hub.serializations==1,"respawn clears current location");
         Networking.owner=false;late.Transmit(1);Check(late.serializations==1,"nonowner cannot mutate");
         Networking.owner=true;late.Transmit(1);Check(late.serializations==2,"new owner can send");
-        var hydro=new KagamiHydro{lamps=Lights(3),rotor=new Transform(),gate=new Transform(),needle=new Transform(),meter=new TextMesh()};
+        var hydro=new KagamiHydro{lamps=Lights(3),rotor=new Transform(),gate=new Transform(),needle=new Transform(),meter=new TMP_Text()};
         string[] power={"29.4 W","58.9 W","88.3 W","0.0 W"};
         for(int j=0;j<4;j++)
         {
@@ -376,11 +416,11 @@ public class Offline
         hydro.Advance();hydro.Advance();hydro.Load();Check(hydro.lamps.Count(l=>l.active)==1,"load limit");
         foreach(int cp in new[]{8,12,16,20,24,28})
         {
-            var lab=new KagamiInstrument{checkpoint=cp,actuator=new Transform(),reveal=new GameObject(),display=new TextMesh(),tone=new AudioSource()};
+            var lab=new KagamiInstrument{checkpoint=cp,actuator=new Transform(),reveal=new GameObject(),display=new TMP_Text(),tone=new AudioSource()};
             for(int j=0;j<3;j++) lab.Interact();
             Check(cp==12?lab.display.text.Contains("2 PEAKS"):lab.reveal.active,"instrument "+cp);
         }
-        var visitor=new KagamiHydro{lamps=Lights(3),rotor=new Transform(),gate=new Transform(),needle=new Transform(),meter=new TextMesh()};
+        var visitor=new KagamiHydro{lamps=Lights(3),rotor=new Transform(),gate=new Transform(),needle=new Transform(),meter=new TMP_Text()};
         Transfer(hydro,visitor);visitor.OnDeserialization();
         Check(visitor.meter.text==hydro.meter.text && visitor.InteractionText==hydro.InteractionText && visitor.lamps.Count(l=>l.active)==1,"turbine late join");
         Networking.owner=false;
@@ -388,7 +428,7 @@ public class Offline
         Check(visitor.meter.text==hydro.meter.text && visitor.serializations==0,"hydrate without writes");
         Networking.owner=true;visitor.Advance();
         Check(visitor.meter.text.Contains("88.3 W") && visitor.serializations==1,"turbine owner change");
-        var mix=new KagamiSound{stations=log.stations,radio=new AudioSource(),chime=new AudioSource(),display=new TextMesh(),beds=Enumerable.Range(0,5).Select(i=>new AudioSource()).ToArray()};
+        var mix=new KagamiSound{stations=log.stations,radio=new AudioSource(),chime=new AudioSource(),display=new TMP_Text(),beds=Enumerable.Range(0,5).Select(i=>new AudioSource()).ToArray()};
         p.pos=new Vector3(0,-3200,0);
         for(int i=0;i<15;i++)mix._Listen();
         Check(mix.beds[0].volume>.11f,"lake ambience in motion");
@@ -396,7 +436,7 @@ public class Offline
         Check(mix.beds.All(b=>b.volume==0),"immediate silence while playing");
         mix._Listen();
         Check(mix.radio.volume==0 && mix.chime.volume==0 && mix.beds.All(b=>b.volume==0),"local mute");
-        var climate=new KagamiClimate{drift=new GameObject(),chart=new GameObject(),flakes=new Renderer(),shelter=new Vector3[]{new Vector3(200,-840,0)},optional=Lights(4),notices=new[]{new TextMesh()}};
+        var climate=new KagamiClimate{drift=new GameObject(),chart=new GameObject(),flakes=new Renderer(),shelter=new Vector3[]{new Vector3(200,-840,0)},optional=Lights(4),notices=new[]{new TMP_Text()}};
         p.pos.y=-840; Networking.now=161;climate._Follow();
         Check(climate.drift.active,"mountain flurry");
         climate._Snow();climate._Follow();

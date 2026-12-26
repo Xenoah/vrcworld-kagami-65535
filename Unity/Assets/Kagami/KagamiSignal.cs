@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UdonSharp;
 using VRC.SDKBase;
@@ -18,8 +19,8 @@ public class KagamiSignal : UdonSharpBehaviour
     public GameObject arrival;
     public GameObject replyFlash;
     public Transform sight;
-    public TextMesh summit;
-    public TextMesh receiver;
+    public TMP_Text summit;
+    public TMP_Text receiver;
     [UdonSynced] private double sent;
     [UdonSynced] private int serial;
     [UdonSynced] private int reply;

@@ -1,3 +1,4 @@
+using TMPro;
 using System.Linq;
 using System.IO;
 using UnityEngine;
@@ -33,7 +34,7 @@ public static partial class KagamiLayout
         weather.optional=geo.GetComponentsInChildren<MeshRenderer>(true)
             .Where(x=>x.name.StartsWith("Crags")||x.name.StartsWith("Cloud"))
             .Select(x=>x.gameObject).ToArray();
-        weather.notices=new TextMesh[9];
+        weather.notices=new TMP_Text[9];
         for(int i=0;i<9;i++)
         {
             var t=pts[i*4];

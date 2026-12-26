@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UdonSharp;
 using VRC.SDKBase;
@@ -11,7 +12,7 @@ public class KagamiHydro : UdonSharpBehaviour
     public Transform rotor;
     public Transform gate;
     public Transform needle;
-    public TextMesh meter;
+    public TMP_Text meter;
     [UdonSynced] private int step;
     [UdonSynced] private int demand = 3;
     private float spin;

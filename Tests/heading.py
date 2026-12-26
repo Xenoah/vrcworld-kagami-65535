@@ -10,12 +10,18 @@ def check(name,scale):
     pin,=[b for b in boxes if b.name=='Position']
     ink=[b for b in boxes if b.name=='Arrow face']
     rim=[b for b in boxes if b.name=='Arrow rim']
-    assert len(ink)==len(rim)==2 and len(boxes)==12
+    controls=[b for b in boxes if b.name=='Controls']
+    assert len(ink)==len(rim)==2
+    assert len(controls)==(1 if name=='pocket' else 0)
+    assert len(boxes)==12+2*len(controls)
+    if controls:
+        assert controls[0].material=='153143' and controls[0].kind=='detail'
+        assert 'R GRIP' in (work/(name+'.tsv')).read_text()
     down,=[b for b in boxes if b.name=='Descent strip']
     assert down.kind=='detail' and down.material=='224568'
     # Lower edge relative to a level head at opening. Allow 2% margin
     # on every side of a 1080p, 60 degree vertical 16:9 projection.
-    for box in (down,sheet):
+    for box in (down,sheet,*controls):
         vertices=(box.p-sheet.p+(corners*box.extent)@box.rotation)@sheet.rotation.T/scale
         vertices+=np.array([0,.018,.82])
         ratios=np.abs(vertices[:,:2]/vertices[:,2,None])/np.array([16/9,1])/np.tan(np.pi/6)

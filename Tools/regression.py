@@ -43,6 +43,8 @@ def main():
         run('compile',*compiler,'-out:'+str(exe),'Tests/Offline.cs',*sorted((root/'Unity/Assets/Kagami').glob('*.cs')))
         run('mono',runtime,exe)
     run('entry',python,'Tests/import_entry.py')
+    run('party',python,'Tests/import_entry.py','--party')
+    run('party-projection',python,'Tests/party_projection.py')
     run('journey',python,'Tests/import_entry.py','--journey')
     run('clouds',python,'Tests/clouds.py')
     run('heading',python,'Tests/heading.py')
@@ -54,6 +56,7 @@ def main():
     run('massif',python,'Tests/massif.py')
     run('alignment',python,'Tests/alignment.py')
     if args.shader:run('shader',python,'Tests/terrain_shader.py')
+    if args.shader:run('relief-shader',python,'Tests/relief_shader.py')
     if args.sdk:run('sdk',python,'Tests/sdk_surface.py',*[p.resolve() for p in args.sdk])
     if args.study:
         run('waymarks',os.environ.get('BLENDER','blender'),'-b','--factory-startup','--disable-autoexec','-t','2',
