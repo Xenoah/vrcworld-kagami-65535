@@ -7,6 +7,7 @@ using VRC.SDK3.UdonNetworkCalling;
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
 public class KagamiSignal : UdonSharpBehaviour
 {
+    public KagamiLog log;
     public AudioSource chime;
     public GameObject[] lamps;
     public GameObject[] distant;
@@ -23,6 +24,7 @@ public class KagamiSignal : UdonSharpBehaviour
     private bool running;
     private bool opened;
     private bool demo;
+    private bool aligned;
 
     private void Start()
     {
@@ -42,7 +44,7 @@ public class KagamiSignal : UdonSharpBehaviour
     public void _TestOff()
     {
         test.SetActive(false);
-        if (demo && serial==0) receiver.text = opened ? "READY    12.025 km" : "OPEN RECEIVER";
+        if (demo && serial==0) receiver.text = opened ? "READY    CP00 - CP32" : "OPEN RECEIVER";
         demo = false;
     }
 
@@ -51,22 +53,27 @@ public class KagamiSignal : UdonSharpBehaviour
     public void _Assist() { yaw=0; pitch=0; Aim(); }
     private void Aim()
     {
-        if (yaw==0 && pitch==0 && chime!=null && !chime.isPlaying) chime.Play();
+        bool locked = yaw==0 && pitch==0;
+        if (locked && !aligned && chime!=null && !chime.isPlaying) chime.Play();
+        aligned=locked;
         sight.localPosition = new Vector3(.105f*yaw, .105f*pitch, -.028f);
         summit.text = (yaw==0 && pitch==0) ? "LAKE LOCKED\nTOUCH MIRROR" : "ALIGN   X " + yaw + "   Y " + pitch;
     }
     public override void Interact()
     {
+        if (running) return;
+        if (!log.AtSummit()) { summit.text="CROSS CP32 FIRST"; return; }
         if (yaw!=0 || pitch!=0) { Aim(); return; }
         SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(Transmit));
     }
     public void _Receive()
     {
         opened=true;
+        if (running && reply==serial) return;
         double dt=Networking.GetServerTimeInSeconds()-sent;
         if (serial>0 && dt>=6.4 && dt<15.0 && reply!=serial)
             SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(Acknowledge));
-        else receiver.text = "OPEN   12.025 km\nREPLY AFTER LIGHT";
+        else receiver.text = "OPEN   CP00 - CP32\nREPLY AFTER LIGHT";
     }
 
     [NetworkCallable(maxEventsPerSecond: 3)]
@@ -111,7 +118,7 @@ public class KagamiSignal : UdonSharpBehaviour
         ack.SetActive(live && serial==reply);
         if (!live)
         {
-            receiver.text=opened ? "READY   12.025 km" : "OPEN RECEIVER";
+            receiver.text=opened ? "READY   CP00 - CP32" : "OPEN RECEIVER";
             Aim();
         }
         else

@@ -101,23 +101,62 @@ public static partial class KagamiLayout
         UdonSharpEditorUtility.CopyProxyToUdon(hydro);
     }
 
-    static void BuildLink(Transform[] pts,GameObject[] lamps,Transform misc)
+    static void Lookout(Transform t)
+    {
+        // The visible walking boards are in the shared geometry. These colliders
+        // meet at the same datum as CP32, with 2 cm overlap at each junction.
+        Action<string,Vector3,Vector3> solid=(name,point,size)=>{
+            var box=Node(name,t,t.TransformPoint(point)).AddComponent<BoxCollider>();
+            box.size=size;
+        };
+        solid("Spur A",new Vector3(-18f,-.22f,2.2f),new Vector3(12.8f,.2f,3.62f));
+        solid("Spur B",new Vector3(-22f,-.22f,-15.8f),new Vector3(4.8f,.2f,32.42f));
+        solid("Spur C",new Vector3(-22f,-.22f,-35f),new Vector3(8,.2f,6.02f));
+        solid("Summit marker",new Vector3(-4f,1.2f,2f),new Vector3(1.5f,2.65f,1.5f));
+        solid("View guard",new Vector3(-22f,.39f,-37.97f),new Vector3(8,1.04f,.06f));
+        solid("West rail",new Vector3(-24.22f,.39f,-14.1f),new Vector3(.12f,1.04f,35.9f));
+        solid("East rail",new Vector3(-19.77f,.39f,-15.8f),new Vector3(.12f,1.04f,32.4f));
+        solid("North rail",new Vector3(-19f,.39f,3.81f),new Vector3(10,1.04f,.12f));
+        solid("Return rail",new Vector3(-16.82f,.39f,.56f),new Vector3(5.75f,1.04f,.12f));
+        foreach(int side in new[]{-1,1})
+        {
+            solid("Lookout side",new Vector3(-22+3.84f*side,.39f,-35f),new Vector3(.12f,1.04f,5.9f));
+            solid("Lookout shoulder",new Vector3(-22+3.04f*side,.39f,-32.13f),new Vector3(1.68f,1.04f,.12f));
+        }
+        var sign=LocalBox(t,"Mirror walk",new Vector3(-9,1.1f,3.52f),new Vector3(2.2f,.65f,.14f),Paint("173545"));
+        Label(sign.transform,"<   SIGNAL MIRROR   50 m",Vector3.back*.084f,.019f);
+        foreach(float x in new[]{-9.85f,-8.15f})
+            LocalBox(t,"Mirror walk support",new Vector3(x,.43f,3.54f),new Vector3(.085f,1.13f,.07f),Paint("54422B"));
+        var welcome=LocalBox(t,"Summit",new Vector3(-4f,1.56f,1.72f),new Vector3(1.72f,.69f,.12f),Paint("173545"));
+        Label(welcome.transform,"KAGAMI   8849 m\n<   RETURN SIGNAL",Vector3.back*.074f,.021f);
+    }
+
+    static void BuildLink(Transform[] pts,GameObject[] lamps,Transform misc,KagamiLog log)
     {
         var start=pts[0];var end=pts[32];
-        var trigger=Node("Summit | transmit",end,end.TransformPoint(10.4f,1.46f,-8f));
+        Lookout(end);
+        var trigger=Node("Summit | transmit",end,end.TransformPoint(-20.35f,1.46f,-36.32f));
         trigger.AddComponent<BoxCollider>().size=new Vector3(1f,1f,.64f);
         var signal=trigger.AddUdonSharpComponent<KagamiSignal>();
-        signal.lamps=lamps;
+        signal.log=log;signal.lamps=lamps;
         signal.distant=new GameObject[9];
         for(int i=0;i<9;i++)
         {
             var t=pts[32-4*i];
-            var beacon=LocalBox(t,"Ridge beacon",new Vector3(-3f,18f,0f),Vector3.one*4f,Paint("FFD69B",true));
+            var offset=i==0?new Vector3(-22.24f,3.33f,-37.21f):i==8?new Vector3(2.8f,1.46f,9.75f):new Vector3(-3f,18f,0f);
+            var beacon=LocalBox(t,"Ridge beacon",offset,Vector3.one*.36f,Paint("FFD69B",true));
             beacon.SetActive(false);signal.distant[i]=beacon;
         }
-        var test=LocalBox(end,"Calibration",new Vector3(-3f,18f,0f),Vector3.one*4f,Paint("FFEDC5",true));
+        var endpoint=end.TransformPoint(-22.24f,3.33f,-37.21f);
+        var lake=start.position+Vector3.up*1.58f;
+        var direction=(endpoint-lake).normalized;
+        var test=Block("Test light",misc,lake+direction*720f,Quaternion.identity,Vector3.one*1.45f,Paint("FFEDC5",true));
+        var outgoing=Block("Summit optic",misc,lake+direction*720f,Quaternion.identity,Vector3.one*1.54f,Paint("FFDB85",true));
+        var incoming=Block("Lake optic",misc,endpoint-direction*675f,Quaternion.identity,Vector3.one*1.5f,Paint("FFDB85",true));
+        outgoing.transform.SetParent(signal.distant[0].transform,true);
+        incoming.transform.SetParent(signal.distant[8].transform,true);
         test.SetActive(false);signal.test=test;
-        var desk=LocalBox(end,"Alignment",new Vector3(8.96f,1.18f,-8.22f),new Vector3(1.61f,.86f,.12f),Paint("173545"));
+        var desk=LocalBox(end,"Alignment",new Vector3(-19.11f,1.18f,-36.78f),new Vector3(1.61f,.86f,.12f),Paint("173545"));
         desk.transform.Rotate(0,180,0);
         signal.summit=Label(desk.transform,"AIM",new Vector3(0,.22f,-.07f),.015f);
         var guide=Node("Reticle",end,desk.transform.position+desk.transform.rotation*new Vector3(0,-.115f,-.07f)).transform;
@@ -141,6 +180,8 @@ public static partial class KagamiLayout
             var b=Node("Camp boundary",pts[0],pts[0].TransformPoint(p)).AddComponent<BoxCollider>();
             b.size=p.x<0?new Vector3(6.3f,3.28f,5.5f):new Vector3(3.4f,1.7f,3.9f);
         }
+        var rail=Node("Camp lake rail",pts[0],pts[0].TransformPoint(0,.34f,-7.67f)).AddComponent<BoxCollider>();
+        rail.size=new Vector3(27.2f,.94f,.13f);
         var stop=Node("Turbine boundary",pts[4],pts[4].TransformPoint(4.8f,1.37f,0)).AddComponent<BoxCollider>();
         stop.size=new Vector3(3f,3f,4.93f);
     }
@@ -251,7 +292,7 @@ public static partial class KagamiLayout
             UdonSharpEditorUtility.CopyProxyToUdon(gate);
         }
         BuildHydro(pts[4],blades);
-        BuildLink(pts,lamps,misc);
+        BuildLink(pts,lamps,misc,log);
         GuardFurniture(pts);
         Weather(pts,geo,misc);
         AssetDatabase.SaveAssets();

@@ -124,7 +124,9 @@ public class Offline
         gate.OnPlayerTriggerEnter(new VRCPlayerApi());
         log.Reach(2);log.Interact();
         Check(PlayerData.writes==0 && PlayerData.reads==0 && p.warps==0 && !log.resumeLamp.active,"pre-restore");
-        gate.OnPlayerTriggerEnter(p);log.OnPlayerRestored(p);
+        gate.OnPlayerTriggerEnter(p);
+        Check(!log.resumeLamp.active && log.board.text==null,"wait for restoration");
+        log.OnPlayerRestored(p);
         Check(PlayerData.saved==1 && PlayerData.writes==1,"pending progress");
         log.Reach(3);Check(PlayerData.saved==1,"no skipping");
         for(int i=2;i<=5;i++)log.Reach(i);
@@ -139,9 +141,13 @@ public class Offline
         again.Interact();Check(p.pos.y==3200,"summit after rejoin");
         PlayerData.saved=33;var bad=new KagamiLog{stations=log.stations};bad.OnPlayerRestored(p);int warps=p.warps;
         bad.Interact();Check(p.warps==warps,"reject corrupt save");
-        var hub=Link();Networking.now=100;
+        var hub=Link();Networking.now=100;hub.log=bad;hub.chime=new AudioSource();
+        hub._Assist();hub.Interact();Check(hub.serializations==0 && hub.summit.text=="CROSS CP32 FIRST","visit summit before transmission");
+        hub.log=again;hub._Horizontal();hub.chime.isPlaying=false;
         hub.Interact();Check(hub.serializations==0,"misaligned mirror cannot send");
         hub._Assist();hub.Interact();hub.Interact();Check(hub.serializations==1,"simultaneous relay");
+        Check(hub.chime.isPlaying,"alignment sound");
+        hub.chime.isPlaying=false;
         var late=Link();Transfer(hub,late);Networking.now+=6;late.OnDeserialization();
         Check(!late.lamps[0].active && late.lamps[5].active && late.lamps[7].active && !late.lamps[8].active,"late join");
         late._Receive();Check(late.serializations==0,"arrival required");
@@ -149,6 +155,8 @@ public class Offline
         Check(late.ack.active && late.serializations==1,"one manual reply");
         Networking.now=108.81;late._Sample();Check(late.lamps.All(l=>!l.active),"lights expire");
         Networking.now=115;late._Sample();Check(!late.ack.active,"reply expires");
+        hub._Sample();Check(!hub.chime.isPlaying,"timeout should not play alignment cue");
+        hub.log.OnPlayerRespawn(p);hub.Interact();Check(hub.serializations==1,"respawn clears current location");
         Networking.owner=false;late.Transmit();Check(late.serializations==1,"nonowner cannot mutate");
         Networking.owner=true;late.Transmit();Check(late.serializations==2,"new owner can send");
         var hydro=new KagamiHydro{lamps=Lights(3),rotor=new Transform(),gate=new Transform(),needle=new Transform(),meter=new TextMesh()};

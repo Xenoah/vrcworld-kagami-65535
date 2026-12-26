@@ -39,7 +39,7 @@ public static class KagamiAudit
             Require(gates[i].number==i && gates[i].log==log && box && box.enabled && box.isTrigger,"gate "+i);
         }
         var link=All<KagamiSignal>().Single();
-        Require(link.lamps.Length==9 && link.lamps.All(x=>x!=null) && link.distant.Length==9 &&
+        Require(link.log==log && link.lamps.Length==9 && link.lamps.All(x=>x!=null) && link.distant.Length==9 &&
                 link.distant.All(x=>x!=null) && link.chime && link.sight && link.receiver && link.summit,"signal");
         var hydro=All<KagamiHydro>().Single();
         Require(hydro.rotor.childCount>0 && hydro.lamps.Length==3 && hydro.meter && hydro.gate && hydro.needle,"turbine");
@@ -74,7 +74,40 @@ public static class KagamiAudit
                 }
             }
         }
-        Debug.Log("Kagami geometry pass: "+hits+" PhysX rays, 31 seams, 33 gates, 9 exhibits. Test the player and networking in Build & Test.");
+        var decks=All<BoxCollider>().Where(b=>b.name.StartsWith("Spur ") || b.name=="Apron").ToArray();
+        Require(decks.Length==5 && decks.All(b=>b.enabled && b.gameObject.activeInHierarchy && !b.isTrigger),"walkway support");
+        var cp=log.stations[32];
+        int spurHits=0;
+        foreach(float lateral in new[]{-.85f,0f,.85f})
+        {
+            var elbow=new Vector3(-22+lateral,-.12f,2.2f+lateral);
+            // Steer around the stone summit marker before entering the spur.
+            var legs=new[]{
+                new Vector3(lateral,-.12f,.1f),new Vector3(lateral,-.12f,5.35f+lateral),
+                new Vector3(-11.6f+lateral,-.12f,5.35f+lateral),
+                new Vector3(-11.6f+lateral,-.12f,elbow.z),elbow,new Vector3(elbow.x,-.12f,-37.1f)
+            };
+            for(int j=1;j<legs.Length;j++)
+            {
+                int n=Mathf.CeilToInt(Vector3.Distance(legs[j-1],legs[j])/.1f);
+                for(int k=0;k<=n;k++)
+                {
+                    Vector3 p=cp.TransformPoint(Vector3.Lerp(legs[j-1],legs[j],k/(float)n));
+                    bool support=false;
+                    foreach(var floor in decks)
+                    {
+                        RaycastHit hit;
+                        if(floor.Raycast(new Ray(p+Vector3.up,Vector3.down),out hit,1.1f) && Mathf.Abs(p.y-hit.point.y)<.005f)
+                        { support=true;break; }
+                    }
+                    Require(support,"missing lookout floor at "+p);
+                    Require(!Physics.CheckCapsule(p+Vector3.up*.4f,p+Vector3.up*1.6f,.32f,~0,QueryTriggerInteraction.Ignore),
+                            "lookout clearance at "+p);
+                    spurHits++;
+                }
+            }
+        }
+        Debug.Log("Kagami geometry pass: "+spurHits+" lookout rays, "+hits+" PhysX rays, 31 seams, 33 gates, 9 exhibits. Test the player and networking in Build & Test.");
     }
 
     public static void GenerateAndVerify()

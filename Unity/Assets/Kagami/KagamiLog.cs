@@ -30,6 +30,7 @@ public class KagamiLog : UdonSharpBehaviour
 
     private void RefreshBoard()
     {
+        if (!ready) return;
         if (board != null)
             board.text = unlocked > 0 ? "RESUME  /  CP " + unlocked + "\n" + (unlocked * 750) + " m" : "START  /  24 km\nFOLLOW ORANGE";
         if (resumeLamp != null) resumeLamp.SetActive(unlocked > 0);
@@ -43,6 +44,11 @@ public class KagamiLog : UdonSharpBehaviour
         unlocked = index;
         if (ready) PlayerData.SetInt(Key, unlocked);
         RefreshBoard();
+    }
+
+    public bool AtSummit()
+    {
+        return current == 32 && unlocked == 32;
     }
 
     public override void Interact()

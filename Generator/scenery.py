@@ -188,14 +188,103 @@ def camp():
             p=v(x,y,0)
             tube(navy,p,p+up*.78,.09);tube(gold,p+up*.78,p+up*.84,.14)
             tube(lamp,p+up*.84,p+up*1.08,.103);tube(navy,p+up*1.08,p+up*1.2,.157,.037)
+def backcountry():
+    global group,M,O
+    M=np.eye(3);O=np.zeros(3)
+    # Forested banks extend beyond the edge of the lake. A distant shelf of
+    # clouds below the summit leaves the main optical path entirely open.
+    for j in range(5):
+        group='Backbank%02d'%j
+        for i in range(44):
+            x=rnd(-3850,3850);y=-6260-j*530+sin(x/411)*163+rnd(-115,115)
+            h=-3230+j*300+rnd(0,72+j*140)
+            extent=rnd(320,900)
+            spire(v(x,y,-4560),v(x+rnd(-200,200),y,h),extent,4345+43*j+i)
+    for side in (-1,1):
+        group='Foreshore%d'%(side+1)
+        for j in range(50):
+            x=side*(1430+130*sin(j/8)+rnd(-95,95));y=rnd(-6130,-4680)
+            rock('405A4E',(x,y,-3266),(rnd(180,425),rnd(125,315),rnd(70,205)),j)
+    from scipy.ndimage import gaussian_filter
+    rng=np.random.default_rng(510)
+    for j in range(3):
+        group='CloudBelt%02d'%j
+        rows,cols=43,163
+        xx,yy=np.meshgrid(np.linspace(-4850,4850,cols),np.linspace(-1330,1330,rows))
+        yy+=-8400 if j==0 else -3750
+        if j:xx=xx*.31+(-3000 if j==1 else 3000)
+        else:yy+=np.sin(xx/930)*280
+        h=np.zeros_like(xx)
+        for scale,a in [(3.5,89),(1.4,44),(.74,17)]:
+            val=gaussian_filter(rng.normal(size=xx.shape),scale)
+            h+=val/np.std(val)*a
+        h+=(-2280 if j==0 else -2040)+np.sin(xx/320)*76
+        h-=np.power(np.linspace(-1,1,rows)[:,None],8)*630+np.power(np.linspace(-1,1,cols)[None,:],8)*520
+        pts=np.stack((xx,yy,h),axis=-1).reshape(-1,3)
+        a=np.arange(rows*cols).reshape(rows,cols)[:-1,:-1].flatten()
+        t=np.vstack([np.stack([a,a+1,a+cols],1),np.stack([a+1,a+cols+1,a+cols],1)])
+        buckets[(group,'DCEAF6')]=[pts,t]
+
+def balcony():
+    frame(9600,'Lookout')
+    # Real-scale side spur to a clear southward ray, off the main 24 km chain.
+    for x,y,w,l in [(-18,2.2,12.8,3.6),(-22,-15.8,4.8,32.4),(-22,-35,8,6)]:
+        box(navy,(x,y,-.185),(w,l,.29))
+        n=round(l/.24)
+        for i in range(n):
+            box(planks[i%5],(x,y-l*.5+(i+.5)*l/n,-.05),(w,l/n-.012,.10))
+        for side in (-1,1):
+            beam(iron,(x+side*(w*.5-.15),y-l*.5,-.34),(x+side*(w*.5-.15),y+l*.5,-.34),.21)
+    rail(-24.22,-31.94,3.8,17);rail(-19.77,-31.94,.42,15)
+    rail(-25.84,-37.85,-32.12,3);rail(-18.16,-37.85,-32.12,3)
+    for x1,x2,y in [(-24.2,-13.82,3.81),(-19.72,-13.85,.56),(-25.79,-24.14,-32.13),(-19.94,-18.22,-32.13)]:
+        for z in (.48,1.09):tube(iron,(x1,y,z),(x2,y,z),.033)
+    for y in (3.8,.56):box(cedar,(-14,y,.55),(.14,.14,1.10))
+    for side in (-1,1):
+        x=-22+side*1.8
+        for i in range(6):
+            y=-4-i*5
+            depth=4+i*1.1
+            beam(iron,(x,y,-.21),(x,y,-depth),.25)
+            beam(iron,(x,y,-depth),(x,y-5,-.2),.16)
+            beam(cedar,(x,y,-depth),(x,y+4.6,-.3),.17)
+        beam(iron,(x,-29,-8),(x,-37.65,-.26),.32)
+        beam(gold,(x,-37.7,-.12),(x,-37.7,.21),.085)
+    mirror((-20.35,-36.32,0),-.555)
+    banner((-18.5,-35.68,0),3.28,-1)
+    for a in range(40):
+        angle=tau*a/40
+        d=v(cos(angle),sin(angle),0);q=v(-22.24,-36.57,.014)
+        tube(gold,q+1.05*d,q+(.78 if a%5==0 else .95)*d,.011, n=6)
+    # Braced piers continue beneath the camp, below lake level.
+    frame(0,'Pier')
+    for x in [-13.58,-9,-4.5,0,4.5,9,13.58]:
+        for y in [-7.63,.3,7.8,13.3]:
+            tube(cedar,(x,y,-3.64),(x,y,-.05),.19,.168,10)
+            tube(iron,(x,y,-.42),(x,y,-.18),.218,n=10)
+            if x<13:
+                beam(cedar,(x,y,-1.94),(x+3.67,y,-.16),.12)
+    for y in [-7.72,0,7,13.6]:
+        box(cedar,(0,y,-.27),(27.72,.34,.27))
+    for x in [-13.6,13.6]:box(cedar,(x,2.74,-.26),(.24,21.4,.28))
+    for i in range(8):
+        x=-13.6+i*3.88
+        box(cedar,(x,-7.67,.46),(.16,.16,.92))
+        box(gold,(x,-7.67,.95),(.195,.195,.06))
+        if i<7:
+            for z in [.41,.815]:tube(iron,(x,-7.67,z),(x+3.88,-7.67,z),.021)
+
 def summit():
     frame(9600,'Peak')
-    mirror((10.4,-8,0),-.56);banner((11.9,-7.3,0),3.1)
+    banner((6.9,1,0),3.1)
     box('E4EFF6',(0,4,-.111),(28,8.02,.22))
     for s in [-1,1]:
         for i in range(42):
             x=s*rnd(13,34);y=rnd(-28,11)
-            a=rnd(2,6);rock(R.choice(['DCEEF6','EBF6FF','9FB3C9']),(x,y,-a*.7),(a*.86,a,a),i)
+            a=rnd(2,6)
+            if s<0 and (-30<x<-14 or -6<y<9):x-=17
+            if s>0 and x<18:x+=6
+            rock(R.choice(['DCEEF6','EBF6FF','9FB3C9']),(x,y,-a*.7),(a*.86,a,a),i)
     for h,w,c in [(0,1.46,iron),(.22,1.22,'B8CACE'),(.44,.91,navy)]:
         box(c,(-4,2,h+.11),(w,w,.22))
     box(navy,(-4,2,1.62),(.47,.47,2))
@@ -502,6 +591,9 @@ def strata():
         n=480
         rs=[radii[j]+260*sin(k*tau*7/n+j*3)+430*sin(k*tau*4/n)+rnd(-170,170) for k in range(n)]
         hs=[430+j*920+370*sin(k*tau*13/n+j)+270*sin(k*tau*31/n+3*j)+rnd(-270,270)for k in range(n)]
+        for i in range(n):
+            southern=max(0,-sin(tau*i/n))**2
+            hs[i]-=southern*(2990-200*j+360*cos(6*tau*i/n))
         for band in range(4):
             group='Horizon%d%d'%(j,band);pts=[];faces=[]
             for k in range(n//4*band,n//4*(band+1)+1):
@@ -577,5 +669,5 @@ def save():
     print('Visibility meshes',len(detail))
     print('Park',count,'meshes',tri,'triangles',OUT.stat().st_size,'bytes')
 if __name__=='__main__':
-    camp();summit();falls();alpine();foothills();instruments();strata();guides();save()
+    camp();summit();falls();alpine();foothills();instruments();strata();guides();balcony();backcountry();save()
 

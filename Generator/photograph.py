@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','field02')
+out=root/'work'/os.getenv('SHOOT','field03')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -59,6 +59,8 @@ def shader(col,name):
         inp['Metallic'].default_value=.88;inp['Roughness'].default_value=.21 if col!='A5F1FA' else .064
     if col in ['FFDB88','FF691D','FB6929']:
         inp['Emission Color'].default_value=c;inp['Emission Strength'].default_value=3.8 if col=='FFDB88' else .19
+    if name.startswith('Cloud'):
+        inp['Emission Color'].default_value=c;inp['Emission Strength'].default_value=.26
     if kind=='water':
         inp['Base Color'].default_value=(.014,.133,.137,1)
         inp['Metallic'].default_value=.36;inp['Roughness'].default_value=.113
@@ -91,7 +93,7 @@ with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
         mesh.materials.append(shader(col,name))
         key=name.split('_')[0].rstrip('0123456789')
         o=link(bpy.data.objects.new(name,mesh),key)
-        if key in ('Massif','Lake','Skirt','Ridge'):
+        if key in ('Massif','Lake','Skirt','Ridge','CloudBelt'):
             for p in mesh.polygons:p.use_smooth=True
         if key in ('BC','Peak','Rotor','Falls') and col in ('CA873D','FFCC7B','193643','884932','384853'):
             b=o.modifiers.new('Fine edge','BEVEL');b.width=.009;b.segments=2;b.limit_method='ANGLE'
@@ -108,9 +110,11 @@ def camera(name,index,pos,target,lens):
     return o
 views={'base':camera('00 • Mirror camp',0,(.2,-6.9,2.8),(-.8,14,7.75),18.5),
        'optics':camera('00 • Receiver',0,(3.42,6.5,1.62),(.66,13.8,1.85),28),
-       'summit':camera('32 • Return',32,(8.4,-6.25,2.08),(13.6,-11.5,.72),21),
+       'summit':camera('32 • Return',32,(-22.52,-33.23,2.11),(-21.25,-40.5,.31),22),
+       'ledge':camera('32 • True sightline',32,(-22.25,-37.19,1.64),(-22.0,-57,-10.74),31),
+       'access':camera('32 • Walk to the beacon',32,(-22.12,-16,1.72),(-22.2,-32,.43),23),
        'route':camera('29 • Wayfinding',29,(0,-2.0,1.58),(0,18,2.2),24),
-       'water':camera('00 • Lake level',0,(29,-14,2.8),(-4.8,8,6),26),
+       'water':camera('00 • Lake level',0,(18,-19,2.45),(-3,7,5.26),27),
        'ridge':camera('28 • White pass',28,(-3,-6.5,2.25),(0.5,5.1,2.3),24),
        'ice':camera('16 • Ice archive',16,(1.16,-4.4,1.63),(3.3,1.1,2.25),24),
        'grass':camera('08 • Wind',8,(-.22,1.9,1.55),(-3.36,6.1,2.41),18),
