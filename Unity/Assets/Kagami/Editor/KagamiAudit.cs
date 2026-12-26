@@ -110,6 +110,10 @@ public static class KagamiAudit
         var link=All<KagamiSignal>().Single();
         Require(link.log==log && link.lamps.Length==9 && link.lamps.All(x=>x!=null) && link.distant.Length==9 &&
                 link.distant.All(x=>x!=null) && link.chime && link.sight && link.receiver && link.summit,"signal");
+        Require(link.keys!=null && link.keys.Length==4,"signal keys");
+        for(int k=0;k<4;k++)
+            Require(link.keys[k] && link.keys[k].mode==k && link.keys[k].signal==link &&
+                All<KagamiControl>().Count(b=>b.mode==k)==1,"signal key "+k);
         foreach(var disc in new[]{link.test,link.departure,link.arrival,link.replyFlash})
             Require(disc && !disc.activeSelf && !disc.GetComponent<Collider>() &&
                     disc.GetComponent<MeshRenderer>().sharedMaterial.shader.name=="Kagami/Signal","signal disc");

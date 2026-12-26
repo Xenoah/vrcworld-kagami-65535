@@ -1175,6 +1175,15 @@ public class SceneTest
         var gate=All<KagamiGate>().Single(g=>g.number==14);
         var camera=All<VRCSceneDescriptor>().Single().ReferenceCamera.GetComponent<Camera>();
         var link=All<KagamiSignal>().Single();
+        for(int k=0;k<4;k++)
+        {
+            var savedKey=link.keys[k];
+            link.keys[k]=link.keys[(k+1)%4];
+            ExpectBroken("signal key "+k);
+            link.keys[k]=savedKey;
+        }
+        KagamiAudit.CheckBindings();
+        Console.WriteLine("PASS four miswired optical controls detected and restored.");
         var summit=link.log.stations[32];
         var flash=link.replyFlash.transform;
         var saved=gate.transform.localPosition;
@@ -1706,6 +1715,8 @@ public class SceneTest
         Networking.now+=6.5;signal._Sample();Assert(signal.arrival.visible && !signal.replyFlash.visible,"arrive");
         controls.Single(c=>c.mode==3).Interact();signal._Sample();
         Assert(signal.ack.visible && signal.replyFlash.visible && !signal.arrival.visible,"human reply");
+        Assert(signal.InteractionText.Contains("手動返信") && signal.keys[3].InteractionText.Contains("返信済み") &&
+            signal.keys.Take(3).All(k=>k.InteractionText.Contains("通信終了後")),"signal control state");
         Export(args[0]+"/active.tsv");
         CheckAtlas(atlas,controls,log,gates,args[0]+"/pocket.tsv");
         CheckCrossings(log,controls);

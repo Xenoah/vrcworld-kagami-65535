@@ -14,7 +14,7 @@ namespace UnityEngine
     public static class Input { public static bool pressed,step,back; public static bool GetKeyDown(KeyCode code){return code==KeyCode.J?pressed:code==KeyCode.K?step:back;} }
     public struct Vector2 { public float x,y; public Vector2(float u,float v){x=u;y=v;} }
     #if !LAYOUT
-    public class GameObject { public Transform transform=new Transform(); public bool active; public bool activeSelf {get{return active;}} public void SetActive(bool value){active=value;} }
+    public class GameObject { public Transform transform=new Transform(); public bool active; public bool activeSelf {get{return active;}} public int switches; public void SetActive(bool value){active=value;switches++;} }
     public class Material
     {
         public float visibility;
@@ -150,7 +150,11 @@ namespace UdonSharp
         public virtual void Interact(){}
         public int serializations;
         public void RequestSerialization(){serializations++;}
-        public void SendCustomEventDelayedSeconds(string name,float delay){}
+        public int samples;
+        public void SendCustomEventDelayedSeconds(string name,float delay)
+        {
+            if(name=="_Sample" && delay==.1f) samples++;
+        }
         public void SendCustomNetworkEvent(VRC.Udon.Common.Interfaces.NetworkEventTarget target,string name)
         { GetType().GetMethod(name).Invoke(this,null); }
         public static bool hold;
@@ -172,11 +176,88 @@ public class Offline
     static int checks;
     static void Check(bool truth,string title){if(!truth) throw new Exception(title);checks++;}
     static GameObject[] Lights(int n){return Enumerable.Range(0,n).Select(i=>new GameObject()).ToArray();}
-    static KagamiSignal Link(){return new KagamiSignal{lamps=Lights(9),distant=Lights(9),departure=new GameObject(),arrival=new GameObject(),replyFlash=new GameObject(),summit=new TextMesh(),receiver=new TextMesh(),ack=new GameObject(),sight=new Transform(),test=new GameObject()};}
+    static KagamiSignal Link()
+    {
+        var link=new KagamiSignal{lamps=Lights(9),distant=Lights(9),departure=new GameObject(),arrival=new GameObject(),replyFlash=new GameObject(),summit=new TextMesh(),receiver=new TextMesh(),ack=new GameObject(),sight=new Transform(),test=new GameObject()};
+        link.keys=Enumerable.Range(0,4).Select(i=>new KagamiControl{signal=link,mode=i}).ToArray();
+        return link;
+    }
     static void Transfer(object from,object to)
     {
         foreach(var f in from.GetType().GetFields(BindingFlags.Instance|BindingFlags.NonPublic))
             if (f.GetCustomAttributes(typeof(UdonSharp.UdonSyncedAttribute),false).Length!=0) f.SetValue(to,f.GetValue(from));
+    }
+
+    static void StartLink(KagamiSignal link)
+    {
+        const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        typeof(KagamiSignal).GetMethod("Start",flags).Invoke(link,null);
+        foreach(var key in link.keys) typeof(KagamiControl).GetMethod("Start",flags).Invoke(key,null);
+    }
+
+    static void LightSequence()
+    {
+        int late=0,ticks=0,toggles=0;
+        var demo=Link();StartLink(demo);demo._Test();demo.keys[3].Interact();
+        Check(demo.test.active && demo.keys[3].InteractionText.Contains("試験") &&
+            !demo.ack.active && demo.serializations==0,"alignment test is local");
+        demo._TestOff();
+        Check(!demo.test.active && demo.keys[3].InteractionText.Contains("受信待ち"),"wait for real light");
+        foreach(double clock in new[]{.013,200.0,1700000000.001})
+        foreach(int replyAt in new[]{-1,6399,6400,8800,14999,15000})
+        {
+            Networking.now=clock; Networking.owner=true;
+            var sender=Link();StartLink(sender);sender._Assist();sender.Transmit(0);
+            var visitor=Link();StartLink(visitor);visitor._Test();
+            var outputs=visitor.lamps.Concat(visitor.distant).Concat(new[]{visitor.departure,visitor.arrival,visitor.replyFlash,visitor.ack}).ToArray();
+            bool manual=false;
+            var instants=Enumerable.Range(0,151).Select(i=>i*100).Concat(new[]{6399,6401,8799,8801,14999}).OrderBy(i=>i);
+            foreach(int ms in instants)
+            {
+                Networking.now=clock+ms/1000.0;
+                if (ms==replyAt)
+                {
+                    sender.keys[3].Interact();
+                    manual=ms>=6400 && ms<15000;
+                }
+                Check(sender.serializations==(manual?2:1),"exact owner interval");
+                Networking.owner=false;
+                Transfer(sender,visitor);visitor.OnDeserialization();
+                int queued=visitor.samples,flips=outputs.Sum(l=>l.switches);
+                visitor.OnDeserialization();visitor._TestOff();
+                Check(visitor.samples==queued && outputs.Sum(l=>l.switches)==flips,"repeat delivery is idempotent");
+                Check(queued==1,"one pending tick during repeated snapshots");
+                // Alternate Start before/after first packet at every time sample.
+                var join=Link();
+                if(late%2==0)StartLink(join);
+                Transfer(sender,join);join.OnDeserialization();
+                if(late%2!=0)StartLink(join);
+                late++;
+                Check(join.samples==(ms<15000?1:0),"one timer or expired snapshot");
+                foreach(var p in new[]{visitor,join})
+                {
+                    bool live=ms<15000,blue=manual && live;
+                    for(int lamp=0;lamp<9;lamp++)
+                    {
+                        bool lit=ms>=800*lamp && ms<800*lamp+2400;
+                        Check(p.lamps[lamp].active==lit && p.distant[lamp].active==lit,"relay timing");
+                    }
+                    Check(!p.test.active && p.departure.active==(ms<2400) &&
+                        p.arrival.active==(!blue && ms>=6400 && ms<8800) &&
+                        p.replyFlash.active==blue && p.ack.active==blue,"paired signal state");
+                    string open=!live?"受光器を開く":blue?"手動返信済み":ms<6400?"信号を待":"山頂へ手動返信";
+                    string send=!live?"照準を調整":blue?"青点灯":ms<6400?"送信中":ms<8800?"鏡湖に到着":"自動受信";
+                    Check(p.keys[3].InteractionText.Contains(open) && p.InteractionText.Contains(send),"endpoints "+ms+" "+send);
+                    Check(p.keys.Take(3).All(k=>k.InteractionText.Contains("通信終了後")==live),"reticle lockout prompts");
+                    ticks++;
+                }
+                Networking.owner=true;
+            }
+            int switches=outputs.Sum(l=>l.switches);
+            Check(switches==(manual?44:40)-(replyAt==6400?2:0),"only transitions touch GameObjects");
+            toggles+=switches;
+        }
+        Console.WriteLine("PASS "+late+" late starts, "+ticks+" paired light and key samples, "+toggles+" output transitions across 18 rounds.");
     }
 
     static void DelayedSignal(KagamiLog summitVisit)
@@ -281,7 +362,7 @@ public class Offline
               automatic.summit.text.Contains("AUTO"),"paired summit readouts ten seconds after sending");
         Networking.now=115;late._Sample();Check(!late.ack.active && !late.replyFlash.active,"reply expires");
         hub._Sample();Check(!hub.chime.isPlaying,"timeout should not play alignment cue");
-        DelayedSignal(again);Networking.now=115;
+        DelayedSignal(again);LightSequence();Networking.now=115;
         hub.log.OnPlayerRespawn(p);hub.Interact();Check(hub.serializations==1,"respawn clears current location");
         Networking.owner=false;late.Transmit(1);Check(late.serializations==1,"nonowner cannot mutate");
         Networking.owner=true;late.Transmit(1);Check(late.serializations==2,"new owner can send");

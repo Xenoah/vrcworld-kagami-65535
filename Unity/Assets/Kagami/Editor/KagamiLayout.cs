@@ -72,6 +72,7 @@ public static partial class KagamiLayout
         Label(go.transform,label,Vector3.back*.074f,.017f);
         var control=go.AddUdonSharpComponent<KagamiControl>();
         control.signal=signal;control.hydro=hydro;control.mode=action;
+        if (signal) signal.keys[action]=control;
         UdonSharpEditorUtility.CopyProxyToUdon(control);
     }
 
@@ -166,6 +167,7 @@ public static partial class KagamiLayout
         trigger.AddComponent<BoxCollider>().size=new Vector3(1f,1f,.64f);
         var signal=trigger.AddUdonSharpComponent<KagamiSignal>();
         signal.log=log;signal.lamps=lamps;
+        signal.keys=new KagamiControl[4];
         signal.distant=new GameObject[9];
         for(int i=0;i<9;i++)
         {

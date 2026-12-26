@@ -22,12 +22,26 @@ public class KagamiControl : UdonSharpBehaviour
             highest<cp ? here+" ／ 未訪問" : here+" へ移動";
         labelled=true;
     }
+    public void _Optics(int phase)
+    {
+        if (mode<0 || mode>3) return;
+        labelled=true;
+        if (mode==3)
+        {
+            InteractionText=phase==6 ? "試験点灯 ／ 返信は不要です" :
+                phase==5 ? "手動返信済み ／ 青点灯" :
+                phase==3 || phase==4 ? "受信しました ／ 山頂へ手動返信" :
+                phase==2 ? "信号を待っています ／ 到着後に返信" :
+                phase==1 ? "受光器を開きました ／ 受信待ち" : "受光器を開く ／ 受信後に返信";
+            return;
+        }
+        InteractionText=phase>=2 && phase<=5 ? "通信終了後に調整できます" :
+            mode==0 ? "鏡の左右を調整" : mode==1 ? "鏡の上下を調整" : "鏡湖に自動で照準を合わせる";
+    }
+
     private void Start()
     {
-        if (mode==0) InteractionText="鏡の左右を調整";
-        if (mode==1) InteractionText="鏡の上下を調整";
-        if (mode==2) InteractionText="鏡湖に自動で照準を合わせる";
-        if (mode==3) InteractionText="受光器を開く ／ 受信後に返信";
+        if (mode>=0 && mode<=3 && !labelled) _Optics(0);
         if (mode==4) InteractionText="水力発電の負荷を切り替える";
         if (mode==5) InteractionText="自分の降雪表示を切り替える";
         if (mode==6) InteractionText="自分の遠景表示を切り替える";
