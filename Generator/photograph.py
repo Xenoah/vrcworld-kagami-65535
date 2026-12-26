@@ -260,8 +260,7 @@ def hill_normals(objects,outer=False):
         target=normals[row,col]
         mesh.normals_split_custom_set_from_vertices(target.tolist())
         mesh.update()
-        if not outer:continue
-        # Some nearly parallel smooth fans round to the default normal.
+        # On both the inner and outer grids nearly parallel smooth fans round to the default normal.
         # Split only their corner frames and feed the same DEM normal to
         # both sides. Positions, triangles and the lighting target are fixed.
         idx=np.empty(len(mesh.loops),dtype=np.int32)

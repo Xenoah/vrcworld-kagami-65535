@@ -113,7 +113,7 @@ public static partial class KagamiLayout
         solid("Spur B",new Vector3(-22f,-.22f,-15.8f),new Vector3(4.8f,.2f,32.42f));
         solid("Spur C",new Vector3(-22f,-.22f,-35f),new Vector3(11.2f,.2f,6.02f));
         solid("Summit marker",new Vector3(-4f,1.2f,2f),new Vector3(1.5f,2.65f,1.5f));
-        solid("View guard",new Vector3(-22f,.73f,-37.94f),new Vector3(11.2f,1.70f,.09f));
+        solid("View guard",new Vector3(-22f,.819f,-37.94f),new Vector3(11.2f,1.878f,.09f));
         solid("West rail",new Vector3(-24.22f,.39f,-14.1f),new Vector3(.12f,1.04f,35.9f));
         solid("East rail",new Vector3(-19.77f,.39f,-15.8f),new Vector3(.12f,1.04f,32.4f));
         solid("North rail",new Vector3(-19f,.39f,3.81f),new Vector3(10,1.04f,.12f));

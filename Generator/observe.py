@@ -24,7 +24,7 @@ t.links.new(next(n for n in t.nodes if n.type=='R_LAYERS').outputs['Mist'],mix.i
 a=at(0,0,0,1.7);b=at(32,-22.24,-37.21,3.45)
 axis=(b-a).normalized()
 shots=[
-    ('LakeSignal',at(0,4.30,7.5,1.65),a+axis*720,False),
+    ('LakeSignal',at(0,4.26,7.5,1.65),a+axis*720,False),
     ('HumanReply',at(32,-22.99,-37.1,1.1),b-axis*675,True)
 ]
 pair=os.getenv('PAIR')=='1'

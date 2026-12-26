@@ -1,6 +1,6 @@
 # 鏡岳自然技術公園　KAGAMI 65535　山頂 6,553.5 m
 
-**第 3 ルート　M14 制作中**　標高 2,449 m の鏡湖から山頂 6,553.5 m まで、高低差 4,104.5 m、斜面に沿った本線 24 km の VRChat 向け制作プロジェクトです。直前のコースは [第 2 ルート最終版](https://github.com/Xenoah/vrcworld-kagami-8849/tree/27eaf2966e97a46e3dfb69226ff8bbdaf1fa201d) に保存しました。旧名称の KAGAMI 8849 は [以前の標高を使う版](https://github.com/Xenoah/vrcworld-kagami-8849/tree/51d388fff9ee61eb92506f8cb77320d78828ee34) に残っています。
+**第 3 ルート　M14**　標高 2,449 m の鏡湖から山頂 6,553.5 m まで、高低差 4,104.5 m、斜面に沿った本線 24 km の VRChat 向け制作プロジェクトです。直前のコースは [第 2 ルート最終版](https://github.com/Xenoah/vrcworld-kagami-8849/tree/27eaf2966e97a46e3dfb69226ff8bbdaf1fa201d) に保存しました。旧名称の KAGAMI 8849 は [以前の標高を使う版](https://github.com/Xenoah/vrcworld-kagami-8849/tree/51d388fff9ee61eb92506f8cb77320d78828ee34) に残っています。
 
 沢と斜面を回り、氷河と鞍部を経て東稜から山頂へ向かいます。実山の徒歩道を調べ、短い折り返しを滝の上と上部岩場にまとめました。最長の直線帯は 1,170 m から 305 m になりました。[旧版・富士山・槍沢との比較と出典](https://github.com/Xenoah/vrcworld-kagami-8849/blob/main/Tools/Route-study.md) に計測方法を記載しました。制作一式では `Source/Tools/Route-study.md` に収録しています。
 
@@ -69,7 +69,7 @@ CP32 の展望台は幅 11.2 m、奥行き 6 m です。三脚に載せた反射
 
 | 区間 | 登りでの方向 | 分岐道の中心線 | 最小幅 | 最大傾斜 |
 |---|---|---:|---:|---:|
-| CP11 → 12 の岩場 | 右 | 560.72 m | 3.016 m | 14.03° |
+| CP11 → 12 の岩場 | 右 | 560.72 m | 3.016 m | 14.02° |
 | CP14 → 15 の雪渓 | 左 | 564.96 m | 3.013 m | 14.21° |
 | CP25 → 26 の稜線 | 右 | 543.31 m | 3.016 m | 18.32° |
 
@@ -157,7 +157,7 @@ Python と Mono の `mcs`、`mono` を用意し、リポジトリのルートか
 python Tools/regression.py --rebuild
 ```
 
-制作一式の展開後、`Source` から新版の Blender ファイルと LOD 調整前の同じ標高の記録を含めて検査します。Blender が PATH にない場合は環境変数 `BLENDER` に実行ファイルのパスを指定してください。
+制作一式の展開後、`Source` から新版の Blender ファイルと第 3 ルート初回出力の LOD 記録を使って検査します。Blender が PATH にない場合は環境変数 `BLENDER` に実行ファイルのパスを指定してください。
 
 ```sh
 python Tools/regression.py --rebuild --study ../Blender/Kagami-6553p5.blend --reference ../QA/Reference-R3.tsv
@@ -199,6 +199,12 @@ python Tests/budget.py
 - `budget.py` は LOD バイアス 1、垂直視野 60° と 90° の仮定で、50 m ごとの 481 地点で選ばれるメッシュとレンダラーを計数します。視野外の除外前の静的な比較です。操作盤等の追加プリミティブ、パーティクル、文字、描画の結合、追加パスや影は含みません。
 - Blender の配布構成は環境変数 `FIXTURES=both`、`SHOOT=study14` を設定し、`blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py --` で再生成します。撮影する状態は `layout` または `active` でも指定できます。`blender -b --factory-startup --disable-autoexec work/study14/Kagami-6553p5.blend --python-exit-code 1 -P Tests/blender_entry.py` で両状態、起動時のカメラ、床、梯子の足場と地図を確認します。
 
+第 2 ルート最終版と第 3 ルートをそれぞれの道のりに沿って比較すると、60° での最大三角形数は 857,773 枚から 817,048 枚、90° では 663,340 枚から 638,426 枚になりました。最大値の位置も移りました。経路が違うため各測点での優劣は比較していません。`Reference-R3.tsv` は新しい本線で採った基準です。
+
+### 曲がり角から見る新ルート
+
+`blender -b --factory-startup --disable-autoexec work/study14/Kagami-6553p5.blend --python-exit-code 1 -P Generator/turns.py -- lava east cirque` で、滝の上の短い折り返し、東稜、岩壁を巻く道を再撮影できます。視点を各測点の路面から 1.60 m 上に置きます。引数がなければ全 8 地点を撮影します。出力先は Blender ファイル横の `Turns` です。既に同名の画像があれば停止します。
+
 ### 配布用カメラでの再撮影
 
 配布用の 37 枚（各 1,920 × 1,080）は Blender 4.3.2 の Cycles で撮影します。公式 Linux 版で `PORTFOLIO=1` を指定すると、法線とアルベドを使った OpenImageDenoise が有効になり、保存先が `Portfolio` に分かれます。対応していないビルドではこの指定を外してください。検査用の光通信比較にはノイズ低減を使いません。
@@ -232,7 +238,7 @@ CP00 と CP32 を実際の標高に置いたまま、約 13.06 km 先の点灯�
 
 `python Tests/optics.py` は、CP00 中央・受光器前・山頂の展望位置で、目高 1.10 m と 1.65 m、横移動 ±2.25 m を調べます。各位置から中心と二重の円周へ計 714 本を通し、全段階の景観との交差を検査します。中心視野の投影と線形霧の概算を併記します。Unity 側の操作盤、他のプレイヤーによる遮蔽、両眼の知覚、実際の GPU の発色は検査範囲外です。
 
-一括検査中の `Tests/beacons.py` は、通常の 42 地点・目高の組合せに、山頂で前後 3 列、目高 1.10〜1.80 m、左右 7 か所の観測を追加します。重複を除く 217 条件に対し、各 17 本の光線が到着時と操作後の表示物の箱を通るかも調べます。文字、パーティクル、他のプレイヤーによる遮蔽は実機で確認してください。真鍮の目盛りから南の柵の手前に進むと視界が開けます。
+一括検査中の `Tests/beacons.py` は、通常の 42 地点・目高の組合せに、山頂で前後 3 列、目高 1.10〜1.80 m、左右 7 か所の観測を追加します。重複を除く 217 条件に対し、各 17 本の光線が到着時と操作後の表示物の箱を通るかも調べます。さらに、左右 4.50 m、前後 0.34 m、目高 1.10〜1.80 m の範囲から、返信光を包む一辺 15 m の立方体へ向かう光線全体を調べます。柵の前後で光束を囲む直方体と柵の三角形の境界箱の間には、最小で約 14.5 cm の余裕があります。文字、パーティクル、他のプレイヤーによる遮蔽は実機で確認してください。真鍮の目盛りから南の柵の手前に進むと視界が開けます。
 
 `blender -b --factory-startup --disable-autoexec work/study14/Kagami-6553p5.blend --python-exit-code 1 -P Generator/observe.py` で光点の見え方を比較できます。出力は 1920 × 1080、垂直 60° です。湖畔の受光器から右に 1.5 m、目高 1.65 m の送信光と、山頂から左に 0.75 m、目高 1.10 m の手動返信光を撮影します。Cycles の発光面と Mist で半径と線形霧を近似しています。Unity のシェーダーや同期処理の実行結果ではありません。
 

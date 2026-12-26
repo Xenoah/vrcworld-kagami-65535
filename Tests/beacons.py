@@ -17,7 +17,41 @@ def blocked(box,origin,targets):
     far=np.minimum(np.maximum(start,end).min(axis=1),1)
     return int(np.count_nonzero(near<far))
 
+def aperture():
+    # Bound the union of rays for every eye in a rectangular viewing area.
+    # Enclose the 675 m disc in a cube. At each of the two depth limits the
+    # componentwise extrema are at endpoints (linear-fractional interpolation
+    # with positive denominator). Keep both faces of the whole guard assembly.
+    from itertools import product
+    eyes=np.array([local(32,x,h,z) for x,h,z in product((-24.49,-19.99),(1.1,1.8),(-37.44,-37.1))])
+    lake=local(0,0,1.70,0)
+    summit=local(32,-22.24,3.45,-37.21)
+    lamp=summit+(lake-summit)*(675/np.linalg.norm(lake-summit))
+    targets=lamp+np.array(list(product((-7.5,7.5),repeat=3)))
+    station=stations[32,1:4]
+    assert np.allclose(stations[32,5:7],[0,1])
+    eye=eyes[:,None,None,:]-station
+    ray=targets[None,:,None,:]-station-eye
+    assert ray[...,2].max()<-600
+    t=(np.array([-38.02,-37.87])-eye[...,2])/ray[...,2]
+    assert 0<t.min()<=t.max()<.002
+    cloud=(eye+ray*t[...,None]).reshape(-1,3)
+    low,high=cloud.min(axis=0),cloud.max(axis=0)
+    print('Eye box rays at guard in CP32 metres',low.round(3),high.round(3))
+    gaps=[]
+    for name,v,tri in scene('Park.bytes'):
+        if not name.startswith('Lookout_'):continue
+        faces=(v-station)[tri]
+        a,b=faces.min(axis=1),faces.max(axis=1)
+        mask=(a[:,2]<=high[2])&(b[:,2]>=low[2])
+        if not mask.any():continue
+        clearance=np.maximum(low[:2]-b[mask,:2],a[mask,:2]-high[:2]).max(axis=1)
+        gaps.append((clearance.min(),name))
+    assert len(gaps)>=5 and min(gaps)[0]>.1,gaps
+    print('PASS full 4.50 by 0.34 m visitor zone, eye height 1.10 to 1.80 m. Guard margin %.3f m'%min(gaps)[0])
+
 def check():
+    aperture()
     original=list(segments())
     heights=(1.1,1.2,1.3,1.4,1.5,1.6,1.65,1.7,1.8)
     # The nominal 1.10 / 1.65 m points are already in the standard study.
@@ -28,6 +62,12 @@ def check():
         items=list(objects(work/(pose+'.tsv')))
         visible=[b for b in items if b.kind!='text' and b.material!='-']
         assert len(visible)>60
+        guard,=[b for b in items if b.name=='View guard']
+        assert np.linalg.norm(guard.p-local(32,-22,.939,-37.94))<.002
+        assert np.allclose(guard.extent,[5.6,.939,.045],atol=.001)
+        panel,=[b for b in items if b.name=='Receiver']
+        assert np.linalg.norm(panel.p-local(0,2.76,1.501,10.53))<.002
+        assert {key[1] for key,_,_ in original if key[0]==0}=={0,2.76}
         count=0
         for key,eye,targets in original+extra:
             for b in visible:

@@ -251,9 +251,9 @@ def balcony():
     # Keep the optic in its surveyed position. The high sight window accommodates
     # both seated and standing sight lines through the front guard.
     for x in (-27.44,-25.58,-18.42,-16.56):
-        box(navy,(x,-37.94,.838),(.095,.085,1.676))
-        box(gold,(x,-37.94,1.678),(.132,.136,.059))
-    for z,width in [(.117,.083),(1.678,.067)]:
+        box(navy,(x,-37.94,.921),(.095,.085,1.842))
+        box(gold,(x,-37.94,1.844),(.132,.136,.059))
+    for z,width in [(.117,.083),(1.844,.067)]:
         beam(iron,(-27.47,-37.94,z),(-16.53,-37.94,z),width)
     for x in [-27.44,-18.42]:
         for z in [.45,.87]:beam(iron,(x,-37.94,z),(x+1.86,-37.94,z),.039)

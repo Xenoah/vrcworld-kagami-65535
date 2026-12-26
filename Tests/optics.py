@@ -9,7 +9,7 @@ def unit(x):return x/np.linalg.norm(x)
 def segments(summit_z=-37.10,heights=(1.10,1.65)):
     a=local(0,0,1.7,0);b=local(32,-22.24,3.45,-37.21)
     axis=unit(b-a)
-    for cp,offset,z,base,distance in [(0,0,0,a,720),(0,2.8,7.5,a,720),(32,-22.24,summit_z,b,675)]:
+    for cp,offset,z,base,distance in [(0,0,0,a,720),(0,2.76,7.5,a,720),(32,-22.24,summit_z,b,675)]:
         center=base+distance*(axis if cp==0 else -axis)
         for height in heights:
             for side in [-2.25,-1.5,-.75,0,.75,1.5,2.25]:

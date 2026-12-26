@@ -92,7 +92,7 @@ def shoot():
     scene.cycles.seed=2026
     cams=setup()
     names=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else list(cams)
-    prefix=os.getenv('SERIES','M11')
+    prefix=os.getenv('SERIES','M14')
     for key in names:
         cam,p=cams[key]
         path=dest/('Kagami-'+prefix+'-'+key+'.png')

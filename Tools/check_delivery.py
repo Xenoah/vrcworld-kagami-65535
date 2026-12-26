@@ -89,6 +89,7 @@ def check(source, expected=None):
     assert b'PASS four landing camera heights' in data['QA/blender.txt']
     assert 'Blender/Kagami-6553p5.blend' in data
     assert b'PASS route revision 3, summit 6553.5 m' in data['QA/elevation.txt']
+    assert b'PASS full 4.50 by 0.34 m visitor zone' in data['QA/beacons.txt']
     assert b'PASS 217 observation positions' in data['QA/beacons.txt']
     assert b'PASS 75 controls' in data['QA/access.txt']
     assert b'PASS 69 approaches' in data['QA/approach.txt']

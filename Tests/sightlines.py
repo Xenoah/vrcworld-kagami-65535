@@ -40,7 +40,7 @@ def check():
     problems=[]
     for i in (0,32):
         other=32-i
-        for x,z in ([(0,0),(2.8,7.5)] if i==0 else [(-22.24,-37.1),(-21.77,-36.9)]):
+        for x,z in ([(0,0),(2.76,7.5)] if i==0 else [(-22.24,-37.1),(-21.77,-36.9)]):
             for height in (1.1,1.65):
                 origin=local(i,x,height,z);target=local(32,-22.24,3.45,-37.21) if i==0 else local(0,0,1.7,0)
                 blockers=[]
@@ -48,7 +48,7 @@ def check():
                     distance=hit(origin,target,pts,faces)
                     if distance is not None:blockers.append((round(float(distance),2),name))
                 if blockers:problems.append((i,x,height,sorted(blockers)[:3]))
-                print('CP%02d x %.1f z %.1f eye %.2f nearest direct blockers'%(i,x,z,height),sorted(blockers)[:3])
+                print('CP%02d x %.2f z %.2f eye %.2f nearest direct blockers'%(i,x,z,height),sorted(blockers)[:3])
     assert not problems,problems
     print('PASS 8 sight segments across all exported tiers. No Udon or editor-added elements included.')
 if __name__=='__main__':check()
