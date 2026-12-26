@@ -17,7 +17,10 @@ for label,center,size in re.findall(r'solid\("([^"]+)",new Vector3\(([^)]+)\),ne
             center3=','.join([str(float(a)+float(b.split('*')[0])*side),y,z])
             boxes[label+str(side)]=(values(center3),values(size))
     else:boxes[label]=(values(center),values(size))
-assert len(boxes)==15 and all(n in boxes for n in ['Spur A','Spur B','Spur C','Summit marker'])
+assert set(boxes)=={'Spur A','Spur B','Spur C','Summit marker','West rail','East rail',
+                    'North rail','Return rail','View guard','Lookout side-1','Lookout side1',
+                    'Lookout shoulder-1','Lookout shoulder1','Tripod base','Signal desk','Mirror wayfinding'}
+assert np.allclose(boxes['Mirror wayfinding'],[[-9,.94,3.52],[2.2,2.12,.2]])
 assert np.allclose(boxes['Spur C'][1],[11.2,.2,6.02])
 assert 'new Vector3(28,.22f,8.02f)' in source
 boxes['Apron']=(np.array([0,-.23,4]),np.array([28,.22,8.02]))

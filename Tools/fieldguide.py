@@ -1,4 +1,4 @@
-"""Build the Japanese M5 visitor guide from verified data and photographs."""
+"""Build the Japanese M6 visitor guide from verified data and photographs."""
 import io
 import csv,re
 from html import escape
@@ -20,7 +20,7 @@ def field_guide(data,rev):
       ('八千の鞍部','山頂までを測る','SURVEY で照準を重ねます。山頂への直線距離は約 1,686 m。曲がりながら登る道の残り 3 km と比べてみてください。'),
       ('鏡岳山頂','鏡湖へ光を送る','石標の先から木道を左へ。湖畔を見るときは、床の真鍮の目盛りから南の柵に少し近づきます。展望台で X と Y、または ASSIST で照準を合わせて鏡を押します。受光器で手動返信があると青く点灯します。再送は 15 秒後です。')]
     def photo(name,caption):
-        path='Blender/Views/Kagami-M5-'+name+'.png'
+        path='Blender/Views/Kagami-M6-'+name+'.png'
         assert path in data
         return f'<a href="{path}"><img loading="lazy" src="{path}" width="1280" height="720" alt="{escape(caption)}"></a>'
     page='''<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>鏡岳自然技術公園｜9つの観測地点</title>
@@ -30,7 +30,7 @@ h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(1.8rem,4vw,3.4rem);letter-spacing:
 @media(max-width:760px){.cover{display:block}.cover>div{margin-top:20px}.extra{display:block}.extra figure{margin-top:1rem}article{padding:26px 0}p{font-size:.95rem}.wrap{padding:22px 0}svg text{font-weight:bold}}@media print{article{break-inside:avoid}.back{display:none}}
 fieldset,details{margin:1.4rem 0 0;padding:1rem;border:1px solid #9aaea6;min-width:0}summary,legend{font-weight:700}summary,label,input{cursor:pointer}details p{margin:1rem 0}table{width:100%;max-width:48rem;font-variant-numeric:tabular-nums;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #bdcac4;padding:.45rem}#direct:checked~.relay,#relay:checked~.direct,#manual:checked~.auto,#auto:checked~.manual{display:none}fieldset figure{margin-top:1rem;max-width:900px}input{accent-color:#1b6163}label{margin-right:1rem;padding:.24rem}input:checked+label{color:#fff;background:#245954}fieldset{max-width:935px}@media(max-width:500px){td,th{font-size:.78rem;padding:.2rem}details,fieldset{padding:.65rem}}@media print{#direct:checked~.relay,#relay:checked~.direct,#manual:checked~.auto,#auto:checked~.manual{display:block}}
 </style>
-<header><div class="wrap"><b>KAGAMI 8849　/　M5　　BLENDER CYCLES</b><h1>鏡岳自然技術公園</h1><div class="cover">'''+photo('begin','鏡湖の登山口から見る上り道')+'''<div><b>2,449 m　→　8,849 m</b><h2>鏡湖から山頂へ</h2><p>橙の道標を追って、全長 24 km の登山道へ。750 m ごとの休憩地点をたどると、3 km ごとに観測装置が現れます。</p><p>掲載写真は Blender で撮影した静止画です。文字と照明は撮影用で、装置の状態はオフラインの操作試験に基づきます。Unity と VRChat での動作は未検証です。</p></div></div></div></header>
+<header><div class="wrap"><b>KAGAMI 8849　/　M6　　BLENDER CYCLES</b><h1>鏡岳自然技術公園</h1><div class="cover">'''+photo('begin','鏡湖の登山口から見る上り道')+'''<div><b>2,449 m　→　8,849 m</b><h2>鏡湖から山頂へ</h2><p>橙の道標を追って、全長 24 km の登山道へ。750 m ごとの休憩地点をたどると、3 km ごとに観測装置が現れます。</p><p>掲載写真は Blender で撮影した静止画です。文字と照明は撮影用で、装置の状態はオフラインの操作試験に基づきます。Unity と VRChat での動作は未検証です。</p></div></div></div></header>
 <main><h3 id="trail">標高と登山道の距離</h3><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 223" role="img" aria-label="登山道24キロメートルの標高断面。後半に向かって勾配が増す。">'''
     page+=f'<polygon points="32,186 {line} 992,186" fill="#d2e1d9"/><polyline points="{line}" stroke="#21635d" stroke-width="3" fill="none"/>'
     nav=sections=''
@@ -66,13 +66,32 @@ fieldset,details{margin:1.4rem 0 0;padding:1rem;border:1px solid #9aaea6;min-wid
             sections+='<details><summary>山頂と湖畔で試すときの手順</summary><p>山頂からの信号は 6.4 秒後に湖畔へ届きます。送信から 15 秒が経つ前に湖畔の人が返信すると、山頂で青く点灯します。送信から 15 秒後に次の送信ができます。自動受信だけでは青く点灯しません。2 クライアントでの確認は未実施です。</p><p>送信 10 秒後の山頂から見た光を Blender で近似しました。目高 1.65 m、中心から横に 1.50 m 移動し、水平 10°、上下 5° のずれをつけています。画面中央の少し右下を見比べてください。</p>'
             sections+='<fieldset><legend>山頂からの眺めを切り替える</legend><input type="radio" checked id="auto" name="response"><label for="auto">返信なし</label> <input type="radio" id="manual" name="response"><label for="manual">手動返信</label>'
             for state,file,caption in [('auto','auto','自動受信のみ。青い光は現れません。'),('manual','reply','手動で返信したとき。青い点が遠くの稜線のすぐ上に現れます。')]:
-                uri='QA/Kagami-M5-'+file+'.png'
+                uri='QA/Kagami-M6-'+file+'.png'
                 sections+=f'<figure class="{state}"><a href="{uri}"><img src="{uri}" loading="lazy" alt="{caption}" width="1920" height="1080"></a><figcaption>{caption}</figcaption></figure>'
             sections+='</fieldset><a href="QA/photometry.txt">画素の比較</a></details>'
         sections+='</article>'
-    page+='</svg><nav aria-label="観測地点一覧">'+nav+'</nav>'+sections+'</main>'
-    page+='<footer><div class="wrap"><b>M5　/　'+rev[:10]+'</b><p>Blender では「01 Arrival」と「02 Experiment」を切り替えてください。Unity での導入と未実施の実機試験は README にまとめました。</p><a href="README.md">README</a><a href="Blender/Kagami-8849.blend">Blender</a><a href="Kagami-Worlds-Import.zip">Worlds 用データ</a><a href="QA/approach.txt">導線検査</a><a href="QA/beacons.txt">光通信の検査</a><a href="QA/cost.txt">描画量の推計</a></div></footer></html>'
-    assert page.count('<img ')==20 and page.count('<article ')==9
+    page+='</svg><nav aria-label="観測地点一覧">'+nav+'</nav>'
+    def field(name,caption,series='M6'):
+        key='Blender/Trail/Kagami-'+series+'-'+name+'.png'
+        assert key in data
+        return (f'<figure><a href="{key}"><img loading="lazy" width="1440" height="810" src="{key}" alt="{escape(caption)}"></a>'
+                f'<figcaption>{escape(caption)}</figcaption></figure>')
+    page+='<section><h2>橙の一本線と、金色の二本線</h2><p>一本線が本線、金色の二本線が再合流する道です。分岐標識は、白い矢印が本線で橙の線が迂回路です。戻るときは反対の面で左右が入れ替わります。どちらを歩いても、次の CP を通って登山記録を更新します。</p>'
+    pairs=[
+        ('junction','CP11 から 100 m 先の分岐','spur11','右の岩場を通る 565 m の道'),
+        ('divide','CP14 から 100 m 先の分岐','spur14','左に離れる 553 m の雪渓'),
+        ('spur25','CP25 から右の稜線に出る 559 m の道','down','下山時は鏡湖までの残り距離を確認')]
+    for a,b,c,d in pairs:page+='<div class="extra">'+field(a,b)+field(c,d)+'</div>'
+    page+='<div class="extra">'+field('fork','山頂の左手にある光通信の案内。橙で往路、白で復路')+'</div>'
+    page+='<p>記録は読み込み後に有効になります。湖畔の RESUME で任意に最高到達地点へ移ります。空中で直近の接地高から 6 m を超えて落下した場合は、最後に通過した有効な CP に戻ります。</p></section>'
+    page+='<section><h2>標高によって変わる足元と稜線</h2><div class="extra">'+field('timber','標高 2,690 m の針葉樹林')+field('snowline','標高 4,638 m の岩雪境界')+'</div>'
+    page+='<p>下の 6 組は M5 と M6 の地形を同じ位置から撮影したものです。目の高さは 1.60 m、焦点距離は 22 mm。山肌と氷河、案内板、雲海の変化を比べてください。写真を選ぶと原寸で開けます。</p>'
+    for key,alt,place in [('meadow','3,569','風の草原'),('rest','3,768','CP09 のベンチ'),('saddle','4,172','分岐手前の鞍部'),('icefall','5,209','氷河の入口'),('high','7,338','稜線から見た下山路'),('crest','8,557','雲を見下ろす尾根')]:
+        title=f'{place}　{alt} m'
+        page+='<details><summary>'+title+'</summary><div class="extra">'+field(key,'M5　'+title,'M5ref')+field(key,'M6　'+title)+'</div></details>'
+    page+='</section><h2>9 か所の観測装置</h2>'+sections+'</main>'
+    page+='<footer><div class="wrap"><b>M6　/　'+rev[:10]+'</b><p>Blender では「01 Arrival」と「02 Experiment」を切り替えてください。Unity での導入と未実施の実機試験は README にまとめました。</p><a href="README.md">README</a><a href="Blender/Kagami-8849.blend">Blender</a><a href="Kagami-Worlds-Import.zip">Worlds 用データ</a><a href="QA/forks.txt">分岐の検査</a><a href="QA/rests.txt">休憩所の検査</a><a href="QA/approach.txt">導線検査</a><a href="QA/beacons.txt">光通信の検査</a><a href="QA/cost.txt">描画量の推計</a></div></footer></html>'
+    assert page.count('<img ')==41 and page.count('<article ')==9
     for link in re.findall('(?:src|href)="([^"]+)"',page):
         if link.startswith('#'):assert f'id="{link[1:]}"' in page
         else:assert link in data

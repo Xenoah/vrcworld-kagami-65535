@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 8849 M5 archive using the Python standard library.
+"""Read-only check of a KAGAMI 8849 M6 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-8849-M5.zip
+python Tools/check_delivery.py /path/to/Kagami-8849-M6.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -67,13 +67,23 @@ def check(source, expected=None):
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
         assert struct.unpack('>II', raw[16:24]) == (1280, 720)
         assert data['index.html'].count(('src="' + key + '"').encode()) == 1
+    field = [key for key in data if key.startswith('Blender/Trail/') and key.endswith('.png')]
+    assert len(field) == 21
+    pairs = [key for key in field if 'M5ref-' in key]
+    assert len(pairs) == 6
+    for key in pairs: assert key.replace('M5ref-', 'M6-') in field
+    for key in field:
+        assert struct.unpack('>II', data[key][16:24]) == (1440, 810)
+        assert data['index.html'].count(('src="' + key + '"').encode()) == 1
+    assert b'PASS 3 complete loops' in data['QA/forks.txt']
+    assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     for status in ['auto', 'reply']:
-        name = 'QA/Kagami-M5-' + status + '.png'
+        name = 'QA/Kagami-M6-' + status + '.png'
         assert struct.unpack('>II', data[name][16:24]) == (1920, 1080)
         assert ('href="' + name + '"').encode() in data['index.html']
     assert b'PASS paired Cycles frames' in data['QA/photometry.txt']
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified 9 sites, 18 views, 2 signal frames, 25 states, guide and Worlds payload')
+    print('Verified 9 sites, 18 exhibition views, 21 trail views, 2 signal frames, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)

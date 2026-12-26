@@ -52,3 +52,15 @@ for cam in [s.objects['24 • Visitor'],s.objects['24 • relay']]:
              for a in [5.375,6.785] for z in [.935,2.485]]
     assert project(cam,outline)>190
 print('PASS visitor eyes and nine projected readouts plus both radio views. Blender bounds only, no HMD or contrast estimate.')
+# Rig heights are measured against the exported walking meshes after reload.
+branches=[BVHTree.FromPolygons([v.co[:] for v in o.data.vertices],[list(f.vertices) for f in o.data.polygons])
+          for o in s.objects if o.name.startswith('Byway')]
+assert len(branches)==3
+for prefix,expected,floors in [('Trail ',21,ground),('Branch ',3,branches)]:
+    cams=[o for o in s.objects if o.type=='CAMERA' and o.name.startswith(prefix)]
+    assert len(cams)==expected,(prefix,len(cams))
+    for cam in cams:
+        assert abs(cam.data.lens-22)<.001 and cam.data.sensor_width==36
+        heights=[t.ray_cast(cam.location,Vector((0,0,-1)),1.7)[3] for t in floors]
+        assert any(h and abs(h-1.6)<.01 for h in heights),(cam.name,heights)
+print('PASS 21 primary trail views and 3 fork views at 1.60 m, 22 mm lens.')
