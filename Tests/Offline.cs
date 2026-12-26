@@ -1,0 +1,151 @@
+// Offline stand-ins only. Never copy this directory under Unity Assets.
+// The tested implementations are the actual C# files in Unity/Assets/Kagami.
+using System;
+using System.Reflection;
+using System.Linq;
+using UnityEngine;
+using VRC.SDKBase;
+using VRC.SDK3.Persistence;
+
+namespace UnityEngine
+{
+    public enum Space { Self }
+    public class GameObject { public bool active; public void SetActive(bool value){active=value;} }
+    public class TextMesh { public string text; }
+    public class Transform
+    {
+        public Quaternion rotation,localRotation;
+        public Vector3 position,localPosition;
+        public void Rotate(float x,float y,float z,Space s){}
+    }
+    public struct Vector3
+    {
+        public float x,y,z;
+        public Vector3(float a,float b,float c){x=a;y=b;z=c;}
+        public static Vector3 operator -(Vector3 a,Vector3 b){return new Vector3(a.x-b.x,a.y-b.y,a.z-b.z);}
+        public float sqrMagnitude {get{return x*x+y*y+z*z;}}
+    }
+    public struct Quaternion { public static Quaternion Euler(float x,float y,float z){return new Quaternion();} }
+    public static class Time { public static float deltaTime=.01f; }
+    public static class Mathf
+    {
+        public static int Max(int a,int b){return Math.Max(a,b);}
+        public static int Min(int a,int b){return Math.Min(a,b);}
+        public static int RoundToInt(float a){return (int)Math.Round(a);}
+        public static int FloorToInt(float a){return (int)Math.Floor(a);}
+        public static float MoveTowards(float a,float b,float step){return a+Math.Sign(b-a)*Math.Min(Math.Abs(b-a),step);}
+    }
+}
+namespace VRC.SDKBase
+{
+    public static class Utilities { public static bool IsValid(object o){return o!=null;} }
+    public class VRCPlayerApi
+    {
+        public bool isLocal,grounded; public Vector3 pos; public int warps;
+        public bool IsPlayerGrounded(){return grounded;}
+        public Vector3 GetPosition(){return pos;}
+        public void TeleportTo(Vector3 dest,Quaternion q){pos=dest;warps++;}
+    }
+    public static class Networking
+    {
+        public static VRCPlayerApi LocalPlayer=new VRCPlayerApi{isLocal=true};
+        public static double now;
+        public static bool owner=true;
+        public static bool IsOwner(GameObject go){return owner;}
+        public static double GetServerTimeInSeconds(){return now;}
+    }
+}
+namespace VRC.SDK3.Persistence
+{
+    public static class PlayerData
+    {
+        public static int saved,reads,writes;
+        public static bool TryGetInt(VRCPlayerApi p,string key,out int value){reads++;value=saved;return true;}
+        public static void SetInt(string key,int value){saved=value;writes++;}
+    }
+}
+namespace VRC.SDK3.UdonNetworkCalling
+{
+    public class NetworkCallableAttribute:Attribute {public NetworkCallableAttribute(int maxEventsPerSecond=5){}}
+}
+namespace VRC.Udon.Common.Interfaces { public enum NetworkEventTarget {Owner} }
+namespace UdonSharp
+{
+    public enum BehaviourSyncMode {None,Manual}
+    public class UdonBehaviourSyncModeAttribute:Attribute {public UdonBehaviourSyncModeAttribute(BehaviourSyncMode mode){}}
+    public class UdonSyncedAttribute:Attribute {}
+    public class UdonSharpBehaviour
+    {
+        public Transform transform=new Transform();
+        public GameObject gameObject=new GameObject();
+        public virtual void OnPlayerRestored(VRCPlayerApi p){}
+        public virtual void OnPlayerRespawn(VRCPlayerApi p){}
+        public virtual void OnPlayerTriggerEnter(VRCPlayerApi p){}
+        public virtual void OnDeserialization(){}
+        public virtual void Interact(){}
+        public int serializations;
+        public void RequestSerialization(){serializations++;}
+        public void SendCustomEventDelayedSeconds(string name,float delay){}
+        public void SendCustomNetworkEvent(VRC.Udon.Common.Interfaces.NetworkEventTarget target,string name)
+        { GetType().GetMethod(name).Invoke(this,null); }
+    }
+}
+
+public class Offline
+{
+    static int checks;
+    static void Check(bool truth,string title){if(!truth) throw new Exception(title);checks++;}
+    static GameObject[] Lights(int n){return Enumerable.Range(0,n).Select(i=>new GameObject()).ToArray();}
+    static KagamiSignal Link(){return new KagamiSignal{lamps=Lights(9),distant=Lights(9),summit=new TextMesh(),receiver=new TextMesh(),ack=new GameObject(),sight=new Transform(),test=new GameObject()};}
+    static void Transfer(object from,object to)
+    {
+        foreach(var f in from.GetType().GetFields(BindingFlags.Instance|BindingFlags.NonPublic))
+            if (f.GetCustomAttributes(typeof(UdonSharp.UdonSyncedAttribute),false).Length!=0) f.SetValue(to,f.GetValue(from));
+    }
+
+    public static void Main()
+    {
+        var p=Networking.LocalPlayer;
+        var log=new KagamiLog{stations=Enumerable.Range(0,33).Select(i=>new Transform{position=new Vector3(0,i*100,0)}).ToArray(),board=new TextMesh(),resumeLamp=new GameObject()};
+        var gate=new KagamiGate{log=log,number=1};
+        gate.OnPlayerTriggerEnter(new VRCPlayerApi());
+        log.Reach(2);log.Interact();
+        Check(PlayerData.writes==0 && PlayerData.reads==0 && p.warps==0 && !log.resumeLamp.active,"pre-restore");
+        gate.OnPlayerTriggerEnter(p);log.OnPlayerRestored(p);
+        Check(PlayerData.saved==1 && PlayerData.writes==1,"pending progress");
+        log.Reach(3);Check(PlayerData.saved==1,"no skipping");
+        for(int i=2;i<=5;i++)log.Reach(i);
+        log.Reach(4);p.grounded=true;p.pos=new Vector3(0,420,0);log.CheckFooting();p.grounded=false;
+        p.pos.y=414;log.CheckFooting();Check(p.warps==0,"threshold");
+        p.pos.y=413;log.CheckFooting();Check(p.pos.y==400 && PlayerData.saved==5,"downhill recovery");
+        log.OnPlayerRespawn(p);log.Interact();Check(p.pos.y==500,"resume");
+        for(int i=6;i<=32;i++)log.Reach(i);
+        Check(PlayerData.saved==32,"all stations in order");
+        var again=new KagamiLog{stations=log.stations};
+        p.pos.y=-3200;again.OnPlayerRestored(p);Check(p.pos.y==-3200,"never auto-teleport");
+        again.Interact();Check(p.pos.y==3200,"summit after rejoin");
+        PlayerData.saved=33;var bad=new KagamiLog{stations=log.stations};bad.OnPlayerRestored(p);int warps=p.warps;
+        bad.Interact();Check(p.warps==warps,"reject corrupt save");
+        var hub=Link();Networking.now=100;
+        hub.Interact();Check(hub.serializations==0,"misaligned mirror cannot send");
+        hub._Assist();hub.Interact();hub.Interact();Check(hub.serializations==1,"simultaneous relay");
+        var late=Link();Transfer(hub,late);Networking.now+=6;late.OnDeserialization();
+        Check(!late.lamps[0].active && late.lamps[5].active && late.lamps[7].active && !late.lamps[8].active,"late join");
+        late._Receive();Check(late.serializations==0,"arrival required");
+        Networking.now=106.5;late._Receive();late._Receive();late._Sample();
+        Check(late.ack.active && late.serializations==1,"one manual reply");
+        Networking.now=108.81;late._Sample();Check(late.lamps.All(l=>!l.active),"lights expire");
+        Networking.now=115;late._Sample();Check(!late.ack.active,"reply expires");
+        Networking.owner=false;late.Transmit();Check(late.serializations==1,"nonowner cannot mutate");
+        Networking.owner=true;late.Transmit();Check(late.serializations==2,"new owner can send");
+        var hydro=new KagamiHydro{lamps=Lights(3),rotor=new Transform(),gate=new Transform(),needle=new Transform(),meter=new TextMesh()};
+        string[] power={"29.4 W","58.9 W","88.3 W","0.0 W"};
+        for(int j=0;j<4;j++)
+        {
+            hydro.Interact();
+            Check(hydro.lamps.Count(l=>l.active)==(j+1)%4 && hydro.meter.text.Contains(power[j]),"flow step "+j);
+        }
+        hydro.Advance();hydro.Advance();hydro.Load();Check(hydro.lamps.Count(l=>l.active)==1,"load limit");
+        Console.WriteLine("PASS "+checks+" offline assertions. SDK, Udon VM, real time and network transport not exercised.");
+    }
+}
