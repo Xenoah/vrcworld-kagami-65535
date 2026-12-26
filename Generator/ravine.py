@@ -52,6 +52,14 @@ def crown(g,p,h,k,near,widths,root_drop=0.):
         tip=tree(min(1.01,.138+.81*top+((.162-.061*top)*9/whorls if dense else .245-.098*top)))
         foot=p-g.up*root_drop
         g.tube('553D32',foot,tip,h*.017,h*.0015,5)
+        # Enclose each branch in a disk about the trunk foot. Any point
+        # on the main trail is on a segment with half length <= 1.25 m.
+        # At the nearest projection, Pythagoras bounds the distance to
+        # the closer endpoint. Reserve a little extra for float conversion.
+        x,y,_=g.O+g.M@foot
+        nearest2=np.min((g.P[:,1]-x)**2+(g.P[:,3]-y)**2)
+        limit=(nearest2-1.26**2)**.5-2.015
+        assert limit>3
         count=whorls*n
         step=tau*.38196601125
         for j in range(count):
@@ -70,6 +78,14 @@ def crown(g,p,h,k,near,widths,root_drop=0.):
             left=end-r*rng.uniform(.98,1.28)*w-g.up*(.34*w)
             right=end+r*rng.uniform(.98,1.28)*w-g.up*(.34*w)
             verts=[spine,left,end,right]
+            reach=max(np.linalg.norm((q-foot)[:2]) for q in verts)
+            if reach>limit:
+                # Homothety about the root on the stem preserves that
+                # connection, the angle of the fold and all four UVs.
+                offset=np.linalg.norm((spine-foot)[:2])
+                factor=(limit-offset)/(reach-offset)
+                assert .5<factor<1
+                verts=[spine+factor*(q-spine) for q in verts]
             color=colors[1 if j==count-1 or (j%3 and t>.07) else 0]
             g.geom(color,verts,[(0,2,3),(0,1,2)])
         return tip

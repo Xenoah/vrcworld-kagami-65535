@@ -80,6 +80,7 @@ def check(source, expected=None):
     assert b'PASS 160 ice formations' in data['QA/seracs.txt']
     assert b'PASS 39 hills with smooth terrain' in data['QA/blender.txt']
     assert len(assets['Assets/Kagami/Editor/Bough.bytes'])==256*256*4
+    assert b'PASS all branches clear the projected main centreline' in data['QA/needles.txt']
     assert b'PASS 21612 folded boughs' in data['QA/needles.txt']
     assert b'PASS 21612 folded boughs' in data['QA/entry.txt']
     assert b'PASS 21612 drooping boughs' in data['QA/blender.txt']

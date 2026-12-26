@@ -39,6 +39,21 @@ residual=np.linalg.norm(base-(a+s[:,None]*(b-a)),axis=1)
 assert residual.max()<.001 and s.min()>.2 and s.max()<=1.0001
 print('Maximum axis error %.3f mm'%(residual.max()*1000))
 print('PASS 446 fir crowns with 40, 50 or 98 folded branches, maximum projected stem offset %.3f m'%distance.max())
+# Independently find the nearest point on every horizontal route segment
+# to each tree base. Since a convex triangle lies inside the disk of its
+# furthest vertex, this also protects unsampled points of the full limb.
+route=np.loadtxt(folder.parents[3]/'Generator/Route.csv',delimiter=',',skiprows=1)[:,[1,3]]
+d=np.diff(route,axis=0)
+l2=(d*d).sum(axis=1)
+distance=[]
+for p in roots[:,[0,2]]:
+    q=p-route[:-1]
+    k=np.clip((q*d).sum(axis=1)/l2,0,1)
+    distance.append(np.linalg.norm(q-k[:,None]*d,axis=1).min())
+radii=np.linalg.norm((np.asarray(limbs)-a[:,None])[:,:,[0,2]],axis=2).max(axis=1)
+clearance=np.asarray(distance)[t]-radii
+assert clearance.min()>2.,clearance.min()
+print('PASS all branches clear the projected main centreline by at least %.3f m'%clearance.min())
 raw=np.fromfile(folder/'Bough.bytes',dtype=np.uint8).reshape(256,256,4)
 assert raw[:,0,3].max()==raw[:,-1,3].max()==raw[-1,:,3].max()==0
 assert raw[0,128,3]>127 and raw[241:,128,3].max()>200
