@@ -4,6 +4,12 @@
 
 **検証中のソースとインポート用データです。** クラウドで Blender Cycles の撮影、メッシュ検査、簡易 API を使用した C# の操作とシーン構成の試験を実施しました。M3 にあった展示用オブジェクトの型エラーを M4 で修正しました。導入時は M4 以降を使ってください。Unity Editor、Worlds SDK での Udon 変換・ビルド、ClientSim、VRChat 実機、複数人での同期、フレーム時間の確認は残っています。
 
+## M5 の配布ファイル
+
+- 制作一式の ZIP を展開し、`index.html` を開くと、9 地点の観測方法と Blender Cycles の写真をオフラインで確認できます。Git から取得したソースには画像や生成済みファイルを含めていません。
+- `Blender/Kagami-8849.blend` には到着時と操作後の展示、46 台のカメラを保存しました。写真は同じファイルを開き直して撮影しています。
+- `Kagami-Worlds-Import.zip` は Worlds 用の 29 ファイルを含みます。新規シーンの作成と検査は下記の手順で行います。展開した `Source/Tests` の検査用クラスは Unity にコピーしないでください。
+
 ## Worlds プロジェクトへの導入
 
 1. 既存の Unity が起動中なら、その作業が終わるまで待ちます。VCC で新規の Worlds プロジェクトを一つ用意します。設計の参照版は Unity 2022.3.22f1、Worlds SDK 3.10.7 です。Unity 本体と SDK は同梱していません。
@@ -24,13 +30,17 @@
 | 12 | 白雲デッキ | 雲の模型を上げ、見えている峰を数える。 |
 | 16 | 氷河の書庫 | スリットを動かし、気泡の帯を観察する。 |
 | 20 | 星見峠 | 遮光板を閉じ、暗い星を浮かび上がらせる。 |
-| 24 | 雷鳥無線局 | 直接と中継を切り替え、試験音と受信針を確認する。 |
+| 24 | 雷鳥無線局 | RADIO で直接と中継を切り替える。右の日本語図で白い印が移る。音を消しても針と表示で区別できる。 |
 | 28 | 八千の鞍部 | 照準を合わせ、CP32 までの空間直線距離を読む。 |
 | 32 | 鏡岳山頂 | CP32 通過後、石標の奥から左手の木道をたどる。X・Y または ASSIST で合わせ、鏡を押す。9 灯が 0.8 秒間隔で点灯し各 2.4 秒で消灯する。再送間隔は 15 秒。 |
 
 山頂の展望歩廊は 24 km の本線を歩き切った後に選べる寄り道です。遠方の信号を読み取れるよう、湖と山頂の視線上には発光点も置いています。各主展示にある SNOW で降雪、VISTA で雲と遠景の一部を個別に切り替えられます。地形は遠くなるにつれて 3 段階で簡略化し、植生は近・中景を過ぎると消します。歩行面は固定です。
 
-CP04 の水力と CP32 の光・返信は所有者が処理し、残る 6 展示は各人の操作で変化します。自動受信表示は手動の返信がまだないことを示し、麓にいる人数は判定しません。照準は段階式です。M4 の Blender 版は配置確認用の静止状態を含みます。操作・同期・環境音・当たり判定は Unity で構築します。
+CP04 の水力と CP32 の光・返信は所有者が処理し、残る 6 展示は各人の操作で変化します。自動受信表示は手動の返信がまだないことを示し、麓にいる人数は判定しません。照準は段階式です。M5 の Blender 版は配置確認用の静止状態を含みます。操作・同期・環境音・当たり判定は Unity で構築します。
+
+CP24 は尾根の陰で直接の信号が弱くなる状況を想定した模型です。図の上段は直接経路、下段は中継局が受信して再送する経路です。試験音と表示には模擬信号を使い、電波の実測・送信は行いません。
+
+CP32 の展望台は幅 11.2 m、奥行き 6 m です。三脚に載せた反射鏡と操作盤の間を広げ、三脚部分にも当たり判定を設けました。中央の床にある真鍮の目盛りが湖畔を見る位置の目印です。南側の柵の内側から観察してください。
 
 ## Blender での確認
 
@@ -66,6 +76,22 @@ blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py -- 
 - Blender 4.3.2 で `work/field06` に .blend と画像を出力します。撮影用照明・空・材質は Unity の表示と異なります。`SHOOT` で work 内の出力先、`WIDTH` と `SAMPLES` で横幅とサンプル数を指定できます。
 - Mono がある場合は `mcs -out:work/Offline.exe Tests/Offline.cs Unity/Assets/Kagami/*.cs` と `mono work/Offline.exe` でゲームロジックを試験します。Tests は Unity の Assets にコピーしないでください。
 
+## 一括検査
+
+Python と Mono の `mcs`、`mono` を用意し、リポジトリのルートか配布版の `Source` ディレクトリで実行します。出力は `work/review` に残します。
+
+```sh
+python Tools/regression.py --rebuild
+```
+
+制作一式の展開後に、比較用の M4 の記録と Blender ファイルも確認する場合は、`Source` から次を実行します。Blender が PATH にない場合は環境変数 `BLENDER` に実行ファイルのパスを指定してください。
+
+```sh
+python Tools/regression.py --rebuild --study ../Blender/Kagami-8849.blend --reference ../QA/Reference-M4.tsv
+```
+
+オプション `--sdk worlds.zip base.zip` を付けると SDK の静的照合も行います。同一環境でインポート用 ZIP を 2 回作り直し、一致を検査します。検査用の出力先は個別の作業フォルダを使ってください。
+
 ## 配布物から操作と配置を再検査する
 
 Mono の `mcs` と `mono` が利用できる環境で、上の `package.py` まで実行した後に行います。
@@ -74,14 +100,28 @@ Mono の `mcs` と `mono` が利用できる環境で、上の `package.py` ま�
 python Tests/import_entry.py
 python Tests/access.py
 python Tests/approach.py
+python Tests/summit.py
+python Tests/transitions.py
 python Tests/budget.py
 ```
 
 - `import_entry.py` は作業用の空フォルダに配布 ZIP を展開し、元のファイルと一致した場合に C# 全 13 本を検査用コードと組み合わせてコンパイルします。シーン生成処理と参照検査を実行し、9 地点で操作を進め、`work/layout.tsv`、`work/active.tsv`、`work/budget.tsv` を書き出します。テスト側の物理 API は呼ぶと例外になるため、Unity PhysX の合格判定は行いません。
 - `access.py` は初期状態と操作後の各状態について、中心と左右 0.95 m の 3 列を 10 cm 間隔で調べます。操作盤や小物の向きに合わせた箱と上記の立体との交差も検査します。さらに半径 32 cm の通行範囲を測り、操作部正面 1.26 m の足元、目高 1.10 m と 1.65 m の視線も検査します。プレイヤーの動作や体格の違い、他人が遮る場合は実機検査が必要です。
-- `approach.py` は主展示 9 地点の CP 中心から操作位置までの床のつながりを、半径 32 cm、上下左右 4 方向の格子探索で調べます。床、近景の三角形の外接範囲、追加物を対象に、通常 10 cm 刻み、山頂の鏡・操作盤前は 1 cm 刻みで検査します。鏡の台座や X ボタン脇の柵は余裕が小さく、HMD での立ち位置、横移動、複数人でのすれ違いを要確認です。
+- `approach.py` は主展示 9 地点の CP 中心から操作位置までの床のつながりを、半径 32 cm、上下左右 4 方向の格子探索で調べます。床、近景の三角形の外接範囲、追加物を対象に、通常 10 cm 刻み、山頂の鏡・操作盤前は 1 cm 刻みで検査します。M5 の山頂は粗い格子と細い格子の両方で到達を確認します。HMD での立ち位置、横移動、複数人でのすれ違いは実機検査が必要です。
+- `summit.py` は山頂の反射鏡と X・Y・ASSIST の前に立った場合の障害物との距離を、床の端、景観の三角形ごとの外接範囲、装置の向きに合わせた箱から計算します。
+- `transitions.py` は操作試験から出力した 25 ファイルを使います。照準の組合せ 25 通り、水量と負荷 12 通り、各展示の 6 段階の各位置を重ねます。全位置を同時に避けて歩けるか、視線を遮らないかを確認します。水車は一回転で通り得る範囲を軸からの最大半径で囲み、水門との最小すき間を求めます。
 - `budget.py` は LOD バイアス 1、垂直視野 60° と 90° の仮定で、50 m ごとの 481 地点で選ばれるメッシュとレンダラーを計数します。視野外の除外前の静的な比較です。操作盤等の追加プリミティブ、パーティクル、文字、描画の結合、追加パスや影は含みません。
-- Blender の配布構成は環境変数 `FIXTURES=both`、`SHOOT=delivery4` を設定し、`blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py --` で再生成します。撮影する状態は `layout` または `active` でも指定できます。`blender -b --factory-startup --disable-autoexec work/delivery4/Kagami-8849.blend --python-exit-code 1 -P Tests/blender_entry.py` で両状態、起動時のカメラと床を確認します。
+- Blender の配布構成は環境変数 `FIXTURES=both`、`SHOOT=delivery5` を設定し、`blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py --` で再生成します。撮影する状態は `layout` または `active` でも指定できます。`blender -b --factory-startup --disable-autoexec work/delivery5/Kagami-8849.blend --python-exit-code 1 -P Tests/blender_entry.py` で両状態、起動時のカメラと床を確認します。
+
+### 配布用カメラでの再撮影
+
+Blender 4.3.2 で保存した両状態のファイルを使います。次の例では白い印が直接から中継に移ります。既存の写真を上書きしません。別の空フォルダに .blend をコピーして実行してください。末尾の `-- direct relay` を省くと全 18 カットを撮影します。
+
+```sh
+blender -b --factory-startup --disable-autoexec work/delivery5/Kagami-8849.blend --python-exit-code 1 -P Generator/gallery.py -- direct relay
+```
+
+`Tests/visitors.py` は通常の目線のカメラ 9 台で床からの高さと文字枠の投影を検査します。カメラに対して傾いた文字は左右の短い方で高さを測ります。HMD の解像度や実際の視力に基づく判定は含みません。
 
 ## 光通信の視認性を確かめる
 

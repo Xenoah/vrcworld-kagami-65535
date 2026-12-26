@@ -26,10 +26,18 @@ with (src/'Editor/Park.bytes').open('rb') as f:
     assert all(any(x.startswith(key) for x in names) for key in ['Rotor_','BC_','Peak_','Cloud','Lab16','Lab28'])
 def sha(b):return hashlib.sha256(b).hexdigest()
 manifest={str(p.relative_to(root/'Unity')):sha(p.read_bytes()) for p in sorted(paths)}
-with zipfile.ZipFile(bundle,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
-    for key,digest in manifest.items():z.write(root/'Unity'/key,key)
-    z.write(root/'README.md','README.md')
-    z.writestr('SHA256.json',json.dumps(manifest,indent=2))
+# A fixed DOS timestamp and explicit Unix mode avoid machine-specific file
+# metadata. Identical source and generated files can produce identical imports.
+def write(z,name,payload):
+    info=zipfile.ZipInfo(name,(1980,1,1,0,0,0))
+    info.create_system=3
+    info.external_attr=0o100644<<16
+    z.writestr(info,payload,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
+assert len(manifest)==29
+with zipfile.ZipFile(bundle,'w') as z:
+    for key in manifest:write(z,key,(root/'Unity'/key).read_bytes())
+    write(z,'README.md',(root/'README.md').read_bytes())
+    write(z,'SHA256.json',json.dumps(manifest,indent=2).encode())
 with zipfile.ZipFile(bundle) as z:
     assert z.testzip() is None
     for key,digest in manifest.items():assert sha(z.read(key))==digest
