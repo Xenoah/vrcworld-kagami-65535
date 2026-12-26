@@ -76,6 +76,55 @@ public static partial class KagamiLayout
         public readonly Transform root;
         public Band(Transform parent,string key){ root=Node(key,parent,Vector3.zero).transform; }
     }
+    // A tile's border must not get a different lighting normal when its
+    // neighbour changes LOD. All hills share the original 10 m height field.
+    static void HillNormals(Transform parent)
+    {
+        const int width=291,depth=1131;
+        var field=new float[width*depth];
+        var present=new bool[field.Length];
+        var meshes=new List<Mesh>();
+        foreach(var f in parent.GetComponentsInChildren<MeshFilter>(true))
+        {
+            var m=f.sharedMesh;
+            if(!m.name.Contains("Ridge"))continue;
+            meshes.Add(m);
+            if(!m.name.StartsWith("Ridge"))continue;
+            foreach(var p in m.vertices)
+            {
+                int index=Mathf.RoundToInt((p.x+1450f)*.1f)+width*Mathf.RoundToInt((p.z+5650f)*.1f);
+                if(present[index] && field[index]!=p.y)throw new InvalidDataException("Mismatched hill edge");
+                field[index]=p.y;
+                present[index]=true;
+            }
+        }
+        if(meshes.Count!=117 || Array.IndexOf(present,false)>=0)throw new InvalidDataException("Incomplete hill grid");
+        var normals=new Vector3[field.Length];
+        for(int z=0;z<depth;z++)
+        for(int x=0;x<width;x++)
+        {
+            int left=Mathf.Max(0,x-1),right=Mathf.Min(width-1,x+1);
+            int front=Mathf.Max(0,z-1),back=Mathf.Min(depth-1,z+1);
+            float dx=(field[right+width*z]-field[left+width*z])/(10f*(right-left));
+            float dz=(field[x+width*back]-field[x+width*front])/(10f*(back-front));
+            normals[x+width*z]=new Vector3(-dx,1,-dz).normalized;
+        }
+        foreach(var m in meshes)
+        {
+            var points=m.vertices;
+            var values=new Vector3[points.Length];
+            for(int i=0;i<values.Length;i++)
+            {
+                var p=points[i];
+                int index=Mathf.RoundToInt((p.x+1450f)*.1f)+width*Mathf.RoundToInt((p.z+5650f)*.1f);
+                if(field[index]!=p.y)throw new InvalidDataException("Coarse hill edge drift");
+                values[i]=normals[index];
+            }
+            m.normals=values;
+            EditorUtility.SetDirty(m);
+        }
+    }
+
     static void ObjectBands(Transform parent)
     {
         // 750 m trail sections and 900 m relief tiles retain independent scenery meshes.
@@ -115,6 +164,7 @@ public static partial class KagamiLayout
                 groups[key].byLevel[tier].Add(renderer);
             }
         }
+        HillNormals(parent);
         foreach(var pair in groups)
         {
             var band=pair.Value;

@@ -170,7 +170,7 @@ namespace UnityEngine
     public class Mesh
     {
         public string name;public Rendering.IndexFormat indexFormat;
-        public Vector3[] vertices;public Vector2[] uv;public int[] triangles;public Bounds bounds;
+        public Vector3[] vertices,normals;public Vector2[] uv;public int[] triangles;public Bounds bounds;
         public void RecalculateNormals(){}
         public void RecalculateBounds()
         {
@@ -308,6 +308,7 @@ namespace UnityEditor
 {
     public class MenuItem:Attribute {public MenuItem(string n){}}
     public static class EditorApplication {public static bool isPlayingOrWillChangePlaymode,isCompiling;}
+    public static class EditorUtility {public static void SetDirty(object asset){}}
     public static class AssetDatabase
     {
         public static string CreateFolder(string a,string b){return a+"/"+b;}
@@ -740,8 +741,41 @@ public class SceneTest
                 count++;
             }
         }
-        // 1,143 primary meshes, 156 visibility meshes and the two reusable atlas sheets.
-        Assert(count==meshes.Length && count==1143+156+2 && bytes==13187844,"compact geometry");
+        // Count and size independently from both source streams. The
+        // two atlas sheets add four triangles reused across ten displays.
+        int expected=2;long expectedBytes=24;
+        foreach(var file in new[]{"Park","Views"})
+        using(var stream=new BinaryReader(File.OpenRead("Assets/Kagami/Editor/"+file+".bytes")))
+        {
+            Assert(new string(stream.ReadChars(4))=="KAG1","geometry file");
+            while(stream.BaseStream.Position<stream.BaseStream.Length)
+            {
+                stream.ReadBytes(46);
+                int n=stream.ReadInt32(),t=stream.ReadInt32();
+                stream.BaseStream.Seek((n+t)*12L,SeekOrigin.Current);
+                expectedBytes+=t*6L;expected++;
+            }
+            Assert(stream.BaseStream.Position==stream.BaseStream.Length,"whole stream");
+        }
+        Assert(count==meshes.Length && count==expected && bytes==expectedBytes,"compact geometry");
+        var seen=new bool[291*1131];
+        var normals=new Vector3[seen.Length];
+        int patches=0,joins=0;
+        foreach(var m in meshes.Where(x=>x.name.Contains("Ridge")))
+        {
+            patches++;
+            Assert(m.normals.Length==m.vertices.Length,"surface shading");
+            for(int i=0;i<m.vertices.Length;i++)
+            {
+                var v=m.vertices[i];var n=m.normals[i];
+                int k=(int)((v.x+1450)/10)+291*(int)((v.z+5650)/10);
+                Assert(Mathf.Abs(n.sqrMagnitude-1)<.00001f && n.y>.01f,"normal direction");
+                if(seen[k]){Assert(Vector3.Distance(normals[k],n)==0,"surface normal seam");joins++;}
+                else {seen[k]=true;normals[k]=n;}
+            }
+        }
+        Assert(patches==117 && seen.All(v=>v) && joins>100000,"hill sample coverage");
+        Console.WriteLine("PASS 117 hill meshes share the same lighting normals at "+joins+" repeated samples.");
         Console.WriteLine("PASS "+count+" distinct 16-bit meshes, "+bytes+" bytes of raw indices in them. No driver measurement.");
     }
 

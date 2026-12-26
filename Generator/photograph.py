@@ -178,6 +178,27 @@ def shader(col,name):
                     inp['Emission Strength'].default_value=.115
     return ma
 
+def hill_normals(objects):
+    import numpy as np
+    dem=np.full((1131,291),np.nan)
+    samples=[]
+    for obj in objects:
+        mesh=obj.data
+        pts=np.empty(3*len(mesh.vertices),dtype=np.float32)
+        mesh.vertices.foreach_get('co',pts)
+        x,z,y=pts.reshape(-1,3).T
+        row=((z+5650)/10).astype(int)
+        col=((x+1450)/10).astype(int)
+        dem[row,col]=y
+        samples.append((mesh,row,col))
+    assert np.isfinite(dem).all() and len(samples)==39
+    dz,dx=np.gradient(dem,10.)
+    normals=np.stack([-dx,-dz,np.ones_like(dem)],axis=2)
+    normals/=np.linalg.norm(normals,axis=2,keepdims=True)
+    for mesh,row,col in samples:
+        mesh.normals_split_custom_set_from_vertices(normals[row,col].tolist())
+        mesh.update()
+
 with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
     assert f.read(4)==b'KAG1'
     while h:=f.read(54):
@@ -188,11 +209,13 @@ with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
         mesh.from_pydata(verts,[],faces);mesh.update()
         mesh.materials.append(shader(col,name))
         key=name.split('_')[0].rstrip('0123456789')
+        if key.startswith('Ridge'):key='Ridge'
         o=link(bpy.data.objects.new(name,mesh),key)
         if key in ('Massif','Lake','Skirt','Ridge','CloudBelt','Cloud','Crags','Horizon','Backbank','Berm','Byway'):
             for p in mesh.polygons:p.use_smooth=True
         if key in ('BC','Peak','Rotor','Falls') and col in ('CA873D','FFCC7B','193643','884932','384853'):
             b=o.modifiers.new('Fine edge','BEVEL');b.width=.009;b.segments=2;b.limit_method='ANGLE'
+hill_normals(coll['Ridge'].objects)
 state=os.getenv('FIXTURES','none')
 if state not in ('none','layout','active','both'):raise ValueError(state)
 if state!='none':
