@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M21 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M22 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M21.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M22.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -27,7 +27,7 @@ def read_checked(source, inner=False):
         assert 'SHA256.json' not in hashes
         expected = set(hashes) | {'SHA256.json'}
         if inner:
-            assert len(hashes) == 36
+            assert len(hashes) == 37
             expected.add('README.md')
             assert all(name.startswith('Assets/Kagami/') for name in hashes)
         assert expected == set(names)
@@ -83,6 +83,10 @@ def check(source, expected=None):
     assert b'PASS 39 hillside tiles' in data['QA/hillside.txt']
     assert b'PASS 160 ice formations' in data['QA/seracs.txt']
     assert b'PASS 39 hills with smooth terrain' in data['QA/blender.txt']
+    assert len(assets['Assets/Kagami/Editor/Gravel.bytes'])==512*512*2
+    assert b'PASS 262144 paired gravel texels' in data['QA/entry.txt']
+    assert b'PASS gravel clusters and 10 mips' in data['QA/treads.txt']
+    assert b'PASS gravel tile with three Strata channels sampled' in data['QA/blender.txt']
     assert len(assets['Assets/Kagami/Editor/Bough.bytes'])==256*256*4
     assert b'PASS all branches clear the projected main centreline' in data['QA/needles.txt']
     assert b'PASS 21612 folded boughs' in data['QA/needles.txt']
@@ -137,7 +141,8 @@ def check(source, expected=None):
     assert b'PASS 115020 first-hit pairs' in data['QA/waymarks.txt']
     assert b'PASS 962 primary shafts' in data['QA/waymarks.txt']
     assert data['index.html'].count(b'name="wand" type="radio"')==2
-    assert len(images)==14 and images==expected_images
+    assert data['index.html'].count(b'name="pebbles" type="radio"')==2
+    assert len(images)==18 and images==expected_images
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
@@ -147,7 +152,7 @@ def check(source, expected=None):
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     assert data['index.html'].count(b'<svg ')==11
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 3, 9 sites, 14 Cycles views, 11 charts, 25 states, guide and Worlds payload')
+    print('Verified route 3, 9 sites, 18 Cycles views, 11 charts, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)
