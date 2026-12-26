@@ -14,7 +14,7 @@
 
 ## 歩き方と観測装置
 
-全員が CP00 に到着します。主展示の間隔は 3 km。中間の休憩地点にも橙の旗とベンチがあります。必須のワープは設けず、順番に通過した最高地点を `kagami_route1_highest` に記録します。復元後、湖畔の RESUME から任意に再開します。6 m 超の空中落下は直近の通過地点、メニューのリスポーンは麓を想定しています。
+全員が CP00 に到着します。左前の両面標識には CP 番号と標高があり、上り側には山頂まで、下り側には鏡湖までの残距離が出ます。主な観測地点の日本語表記は自作の線画です。主展示の間隔は 3 km。中間の休憩地点にも橙の旗とベンチがあります。必須のワープは設けず、順番に通過した最高地点を `kagami_route1_highest` に記録します。復元後、湖畔の RESUME から任意に再開します。6 m 超の空中落下は直近の通過地点、メニューのリスポーンは麓を想定しています。
 
 | CP | 場所 | 操作 |
 |---|---|---|
@@ -44,7 +44,7 @@ python Tests/visibility.py
 python Tests/lookout.py
 python Tests/sightlines.py
 python Tools/package.py
-blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py -- water falls ice radio access summit ledge
+blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py -- begin cp04 descent water falls ice radio access summit ledge
 ```
 
 - `build.py` は提供キットの生成器で中心線を復元し、Route.csv・Stations.csv・原型 Park.bin を SHA-256 で照合してから景観とオリジナルの環境音 8 点を生成します。原型と拡張後の Park.bytes は異なるファイルです。
@@ -52,7 +52,7 @@ blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py -- 
 - `visibility.py` は全 32 区間の左右両端と 3 段階の斜面の一致を検査します。`lookout.py` は展望歩廊の床・柵と景観の干渉を 3 列で検査します。`sightlines.py` は全 LOD を含む地形で湖畔と展望台の各 2 地点から目の高さ 1.10 m・1.65 m の直線を調べます。Unity 側での追加物、霧、視力や視野角の影響は含みません。
 - 任意の `python Tests/sdk_surface.py worlds.zip base.zip` は `dnfile` と正規の 3.10.7 アーカイブを使用します。ファイルのハッシュ、公開名と一部の引数の個数を比較します。Unity での型検査や Udon 変換は別途必要です。
 - `package.py` は `work/Kagami-Worlds-Import.zip` に必要なインポート用ファイルを収め、各ファイルを再読込してハッシュを確認します。
-- Blender 4.3.2 で `work/field03` に .blend と画像を出力します。撮影用照明・空・材質は Unity の表示と異なります。`SHOOT` で work 内の出力先、`WIDTH` と `SAMPLES` で横幅とサンプル数を指定できます。
+- Blender 4.3.2 で `work/field04` に .blend と画像を出力します。撮影用照明・空・材質は Unity の表示と異なります。`SHOOT` で work 内の出力先、`WIDTH` と `SAMPLES` で横幅とサンプル数を指定できます。
 - Mono がある場合は `mcs -out:work/Offline.exe Tests/Offline.cs Unity/Assets/Kagami/*.cs` と `mono work/Offline.exe` でゲームロジックを試験します。Tests は Unity の Assets にコピーしないでください。
 
 ## 残る実機検査

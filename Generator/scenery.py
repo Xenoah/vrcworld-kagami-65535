@@ -436,7 +436,7 @@ def alpine():
                     rock(['42789E','64B7CF','98D6E5'][k],(j*(w+6.7),rnd(-4,4),k*3.8-2),(4.7,12.5,6),i)
     for i in range(1,32):
         frame(i*300,'Rest%02d'%i)
-        banner((-3.94,1.6,0),2.8)
+        banner((-3.94,1.6,0),3.98,-1)
         for y in [-1.8,-.48]:box(iron,(-3.81,y,.23),(.5,.14,.46))
         for j in range(3):box(planks[j],(-4+j*.19,-1.14,.48),(.17,1.96,.09))
         box(cedar,(-4.12,-1.14,.81),(.1,1.96,.24))
@@ -669,5 +669,7 @@ def save():
     print('Visibility meshes',len(detail))
     print('Park',count,'meshes',tri,'triangles',OUT.stat().st_size,'bytes')
 if __name__=='__main__':
-    camp();summit();falls();alpine();foothills();instruments();strata();guides();balcony();backcountry();save()
-
+    camp();summit();falls();alpine();foothills();instruments();strata();guides();balcony();backcountry()
+    import lettering
+    lettering.install(P[::300],frame,box,geom)
+    save()

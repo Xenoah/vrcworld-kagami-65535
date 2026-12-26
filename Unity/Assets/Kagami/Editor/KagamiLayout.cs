@@ -192,10 +192,10 @@ public static partial class KagamiLayout
         var renderer=go.GetComponent<MeshRenderer>();
         if(name.StartsWith("Massif")||name.StartsWith("Ridge")||name.StartsWith("Skirt"))
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-        if(name.StartsWith("Guides")||name.StartsWith("Rest")||name.StartsWith("BC_")||name.StartsWith("Falls_")||name.StartsWith("Peak_")||name.StartsWith("Lab"))
+        if(name.StartsWith("Board")||name.StartsWith("Guides")||name.StartsWith("Rest")||name.StartsWith("BC_")||name.StartsWith("Falls_")||name.StartsWith("Peak_")||name.StartsWith("Lab"))
         {
             var level=go.AddComponent<LODGroup>();
-            float reach=name.StartsWith("Rest")?90f:350f;
+            float reach=name.StartsWith("Board")?75f:name.StartsWith("Rest")?90f:350f;
             var b=renderer.bounds;
             level.localReferencePoint=go.transform.InverseTransformPoint(b.center);
             level.size=2f;
@@ -258,11 +258,12 @@ public static partial class KagamiLayout
             t.rotation=Quaternion.LookRotation(dir);pts[i]=t;
             if(i==0||i==32)
                 Block("Apron",geo,p+(i==0?-1:1)*dir*4f-Vector3.up*.11f,t.rotation,new Vector3(28,.22f,8.02f),Paint("9D7047"),true).GetComponent<MeshRenderer>().enabled=false;
-            var sign=Block("Progress",t,p+Vector3.up*1.45f-t.right*3f,t.rotation,new Vector3(1.65f,.77f,.09f),navy,false);
-            Label(sign.transform,string.Format("CP {0:00}   /   {1:0} m\n{2:0.00} km",i,a[4],a[0]/1000f),Vector3.back*.058f,.022f).transform.SetParent(t,true);
+            float boardX=i==32?3.14f:-3.14f, boardZ=i==0?3.49f:.08f;
+            var board=Node("Board support",t,t.TransformPoint(boardX,.89f,boardZ)).AddComponent<BoxCollider>();
+            board.size=new Vector3(2.13f,2.03f,.19f);
             if(i%4==0)
             {
-                var lamp=Block("Relay "+(i/4),misc,p+Vector3.up*2.12f-t.right*3f,t.rotation,Vector3.one*.44f,orange,false);
+                var lamp=Block("Relay "+(i/4),misc,t.TransformPoint(boardX,2.2f,boardZ),t.rotation,Vector3.one*.44f,orange,false);
                 lamp.SetActive(false);lamps[8-i/4]=lamp;
             }
         }

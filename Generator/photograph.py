@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','field03')
+out=root/'work'/os.getenv('SHOOT','field04')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -121,6 +121,13 @@ views={'base':camera('00 • Mirror camp',0,(.2,-6.9,2.8),(-.8,14,7.75),18.5),
        'radio':camera('24 • Mountain relay',24,(-1.5,-12,2.08),(-2.1,5,5.5),19),
        'overlook':camera('32 • Looking back',32,(7,-21,49),(-65,-165,-91),21),
        'falls':camera('04 • Turbine',4,(.72,-6.5,1.61),(4.24,1,2.35),24)}
+for i in range(0,33,4):
+    x=3.14 if i==32 else -3.14;y=3.49 if i==0 else .08
+    views['cp%02d'%i]=camera('%02d • Trail register'%i,i,(x+.32,y-2.33,1.57),(x,y,1.52),32)
+views['descent']=camera('19 • Descent',19,(-3.18,2.38,1.66),(-3.14,.08,1.51),32)
+views['begin']=camera('00 • First waypoint',0,(-.58,-1.45,1.6),(-1.55,5.6,2.67),23)
+views['cloud']=camera('12 • Cloud shelf',12,(.33,-4.07,1.58),(3.72,.79,1.9),27)
+views['stars']=camera('20 • Stars',20,(2.11,-2.7,1.43),(3.65,.96,1.82),32)
 def softbox(view,delta,target,size,watts,color):
     data=bpy.data.lights.new('Soft light '+view,'AREA')
     data.energy=watts;data.color=color;data.shape='DISK';data.size=size
@@ -155,4 +162,3 @@ for name in (sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else views):
     s.view_settings.exposure=0 if name=='falls' else -.25
     s.render.filepath=str(out/('Kagami-'+name+'.png'))
     bpy.ops.render.render(write_still=True)
-
