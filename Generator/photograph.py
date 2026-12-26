@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study27')
+out=root/'work'/os.getenv('SHOOT','study28')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -571,6 +571,7 @@ views['begin']=camera('00 • First waypoint',0,(-.58,-1.45,1.6),(-1.55,5.6,2.67
 # 60 degrees vertically at 16:9. Eye heights follow the floor after settling.
 views['arrival']=camera('00 • Arrival',0,(0,0,1.65),(0,8,1.65),17.537)
 views['seated']=camera('00 • Seated',0,(0,0,1.10),(-4,7,1.10),17.537)
+views['ready']=camera('00 • Start panel',0,(2.87,1.72,1.57),(3.04,4.31,1.405),23)
 views['cloud']=camera('12 • Cloud shelf',12,(.33,-4.07,1.58),(3.72,.79,1.9),27)
 views['stars']=camera('20 • Stars',20,(2.11,-2.7,1.43),(3.65,.96,1.82),32)
 for cp,eye,target,lens in [

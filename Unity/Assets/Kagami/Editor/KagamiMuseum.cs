@@ -30,10 +30,10 @@ public static partial class KagamiLayout
     static void Museum(Transform[] pts,KagamiSignal signal)
     {
         var start=pts[0];
-        var volume=LocalBox(start,"Local sound",new Vector3(3.78f,1.15f,3f),new Vector3(1.12f,.42f,.13f),Paint("183744"),true);
+        var volume=LocalBox(start,"Local sound",new Vector3(3.04f,.687f,4.30f),new Vector3(1.46f,.36f,.22f),Paint("276D68"),true);
         var sound=volume.AddUdonSharpComponent<KagamiSound>();
         sound.stations=pts;
-        sound.display=Label(volume.transform,"AUDIO   /   ON",Vector3.back*.08f,.019f);
+        sound.display=Label(volume.transform,"AUDIO   /   ON",Vector3.back*.121f,.020f);
         var names=new[]{"Lake","Falls","Meadow","Ice","Ridge"};
         sound.beds=new AudioSource[names.Length];
         for(int i=0;i<names.Length;i++)

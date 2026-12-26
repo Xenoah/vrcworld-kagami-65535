@@ -288,8 +288,9 @@ def balcony():
         x=-13.6+i*3.88
         box(cedar,(x,-7.67,.46),(.16,.16,.92))
         box(gold,(x,-7.67,.95),(.195,.195,.06))
-        if i<7:
-            for z in [.41,.815]:tube(iron,(x,-7.67,z),(x+3.88,-7.67,z),.021)
+    # Two taut lines through all eight posts. Only the terminal caps are
+    # needed. Joining the segments preserves both radii and endpoints.
+    for z in [.41,.815]:tube(iron,(-13.6,-7.67,z),(-13.6+7*3.88,-7.67,z),.021)
 
 def summit():
     frame(9600,'Peak')
@@ -657,7 +658,17 @@ def furniture():
         for s in [-1,1]:box(iron,(x+s*.269,y,2.195),(.04,.18,.204))
     frame(0,'Mount00')
     frame_box(2.76,10.64,1.7,1.272,.98)
-    frame_box(2.94,3.17,3.08,1.32,.91)
+    # Stack the two clickable faces clear of the optical axis. The crown
+    # is below the lowest sight ray from the start, even for a seated eye.
+    frame_box(3.04,4.47,1.84,1.43,1.86)
+    frame(0,'Board00')
+    stroke,write=lettering.painter(3.04,4.414,1,geom)
+    write('鏡岳',-.765,2.060,.226)
+    write('6553.5 m',-.161,2.079,.184,'F38F3A')
+    # An inlaid chevron echoes the trail registers without another material.
+    for z in (1.914,1.972):
+        for side in (-1,1):
+            stroke('F38F3A',(side*.832,z-.025),(side*.770,z+.016),.013)
     frame(1200,'Mount04')
     box(cedar,(2.72,-2.54,1.16),(2.22,.085,.41))
     frame(9600,'Mount32')

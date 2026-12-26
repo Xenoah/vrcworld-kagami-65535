@@ -343,10 +343,10 @@ public static partial class KagamiLayout
         RenderSettings.ambientLight=new Color(.59f,.67f,.76f);
         RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=250;RenderSettings.fogEndDistance=13800;
         RenderSettings.fogColor=new Color(.65f,.78f,.9f);
-        var kiosk=Block("Resume",misc,start.position+new Vector3(2.32f,1.2f,3),start.rotation,new Vector3(1.55f,.85f,.22f),navy,true);
+        var kiosk=Block("Resume",misc,start.position+new Vector3(3.04f,1.34f,4.30f),start.rotation,new Vector3(1.62f,.74f,.22f),navy,true);
         var log=kiosk.AddUdonSharpComponent<KagamiLog>();
-        log.stations=pts;log.board=Label(kiosk.transform,"LOADING...",Vector3.back*.12f,.021f);
-        log.resumeLamp=Block("Ready",misc,kiosk.transform.position+Vector3.up*.54f,Quaternion.identity,new Vector3(1.3f,.1f,.1f),orange,false);
+        log.stations=pts;log.board=Label(kiosk.transform,"LOADING...",Vector3.back*.12f,.020f);
+        log.resumeLamp=Block("Ready",misc,kiosk.transform.position+Vector3.up*.47f,Quaternion.identity,new Vector3(1.3f,.1f,.1f),orange,false);
         log.resumeLamp.SetActive(false);
         Crossings(passes,misc,log);
         UdonSharpEditorUtility.CopyProxyToUdon(log);

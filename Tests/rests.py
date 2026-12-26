@@ -11,6 +11,18 @@ from lettering import direction,spur,NAMES,register
 
 def check():
     models=[(n,v,t,v.min(0),v.max(0)) for n,v,t in scene('Park.bytes')]
+    # Both rails follow the original post centres. Confirm the continuous
+    # tubular mesh spans all eight posts with only two end rings per cable.
+    (verts,tri),=[(v,t) for n,v,t,*_ in models if n=='Pier_384853']
+    v=verts-stations[0,1:4]
+    for level in [.410,.815]:
+        radius=np.linalg.norm(v[:,1:3]-[level,-7.67],axis=1)
+        selected=np.abs(radius-.021)<.0005
+        assert selected.sum()==18 and selected[tri].all(1).sum()==32
+        assert np.allclose(np.sort(v[selected,0]),np.repeat([-13.60,13.56],9),atol=.0005)
+        span=v[tri[selected[tri].all(1)],0]
+        assert ((span.max(1)-span.min(1))>27.15).sum()==18
+    print('PASS 2 uninterrupted pier cables, 27.16 m each and 64 triangles in total.')
     states={k:list(objects(work/(k+'.tsv'))) for k in ('layout','active')}
     rays=visits=0
     for i in range(33):
@@ -57,6 +69,9 @@ def check():
             board,=[b for b in boxes if b.name=='Board support' and b.kind=='solid']
             assert np.linalg.norm(board.p-local(i,x,1.01,z))<.002,(i,board.p)
             if i==0:
+                rail,=[b for b in boxes if b.name=='Camp lake rail']
+                assert np.allclose(rail.p-row[1:4],[0,.46,-7.67],atol=.001)
+                assert np.allclose(rail.extent,[13.60,.47,.065],atol=.001)
                 lights=[b for b in boxes if b.name=='Camp lantern']
                 posts=[b for b in boxes if b.name=='Camp banner']
                 assert len(lights)==6 and len(posts)==2
