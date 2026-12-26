@@ -125,6 +125,7 @@ public static partial class KagamiLayout
         }
         solid("Tripod base",new Vector3(-19.85f,.33f,-35.86f),new Vector3(1.28f,.9f,1.28f));
         solid("Signal desk",new Vector3(-18.12f,.69f,-35.48f),new Vector3(1.61f,1.60f,.29f));
+        solid("Mirror wayfinding",new Vector3(-9,.94f,3.52f),new Vector3(2.2f,2.12f,.2f));
         var sign=LocalBox(t,"Mirror walk",new Vector3(-9,1.1f,3.52f),new Vector3(2.2f,.65f,.14f),Paint("173545"));
         Label(sign.transform,"<   SIGNAL MIRROR   50 m",Vector3.back*.084f,.019f);
         foreach(float x in new[]{-9.85f,-8.15f})
@@ -287,8 +288,12 @@ public static partial class KagamiLayout
             board.size=new Vector3(2.13f,2.03f,.19f);
             if(i>0 && i<32)
             {
-                var seat=Node("Bench",t,t.TransformPoint(-3.84f,.32f,-1.14f)).AddComponent<BoxCollider>();
-                seat.size=new Vector3(.625f,.88f,1.96f);
+                var seat=Node("Bench",t,t.TransformPoint(-3.84f,.35f,-1.14f)).AddComponent<BoxCollider>();
+                seat.size=new Vector3(.69f,.94f,1.96f);
+                var guard=Node("Rest rail",t,t.TransformPoint(-4.37f,.47f,-.1f)).AddComponent<BoxCollider>();
+                guard.size=new Vector3(.16f,1.18f,4.8f);
+                var flag=Node("Rest banner",t,t.TransformPoint(-3.94f,1.87f,1.6f)).AddComponent<BoxCollider>();
+                flag.size=new Vector3(.117f,3.98f,.117f);
             }
             if(i%4==0)
             {

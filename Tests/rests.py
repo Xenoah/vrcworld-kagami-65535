@@ -1,0 +1,71 @@
+"""Routes to rest bays and both sides of signs, using the exported geometry.
+The clearances are sampled with the same conservative disc as approach.py.
+"""
+import sys, numpy as np
+from itertools import product
+from access import objects,station,work,visibility
+from approach import ground,flood
+from sightlines import local,scene,stations
+sys.path.insert(0,str(work.parent/'Generator'))
+from lettering import direction,spur,NAMES
+
+def check():
+    models=[(n,v,t,v.min(0),v.max(0)) for n,v,t in scene('Park.bytes')]
+    states={k:list(objects(work/(k+'.tsv'))) for k in ('layout','active')}
+    rays=visits=0
+    for i in range(33):
+        row=stations[i]
+        span=52 if i==32 else 17
+        near=[m for m in models if np.all(m[3]<row[1:4]+span) and np.all(m[4]>row[1:4]-span)]
+        data=ground(i,near)
+        _,support,_,step,tree=data
+        def cell(x,z):
+            d,j=tree.query(local(i,x,0,z))
+            assert d<=step*.72,(i,x,z,d)
+            return j
+        x=3.14 if i==32 else -3.14
+        z=3.49 if i==0 else .08
+        targets=[]
+        for side in [1,-1]:
+            title,km,arrow=direction(i,side)
+            assert title==(NAMES[i//4] if i%4==0 else ('山頂へ' if side>0 else '鏡湖へ'))
+            assert km==abs(row[0]-stations[32 if side==1 else 0,0])/1000 and arrow==side
+            # Both sides, at the CP approach rather than through a bench.
+            a=np.sign(x)*1.3;b=z-side*2.2
+            targets.append((a,b))
+            for eye,h,dx in product([1.1,1.65],[1.30,1.74],[-.82,0,.82]):
+                ray=local(i,a,eye,b),local(i,x+dx,h,z-side*.114)
+                blocks=list(visibility(*ray,near))
+                assert not blocks,(i,side,eye,h,dx,blocks)
+                rays+=1
+        if i==32:
+            targets.extend((x,z) for x,z,_,_ in spur())
+            targets.append((-22.2,-36.5))
+            for eye,dx in product([1.1,1.65],[-.86,0,.86]):
+                ray=local(i,-2.64,eye,-5),local(i,-9+dx,1.81,3.409)
+                blocks=list(visibility(*ray,near))
+                assert not blocks,(i,'mirror',eye,dx,blocks)
+                rays+=1
+        elif i>0:
+            targets.extend([(-2.8,-1.6),(-2.8,-1.1),(-2.8,-.7)])
+            for a,b in product([-4.5,-4.2],np.arange(-2.6,2.51,.1)):
+                assert support[cell(a,b)],(i,'rail footing',a,b)
+        for key,items in states.items():
+            boxes=[b for b in items if station(b)==i]
+            region=flood(i,data,boxes)
+            start=region[cell(0,0)]
+            assert start,(i,key,'centre')
+            if 0<i<32:
+                for part,p,q in [('Bench',-3.84,-1.14),('Rest rail',-4.37,-.1),('Rest banner',-3.94,1.6)]:
+                    box,=[b for b in boxes if b.name==part and b.kind=='solid']
+                    assert np.linalg.norm((box.p-local(i,p,0,q))[[0,2]])<.002
+                    assert abs(box.p[1]-box.extent[1]-row[2])<.002
+                    assert np.dot(box.rotation[2],row[[5,5,6]]*[1,0,1])>.99999
+            if i==32:assert any(b.name=='Mirror wayfinding' and b.kind=='solid' for b in boxes)
+            for a,b in targets:
+                assert region[cell(a,b)]==start,(i,key,'unreachable',a,b)
+                visits+=1
+        print('CP%02d'%i,len(targets),'destinations per pose')
+    print('PASS 31 guarded rest stops, 66 board faces, 22 spur markers,',visits,'approaches and',rays,'rays against exported meshes. No SDK or PhysX.')
+
+if __name__=='__main__':check()

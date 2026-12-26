@@ -5,6 +5,11 @@ A space lifts the pen. The line strokes become geometry, no font dependency.
 
 NAMES=('鏡湖','裏見の滝','風の草原','白雲','氷河','星見峠','無線局','測量','鏡岳')
 GLYPHS={
+    '山':'262ddd d6de 717d 2d2e',
+    '頂':'1262 323d2e1d 71f1 b1a4 747bebe474 77e7 79e9 9c6e ccfe',
+    'へ':'1955a9fd',
+    '光':'7176 2345 d3b5 17e7 575b3d1e 979ebeecec',
+    '通':'1124 17474b1e 4b7dee 62d298 7486 6c66e6ecdc 68e8 6aea a6ac',
     '0':'42a2c4cbad4d2b2442',
     '1':'35727d 3dbd',
     '2':'2342a2c4c68a2dcd',
@@ -127,6 +132,16 @@ def painter(x,y,side,geom):
             left+=w*1.115 if ch!='.' else w*.74
     return stroke,write
 
+def direction(i,side):
+    assert 0<=i<=32 and side in (-1,1)
+    destination='山頂へ' if side>0 else '鏡湖へ'
+    return (NAMES[i//4] if i%4==0 else destination),(.75*(32-i if side>0 else i)),side
+
+def spur():
+    for i,x in enumerate([-3.35,-5.17,-7,-9,-11,-13,-15,-17,-19,-21]):
+        yield x,[.48,.48,1.23,1.94][min(3,i)],-1,0
+    for i in range(12):yield -22,.75-3*i,0,-1
+
 def install(stations,frame,box,geom):
     dark='143440';accent='F38F3A';wood='884932'
     for i,row in enumerate(stations):
@@ -141,20 +156,38 @@ def install(stations,frame,box,geom):
         for side in [-1,1]:
             stroke,write=painter(x,y,side,geom)
             write('CP %02d'%i,-.948,1.64,.213,accent)
-            title=NAMES[i//4] if i%4==0 else 'KAGAMI'
-            write(title,-.07,1.63,.223 if i%4==0 else .2)
+            title,remain,arrow=direction(i,side)
+            write(title,-.07,1.63,.223 if i%4==0 else .245)
             stroke(accent,(-.949,1.52),(.937,1.52),.01)
             write('%d m'%round(row[4]),-.946,1.209,.194)
             # Destination and distance are relative to this side of the sign.
-            ascending=side==1
-            remain=24-i*.75 if ascending else i*.75
             if remain==0:
                 write('KAGAMI',.095,1.212,.177,accent)
             else:
-                for shift in [0,.071]:
-                    stroke(accent,(-.045,1.26+shift),(.049,1.34+shift),.023)
-                    stroke(accent,(.049,1.34+shift),(.14,1.26+shift),.023)
+                for shift in [-.036,.036]:
+                    base=1.331+shift
+                    for end in [-.045,.14]:
+                        stroke(accent,(end,base-.04*arrow),(.049,base+.04*arrow),.023)
                 write('%.2f km'%remain,.216,1.238,.135)
+    # Japanese cap above the English Unity sign. Strokes face the arrival.
+    frame(9600,'Board32')
+    box(dark,(-9,3.52,1.812),(2.2,.19,.54))
+    box(accent,(-9,3.52,2.105),(2.23,.205,.046))
+    stroke,write=painter(-9,3.52,1,geom)
+    write('光通信',-.36,1.637,.366)
+    for q in [(-.66,1.955),(-.66,1.663),(-.46,1.809)]:
+        stroke(accent,(-.912,1.809),q,.044)
+    # Low enamel strips along the spur. Amber points to the mirror,
+    # ivory to CP32. Both routes pass south of the survey monument.
+    frame(9600,'Lookout')
+    for x,y,dx,dy in spur():
+        for side,c in [(1,'FF691D'),(-1,'FAECD0')]:
+            a=x-dy*.32*side;b=y+dx*.32*side
+            box(dark,(a,b,.011),(.47,.47,.018))
+            for s in (-1,1):
+                pts=[(a+side*(dx*k-dy*s*w),b+side*(dy*k+dx*s*w),.022)
+                     for k,w in [(.151,0),(-.055,.16),(-.159,.16),(.047,0)]]
+                geom(c,pts,[(0,1,2,3)[::s]])
     # The two routes are permanently visible with the volume down. A separate
     # Udon-driven marker sits to the left of the currently selected row.
     frame(7200,'Lab24')

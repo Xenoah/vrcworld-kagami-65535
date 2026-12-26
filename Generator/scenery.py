@@ -438,6 +438,14 @@ def alpine():
         for y in [-1.8,-.48]:box(iron,(-3.81,y,.23),(.5,.14,.46))
         for j in range(3):box(planks[j],(-4+j*.19,-1.14,.48),(.17,1.96,.09))
         box(cedar,(-4.12,-1.14,.81),(.1,1.96,.24))
+        for y in [-1.8,-.48]:box(iron,(-4.12,y,.537),(.08,.092,.686))
+        # The handrail sits inside the narrowest 4.7 m half-width landing.
+        for y in (-2.42,-.1,2.22):
+            box(cedar,(-4.37,y,.53),(.119,.117,1.06))
+            box(iron,(-4.37,y,.093),(.157,.155,.186))
+            box(amber,(-4.37,y,.927),(.128,.126,.081))
+        for z in (.30,.65):box(iron,(-4.37,-.1,z),(.049,4.64,.055))
+        box(planks[1],(-4.37,-.1,1.101),(.154,4.79,.088))
 def instruments():
     # Human-scale operations are installed by the editor on the right of the clear path.
     for cp in (8,12,16,20,24,28):
