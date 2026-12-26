@@ -1,0 +1,86 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEditor;
+using UnityEngine.SceneManagement;
+using VRC.SDK3.Components;
+using Object = UnityEngine.Object;
+
+// Run from a clean VCC Worlds project with no other scene loaded.
+public static class KagamiAudit
+{
+    static void Require(bool ok,string failure)
+    {
+        if (!ok) throw new InvalidOperationException("Kagami verification: "+failure);
+    }
+    static T[] All<T>() where T : Component
+    {
+        var scene=SceneManager.GetActiveScene();
+        return scene.GetRootGameObjects().SelectMany(root=>root.GetComponentsInChildren<T>(true)).ToArray();
+    }
+    static bool Exact(Vector3 a,Vector3 b)
+    {
+        return a.x==b.x && a.y==b.y && a.z==b.z;
+    }
+    [MenuItem("Tools/Kagami/Verify generated trail")]
+    public static void Verify()
+    {
+        var desc=All<VRCSceneDescriptor>().Single();
+        Require(desc.spawns.Length==1 && desc.spawns[0].name=="CP00" && desc.spawnRadius==0 &&
+                Mathf.Abs(desc.RespawnHeightY+3300)<.01f,"entry point");
+        var log=All<KagamiLog>().Single();
+        Require(log.stations.Length==33 && log.stations[0]==desc.spawns[0] && log.stations.All(x=>x!=null),"station table");
+        var gates=All<KagamiGate>().OrderBy(x=>x.number).ToArray();
+        Require(gates.Length==33,"gate count");
+        for(int i=0;i<33;i++)
+        {
+            var box=gates[i].GetComponent<BoxCollider>();
+            Require(gates[i].number==i && gates[i].log==log && box && box.enabled && box.isTrigger,"gate "+i);
+        }
+        var link=All<KagamiSignal>().Single();
+        Require(link.lamps.Length==9 && link.lamps.All(x=>x!=null) && link.distant.Length==9 &&
+                link.distant.All(x=>x!=null) && link.chime && link.sight && link.receiver && link.summit,"signal");
+        var hydro=All<KagamiHydro>().Single();
+        Require(hydro.rotor.childCount>0 && hydro.lamps.Length==3 && hydro.meter && hydro.gate && hydro.needle,"turbine");
+        var labs=All<KagamiInstrument>().OrderBy(x=>x.checkpoint).ToArray();
+        Require(labs.Length==6,"intermediate exhibits");
+        for(int i=0;i<6;i++)Require(labs[i].checkpoint==8+i*4 && labs[i].actuator && labs[i].display,"lab "+i);
+        Require(All<KagamiSound>().Single().beds.All(x=>x.clip),"sound clips");
+        var floors=All<MeshCollider>().Where(x=>x.name.StartsWith("Deck_")).OrderBy(x=>x.name).ToArray();
+        Require(floors.Length==32,"deck count");
+        Physics.SyncTransforms();
+        Vector3 left=Vector3.zero,right=Vector3.zero;
+        int hits=0;
+        for(int j=0;j<32;j++)
+        {
+            var floor=floors[j];
+            Require(floor.enabled && floor.gameObject.activeInHierarchy && !floor.isTrigger && !floor.convex,"floor disabled "+j);
+            Vector3[] v=floor.sharedMesh.vertices;
+            Require(v.Length==602 && floor.sharedMesh.triangles.Length==1800,"topology "+j);
+            if(j!=0) Require(Exact(left,v[0]) && Exact(right,v[1]),"seam "+j);
+            left=v[600];right=v[601];
+            for(int k=0;k<300;k++)
+            {
+                Vector3 a=(v[k*2]+v[k*2+1])*.5f;
+                Vector3 b=(v[k*2+2]+v[k*2+3])*.5f;
+                for(int n=0;n<10;n++)
+                {
+                    Vector3 pt=floor.transform.TransformPoint(Vector3.Lerp(a,b,(n+.5f)*.1f));
+                    RaycastHit hit;
+                    if(!floor.Raycast(new Ray(pt+Vector3.up,Vector3.down),out hit,2f) || hit.normal.y<.91f || Mathf.Abs(pt.y-hit.point.y)>.12f)
+                        throw new InvalidDataException("Deck ray at CP"+j+" + "+(k*2.5f+n*.25f)+" m");
+                    hits++;
+                }
+            }
+        }
+        Debug.Log("Kagami geometry pass: "+hits+" PhysX rays, 31 seams, 33 gates, 9 exhibits. Test the player and networking in Build & Test.");
+    }
+
+    public static void GenerateAndVerify()
+    {
+        if(!Application.isBatchMode) throw new InvalidOperationException("Use Tools/Kagami in interactive mode");
+        KagamiLayout.Create();
+        Verify();
+    }
+}
