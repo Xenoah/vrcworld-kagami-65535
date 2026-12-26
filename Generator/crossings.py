@@ -74,19 +74,37 @@ def install(park):
             noise=ridge*np.clip((len(a)-ids-4)/8,0,1)
             g=b+out*(3.37+noise+.58*np.sin(ids*.33))[:,None]-up*(1.02-.37*noise)[:,None]
             stone='7398AD' if ice else '595958'
-            strip(a,e,-side,stone);strip(b,g,side,stone)
-            strip(g,g+out*(13+2.84*noise)[:,None]-up*39,side,stone)
-            strip(e,e-out*(width*4)-up*31,-side,stone)
-            # Break up the snow lip away from each level deck. These wedges
-            # have no collision and stay outside the tested approach strip.
+            strip(a,e,-side,stone)
+            # Fold the shoulder itself. A ridge vertex belongs to both adjacent
+            # panels, so neither an open bottom nor an overlapping cap is visible.
+            # Two raised sections replace each former four-triangle wedge.
+            spine = {}
             for j in range(10,len(a)-6,4):
                 if j%5==0:continue
-                q=j if name=='A' else len(a)-1-j
-                x=out[q];t=np.cross(up,x)
-                p=b[q]+x*(1.53+.37*sin(j*1.6))-up*.42
-                peak=p+x*.76+up*(1.21+.69*cos(j*.88))
-                pts=[p-x*.98-t*2.7,p+x*2.55-t*2,p+x*2.03+t*2.37,p-x*.98+t*2.42,peak]
-                park.geom(stone,pts,[(0,1,4),(1,2,4),(2,3,4),(3,0,4)])
+                k=j if name=='A' else len(a)-1-j
+                amount=1.29+.57*cos(j*.88)
+                for q,scale in ((k,1.),(k+1,.65+.28*sin(j*.57))):
+                    t=.52+.115*sin(q*.36)
+                    spine[q]=b[q]+(g[q]-b[q])*t+up*amount*scale
+            pts=list(b)+list(g)
+            index={q:len(pts)+i for i,q in enumerate(spine)}
+            pts.extend(spine.values())
+            faces=[]
+            for i in range(len(b)-1):
+                # Split a panel on its existing outer-to-inner diagonal.
+                j=i+1
+                u,v=i+len(b),j+len(b)
+                left=[(i,index[i],j),(index[i],u,j)] if i in index else [(i,u,j)]
+                right=[(u,v,index[j]),(u,index[j],j)] if j in index else [(u,v,j)]
+                if i in index and j in index:
+                    # Follow the high crest through the panel instead of
+                    # cutting across its base with the old diagonal.
+                    left=[(i,index[i],j),(index[i],index[j],j)]
+                    right=[(index[i],u,index[j]),(u,v,index[j])]
+                faces.extend(tri[::side] for tri in left+right)
+            park.geom(stone,pts,faces)
+            strip(g,g+out*(13+2.84*noise)[:,None]-up*39,side,stone)
+            strip(e,e-out*(width*4)-up*31,-side,stone)
             park.group='Guides%d'%cp
             for j in range(5,len(a)-3,10):
                 k=j if name=='A' else -1-j

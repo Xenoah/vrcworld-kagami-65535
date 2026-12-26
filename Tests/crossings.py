@@ -83,6 +83,47 @@ def check(cp,side):
         assert np.allclose(fence.extent,[2.115,.54,.16],atol=.001)
         assert abs(wall.p[1]-a[1]-3.6)<.001 and abs(fence.p[1]-b[1]-.54)<.001
 
+def shoulders(cp):
+    """The four open banks must meet the whole inner or outer edge of a path.
+    Welding is only for topology analysis. Unity retains flat normals on seams.
+    """
+    from collections import Counter
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    verts,tri=next(mesh for name,mesh in geometry.items() if name.startswith('Rampart%d_'%cp))
+    unique,indices=np.unique(verts,axis=0,return_inverse=True)
+    faces=indices.reshape(-1)[tri]
+    a,b,c=unique[faces].transpose(1,0,2)
+    normal=np.cross(b-a,c-a)
+    assert (normal[:,1]>=0).all() and np.min(np.linalg.norm(normal,axis=1))>.001
+    edges=np.vstack([faces[:,[0,1]],faces[:,[1,2]],faces[:,[2,0]]])
+    count=Counter(tuple(sorted(e)) for e in edges)
+    assert len(set(map(tuple,edges)))==len(edges) and max(count.values())==2
+    graph=coo_matrix((np.ones(len(edges)),edges.T),shape=(len(unique),len(unique)))
+    parts,labels=connected_components(graph,directed=False)
+    assert parts==4
+    lut={tuple(p):j for j,p in enumerate(unique)}
+    covered=set()
+    for suffix in 'AB':
+        route=next(mesh[0] for name,mesh in geometry.items() if name.startswith('Pass%d%s_'%(cp,suffix)))
+        for side in [0,1]:
+            bank=[lut[tuple(p)] for p in route[side::2]]
+            assert len(set(labels[bank]))==1
+            covered.add(labels[bank[0]])
+            assert all(count[tuple(sorted(pair))]==1 for pair in zip(bank,bank[1:]))
+    assert len(covered)==4 and sum(value==1 for value in count.values())==4*(len(bank)*2+2)
+    # Each component is a topological disk. No detached caps or internal rings.
+    for i in range(parts):
+        v=np.count_nonzero(labels==i)
+        e=sum(labels[p]==i for p,q in count)
+        t=np.count_nonzero(labels[faces[:,0]]==i)
+        assert v-e+t==1
+    print('CP%02d four connected shoulders, %d triangles, no detached cap or interior holes'%(cp,len(tri)))
+
+shoulders(17)
+shoulders(19)
+
 check(17,-1)
 check(19,1)
 prisms=np.vstack(probes)
