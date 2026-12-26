@@ -32,3 +32,4 @@ OUT.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(GEN / 'Stations.csv', OUT / 'Stations.csv')
 assert hashlib.sha256((GEN/'Park.bin').read_bytes()).hexdigest() == 'd710f64542c5607858b6e1a4366f1e3d79104944027390379ef7ef6f4320413f'
 subprocess.run([sys.executable, str(GEN/'scenery.py')],check=True)
+subprocess.run([sys.executable, str(ROOT/'Tools/ambience.py')], check=True)

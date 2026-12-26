@@ -4,8 +4,8 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'
-out.mkdir(exist_ok=True)
+out=root/'work'/os.getenv('SHOOT','latest')
+out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
 s.name='KAGAMI 8849'
@@ -109,6 +109,10 @@ def camera(name,index,pos,target,lens):
 views={'base':camera('00 • Mirror camp',0,(.2,-6.9,2.8),(-.8,14,7.75),18.5),
        'optics':camera('00 • Receiver',0,(3.42,6.5,1.62),(.66,13.8,1.85),28),
        'summit':camera('32 • Return',32,(8.4,-6.25,2.08),(13.6,-11.5,.72),21),
+       'ice':camera('16 • Ice archive',16,(1.16,-4.4,1.63),(3.3,1.1,2.25),24),
+       'grass':camera('08 • Wind',8,(-.22,1.9,1.55),(-3.36,6.1,2.41),18),
+       'radio':camera('24 • Mountain relay',24,(-1.5,-12,2.08),(-2.1,5,5.5),19),
+       'overlook':camera('32 • Looking back',32,(7,-21,49),(-65,-165,-91),21),
        'falls':camera('04 • Turbine',4,(.72,-6.5,1.61),(4.24,1,2.35),24)}
 def softbox(view,delta,target,size,watts,color):
     data=bpy.data.lights.new('Soft light '+view,'AREA')
@@ -119,6 +123,9 @@ def softbox(view,delta,target,size,watts,color):
 softbox('base',(10,-2,12),(-9,11,-11),9,5200,(1,.65,.34))
 softbox('falls',(6,-3,5),(-4,4,-6),5,1450,(1,.7,.42))
 softbox('falls',(7,7,8),(-3,-3,-6),6,2700,(.63,.82,1.0))
+softbox('ice',(2,1,6),(0,3,-6),4,1450,(.51,.85,1.))
+softbox('ice',(-4,6,6),(2,0,-6),8,2600,(.22,.61,1.))
+softbox('grass',(-1,-3,5),(0,6,-7),6,2150,(1,.71,.49))
 s.camera=views['base']
 s.use_nodes=True
 t=s.node_tree;t.nodes.clear()

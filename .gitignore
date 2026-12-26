@@ -35,3 +35,4 @@ Generator/Check.txt
 *.blend
 *.bytes
 Unity/Assets/Kagami/Editor/Stations.csv
+Unity/Assets/Kagami/Sound/*.wav

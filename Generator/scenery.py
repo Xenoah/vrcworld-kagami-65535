@@ -318,6 +318,170 @@ def alpine():
         for y in [-1.8,-.48]:box(iron,(-3.81,y,.23),(.5,.14,.46))
         for j in range(3):box(planks[j],(-4+j*.19,-1.14,.48),(.17,1.96,.09))
         box(cedar,(-4.12,-1.14,.81),(.1,1.96,.24))
+def instruments():
+    # Human-scale operations are installed by the editor on the right of the clear path.
+    for cp in (8,12,16,20,24,28):
+        frame(cp*300,'Lab%02d'%cp)
+        x=3.65
+        for side in [-1,1]:
+            for y in [.26,1.62]:
+                box(navy,(x+side*1.42,y,.52),(.11,.11,1.02))
+                box(gold,(x+side*1.42,y,.09),(.25,.25,.16))
+        box(cedar,(x,.95,1),(3.21,1.67,.17))
+        box(navy,(x,.95,1.088),(3.13,1.61,.041))
+        for y in [.167,1.73]:box(gold,(x,y,1.124),(3.21,.042,.045))
+        for side in [-1,1]:
+            tube(navy,(x+side*1.55,1.66,1.1),(x+side*1.55,1.66,2.82),.065)
+            tube(gold,(x+side*1.55,1.66,2.83),(x+side*1.55,1.66,2.97),.079)
+        box(navy,(x,1.66,2.63),(3.15,.16,.38))
+        if cp==8:
+            # Hollow fabric wind sock facing the lee side.
+            for i in range(2):
+                q=v(-4.65,5.15+i*4,0)
+                tube(iron,q,q+up*4.34,.062,.037)
+                tube(gold,q+up*4.32,q+up*4.48,.081)
+                for j in range(7):
+                    a=q+v(.2+j*.24,0,4.36-.07*j);b=a+v(.24,0,-.07)
+                    tube(amber if j%2==0 else white,a,b,.30-.024*j,.276-.024*j,16)
+            tube(gold,(x,.94,1.07),(x,.94,1.54),.084,.045)
+            for j in range(32):
+                a=tau*j/32
+                d=v(cos(a),sin(a),0)
+                p=v(x,.94,1.13)
+                beam(rim,p+d*.67,p+d*(.51 if j%4==0 else .61),.024)
+            for i in range(260):
+                xx=R.choice([-1,1])*rnd(7.5,11);y=rnd(-15,15)
+                for k in range(5):
+                    a=v(xx+rnd(-.35,.35),y+rnd(-.35,.35),-1.14)
+                    tube(R.choice(['81944C','9F9846','C1AA54']),a,a+v(.55,.07,rnd(.85,1.8)),.058,.004,3)
+        if cp==12:
+            for j in range(5):
+                q=v(x+(j-2)*.54,.98,1.11)
+                h=.22+j*.175
+                tube('628398',q,q+up*h,.37,.027,7)
+                tube(white,q+up*h*.71,q+up*h+.017*up,.12,.013,7)
+        if cp==16:
+            for j in range(16):
+                a=v(x-1.28+j*.16,.85,1.55)
+                tube(['3A9AC7','88DFEA','73C9D6','97DDEE'][j%4],a,a+.156*right,.311,n=32)
+                if j%3==0:
+                    for k in range(6):
+                        d=v(.045+rnd(0,.06),-.293,rnd(-.1,.1))
+                        rock(white,a+d,(.016,.014,.021),k)
+            for side in [-1,1]:
+                q=v(x+1.29*side,.85,1.55)
+                tube(gold,q-.072*right,q+.072*right,.379,n=36)
+                beam(navy,q,q-.44*up,.18)
+            for j in range(160):
+                y=rnd(-84,85);side=R.choice([-1,1])
+                xx=side*(rnd(9.3,12.7) if abs(y)<38 else rnd(5.5,8.4))
+                a=v(xx,y,-4-rnd(0,3));b=a+v(-.8*side,rnd(-1,1),rnd(8,18))
+                tube(R.choice(['5785A7','69ACCF','9DE0E7','C2F2EF']),a,b,rnd(1.5,2.38),rnd(.38,1.6),6)
+                tube('C6ECF4',b,b+up*rnd(.45,2.1),.82,.032,6)
+        if cp==20:
+            box('0B172E',(x,1.43,1.8),(2.93,.18,1.34))
+            for j in range(22):
+                q=v(x+rnd(-1.26,1.26),1.32,rnd(1.23,2.32))
+                tube('B1DDEE',q,q-.021*fwd,rnd(.006,.022),n=7)
+            for s in [-1,1]:box(navy,(x+s*1.49,.8,1.82),(.09,1.28,1.45))
+            box(navy,(x,.8,2.48),(3.05,1.4,.12))
+        if cp==24:
+            for i in range(2):
+                q=v(-5.55,3.2+5.05*i,0)
+                for k in [-1,1]:
+                    beam(iron,q+right*k*.71,q+up*10+right*k*.22,.109)
+                    for j in range(9):
+                        beam(cedar,q+up*j+right*k*(.71-.049*j), q+up*(j+1)-right*k*(.66-.049*j),.047)
+                for j in range(9):beam(navy,q+up*j-right*(.72-.049*j),q+up*j+right*(.72-.049*j),.072)
+                tube(gold,q+up*9.6,q+up*12,.055)
+                tube(amber,q+up*12,q+up*12.28,.115)
+                for j in range(5):tube(iron,q+up*(9+j*.32)-right*.75,q+up*(9+j*.32)+right*.75,.024)
+            box(navy,(x,1.03,1.58),(2.34,.62,.95))
+            for j in range(24):
+                box(gold,(x-1.01+j*.089,.71,1.78),(.021,.036,.16 if j%3==0 else .08))
+            for s in [-1,1]:
+                tube(iron,(x+s*.77,.71,1.41),(x+s*.77,.55,1.41),.186,n=32)
+                tube(gold,(x+s*.77,.57,1.41),(x+s*.77,.51,1.41),.136,n=32)
+        if cp==28:
+            q=v(x,.87,1.71)
+            tube(gold,q-up*.62,q,.069)
+            tube(navy,q-fwd*.57,q+fwd*.56,.221,n=32)
+            for j in [-1,1]:
+                tube(gold,q+fwd*j*.47,q+fwd*j*.61,.248,n=32)
+                tube('9CDFEC',q+fwd*j*.61,q+fwd*j*.618,.197,n=32)
+            for j in [-1,1]:tube(iron,q+right*j*.13,q+right*j*.369,.09,n=16)
+
+def spire(base,tip,r,seed):
+    # Stratified rock with a wind-scoured cap and an asymmetric silhouette.
+    n=10
+    rng=random.Random(seed)
+    a0=rng.random()*tau
+    ring=[(a0+tau*(i+rng.uniform(-.27,.27))/n,rng.uniform(.64,1.28)) for i in range(n)]
+    drifts=[rng.uniform(-.06,.09) for i in range(n)]
+    previous=[]
+    for j,(level,w) in enumerate([(0,1.27),(.34,.91),(.64,.55),(.85,.31),(.98,.084)]):
+        layer=[]
+        for i,(a,r0) in enumerate(ring):
+            t=level+drifts[i]*(.11 if j==4 else 1)+rng.uniform(-.024,.024)
+            radius=r*w*r0*rng.uniform(.84,1.15)
+            layer.append(base*(1-t)+tip*t+v(radius*cos(a+level*.31),radius*sin(a+level*.31),0))
+        if j:
+            for i in range(n):
+                k=(i+1)%n
+                c=rng.choice(['637384','49586F','657886','566E82'])
+                if tip[2]>-540 and (j==4 or (j==3 and rng.random()<.48)):
+                    c=rng.choice(['BADEE7','D3EBF5','EDF5FA'])
+                geom(c,[previous[i],previous[k],layer[k],layer[i]],[(0,1,2,3)])
+        previous=layer
+    geom('D3EBF5' if tip[2]>-540 else '637384',previous,[list(range(n))])
+
+def strata():
+    global group,M,O
+    M=np.eye(3);O=np.zeros(3)
+    # Broken cloud banks, with a gap over the sight line between receiver and summit.
+    for j in range(12):
+        group='Cloud%02d'%j
+        for i in range(47):
+            x=rnd(1330 if j%6<=1 else 510,4120)*(-1 if j<6 else 1)
+            y=-1640+(j%6)*1130+rnd(-390,390)
+            h=-1470+rnd(-92,44)
+            rock(R.choice(['AEC5DB','DEE9F2','CBDDEB']),(x,y,h),(rnd(155,440),rnd(210,610),rnd(65,187)),i)
+    # Layered spires, visible in both directions, outside the playable corridor.
+    for side in [-1,1]:
+        for j in range(8):
+            group='Crags%d%02d'%(side+1,j)
+            for i in range(22):
+                y=rnd(-4700+j*1320,-3400+j*1320)
+                x=side*rnd(1560,4890)
+                base=np.interp(y,P[:,3],P[:,2])-rnd(980,1480)
+                height=rnd(650,2150);peak=min(base+height,3070)
+                q=v(x,y,base);r=rnd(215,550)
+                tip=v(x+rnd(-300,300),y+rnd(-290,290),peak)
+                for k in range(4):
+                    p=q+v(rnd(-.68,.68)*r,rnd(-.68,.68)*r,-160)
+                    end=tip+v(rnd(-.25,.25)*r,rnd(-.25,.25)*r,-rnd(0,232))
+                    if end[2]-p[2]<10:continue
+                    spire(p,end,r,9388+side*5000+j*120+i*4+k)
+
+    # Three circumferential ranges close the far clip under a downward-looking sky.
+    for j in range(3):
+        radii=[7780,9580,11600]
+        n=480
+        rs=[radii[j]+260*sin(k*tau*7/n+j*3)+430*sin(k*tau*4/n)+rnd(-170,170) for k in range(n)]
+        hs=[430+j*920+370*sin(k*tau*13/n+j)+270*sin(k*tau*31/n+3*j)+rnd(-270,270)for k in range(n)]
+        for band in range(4):
+            group='Horizon%d%d'%(j,band);pts=[];faces=[]
+            for k in range(n//4*band,n//4*(band+1)+1):
+                i=k%n;a=tau*i/n;d=v(cos(a),sin(a),0)
+                for off,h in [(-1180,-7300),(-650,hs[i]-1100),(-260,hs[i]-380),(0,hs[i])]:
+                    pts.append(d*(rs[i]+off)+up*h)
+                t=len(pts)-4
+                if t:
+                    for u in range(3):faces.append([t+u-4,t+u-3,t+u+1,t+u])
+            geom(['607990','91A9BC','BACDE0'][j],pts,faces)
+    group='HorizonValley'
+    geom('667E91',[(-13000,-13000,-6500),(13000,-13000,-6500),(13000,13000,-6500),(-13000,13000,-6500)],[(0,1,2,3)])
+
 def save():
     count=0;tri=0
     with OUT.open('wb') as f,(G/'Park.bin').open('rb') as src:
@@ -345,5 +509,5 @@ def save():
             f.write(pts.tobytes());f.write(idx.tobytes());count+=1;tri+=len(idx)
     print('Park',count,'meshes',tri,'triangles',OUT.stat().st_size,'bytes')
 if __name__=='__main__':
-    camp();summit();falls();alpine();foothills();save()
+    camp();summit();falls();alpine();foothills();instruments();strata();save()
 
