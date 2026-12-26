@@ -61,7 +61,9 @@ def install(path,link,material,collection):
             points.append(pos+.5*(x*(size[0]*a)+z*(size[2]*b)+y*(size[1]*c)))
         data=bpy.data.meshes.new(name)
         data.from_pydata(points,[],[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
-        data.materials.append(material(row[17],'Fixture'))
+        # These markers use Unlit/Color in the Unity scene.
+        locator=name in ('You are here','Selected camp','Arrow face','Position')
+        data.materials.append(material(row[17],'Locator' if locator else 'Fixture'))
         o=link(bpy.data.objects.new(name,data),collection)
         if min(size)>.08:
             b=o.modifiers.new('Machined rim','BEVEL');b.width=.012;b.segments=2

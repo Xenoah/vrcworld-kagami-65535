@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study24')
+out=root/'work'/os.getenv('SHOOT','study25')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -306,12 +306,19 @@ def shader(col,name):
     if name.startswith(('Deck_','Byway','Pass')):kind,col='tread','93603B'
     if name.startswith('Falls_') and col in ('87CEDE','9CCFDE','C3EBF5','DAF5FF'):kind='cascade'
     if name.startswith('Falls_') and col in ('354841','364143','2A4840','505C52','567643'):kind='relief'
+    if name=='Locator':kind='locator'
     if (kind,col) in materials:return materials[(kind,col)]
     c=rgb(col)
     ma=bpy.data.materials.new(kind+' '+col)
     materials[(kind,col)]=ma
     ma.diffuse_color=c;ma.use_nodes=True
     t=ma.node_tree;add,wire=nodes(t);bs=t.nodes.get('Principled BSDF')
+    if kind=='locator':
+        t.nodes.remove(bs)
+        emitter=add('Emission')
+        emitter.inputs['Color'].default_value=c
+        wire(emitter,0,t.nodes.get('Material Output'),'Surface')
+        return ma
     inp=bs.inputs;inp['Base Color'].default_value=c;inp['Roughness'].default_value=.69
     if col in ('CA873D','FFCC7B','A5F1FA','384853'):
         inp['Metallic'].default_value=.88;inp['Roughness'].default_value=.21 if col!='A5F1FA' else .064

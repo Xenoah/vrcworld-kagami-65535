@@ -25,6 +25,23 @@ LETTERS={
 def rgb(color):return tuple(bytes.fromhex(color))
 def uv(x,z):return .5+z/13920,.57-x/6960
 
+# Hand-set in 2048 x 1024 chart coordinates for the third alignment.
+# Leave space around all six routes for the moving pointer and chevron.
+# Tests/atlas.py remeasures the printed result using the exported decks.
+BADGE='0A222C'
+CHECKPOINTS=[
+    (110,866), (173,725), (262,483), (240,774),
+    (414,866), (507,770), (327,507), (485,377),
+    (548,866), (600,769), (646,525), (775,706),
+    (823,866), (752,365), (975,375), (1036,440),
+    (946,866), (1014,826), (1186,808), (1246,774),
+    (1370,866), (1319,370), (1384,415), (1444,714),
+    (1481,866), (1553,774), (1711,809), (1829,698),
+    (1636,300), (1715,333), (1824,368), (1959,470),
+    (1941,866),
+]
+EXCURSIONS={'A':(713,457), 'B':(886,658), 'C':(1616,797), 'D':(1093,845), 'E':(1282,701)}
+
 def render(route,xs,zs,h,output):
     plot=np.empty((H,W,4),np.uint8);plot[:]=(*rgb(INK),255)
     def rect(x,y,w,h,c):
@@ -69,72 +86,47 @@ def render(route,xs,zs,h,output):
     def curve(p,r,col):
         for s,t in zip(p,p[1:]):stroke(*s,*t,r,col)
     line=project(route[:,[1,3]])
-    # Place the major leaders below the route ink. Pick the remaining
-    # callout rectangles against the occupied map rather than obscuring a bend.
-    for cp,(x,y) in enumerate(line[::300]):
-        if cp%4:continue
-        sy=866 if (cp//4)%2==0 else 302
-        stripe=1 if sy>y else -1
-        stroke(x,y+stripe*13,x,sy-stripe*21,1,FROST)
-        rect(x-48,sy-18,96,36,INK)
-        label('CP%02d'%cp,x,sy-12,24,GOLD)
-    curve(line[::4],5,INK);curve(line[::4],2,LIGHT)
-    paths_on_map=[]
+    trails_on_map={}
+    locations={}
     for key,cp in zip('ABC',sorted(trails)):
         a,b,_,_=track(route,cp)
         path=project((a+b)*.5)
-        curve(path[::2],2,GOLD)
-        paths_on_map.append((key,cp,path))
-    alpine=[]
+        trails_on_map[key]=[path[::2]]
+        locations[key]=path[len(path)//2]
     for key,cp in zip('DE',sorted(crossings.sites)):
         origin,_,_,parts=crossings.track(route,cp)
-        pair=[project((a+b)*.5) for a,b in parts]
-        for linepart in pair:curve(linepart,2,FROST)
-        center=project(origin[None,:])[0]
-        alpine.append((key,cp,center,pair))
-    used=np.zeros((H,W),bool)
-    for points in [line]+[p for _,_,p in paths_on_map]:
-        for x,y in np.rint(points).astype(int):used[y-4:y+5,x-4:x+5]=True
-    for x,y in np.rint(line[::300]).astype(int):used[y-13:y+14,x-13:x+14]=True
-    for _,_,_,pair in alpine:
-        for values in pair:
-            for x,y in np.rint(values).astype(int):used[y-4:y+5,x-4:x+5]=True
-    def callout(x,y,side,large):
-        width=21 if large else 17
-        height=21 if large else 14
-        score=float('inf')
-        for r in ([51,64,76,88] if large else [27,33,41,52]):
-            for j in range(16):
-                v=np.array([np.sin(np.pi*j/8),np.cos(np.pi*j/8)*side])
-                u,w=np.rint(np.array([x,y])+r*v).astype(int)
-                if u<32 or u>W-32 or w<347 or w>823:continue
-                cost=(used[w-height:w+height,u-width:u+width].sum()*30+
-                      r+min(j,16-j)*2)
-                if cost<score:
-                    score=cost;target=u,w,v
-        u,w,v=target
-        used[w-height:w+height,u-width:u+width]=True
-        stroke(x+v[0]*9,y+v[1]*9,u,w,1,INK)
-        return u,w
-    for key,cp,center,_ in alpine:
-        x,y=center
-        a,b=callout(x,y,-crossings.sites[cp][0],True)
-        disc(a,b,19,INK)
-        label(key,a,b-13,26,FROST)
-        disc(x,y,6,INK);disc(x,y,4,FROST)
-    for key,cp,path in paths_on_map:
-        x,y=path[len(path)//2]
-        a,b=callout(x,y,-trails[cp][0],True)
-        disc(a,b,18,INK)
-        label(key,a,b-12,24,GOLD)
-    for cp,(x,y) in enumerate(line[::300]):
+        trails_on_map[key]=[project((a+b)*.5) for a,b in parts]
+        locations[key]=project(origin[None,:])[0]
+
+    def leader(p,q,major):
+        # Draw beneath all paths. The stroke is visible against both ice
+        # and forest. A waypoint dot always covers its attachment.
+        stroke(*p,*q,3 if major else 2,INK)
+        stroke(*p,*q,1 if major else 0,FROST if major else LIGHT)
+    for cp,point in enumerate(line[::300]):leader(point,CHECKPOINTS[cp],cp%4==0)
+    for key,point in locations.items():leader(point,EXCURSIONS[key],False)
+    curve(line[::4],5,INK)
+    curve(line[::4],2,LIGHT)
+    for key,parts in trails_on_map.items():
+        ink=GOLD if key in 'ABC' else FROST
+        for path in parts:curve(path,2,ink)
+        p=locations[key]
+        disc(*p,7,INK)
+        disc(*p,4,ink)
+        x,y=EXCURSIONS[key]
+        disc(x,y,24,BADGE)
+        label(key,x,y-15,30,ink)
+    for cp,p in enumerate(line[::300]):
         major=cp%4==0
-        disc(x,y,12 if major else 7,INK)
-        disc(x,y,8 if major else 4,GOLD if major else LIGHT)
-        if not major:
-            a,b=callout(x,y,1 if cp%2 else -1,False)
-            rect(a-15,b-12,30,24,INK)
-            label('%02d'%cp,a,b-9,18)
+        disc(*p,12 if major else 7,INK)
+        disc(*p,8 if major else 4,GOLD if major else LIGHT)
+        x,y=CHECKPOINTS[cp]
+        if major:
+            rect(x-49,y-19,98,38,BADGE)
+            label('CP%02d'%cp,x,y-13,26,GOLD)
+        else:
+            rect(x-23,y-17,46,34,BADGE)
+            label('%02d'%cp,x,y-13,26)
     label('KAGAMI  /  R3',295,933,42,anchor='center')
     label('CP  CAMP PORTAL',896,935,28,GOLD)
     label('A B C  SIDE TRAILS',1472,935,28,GOLD)

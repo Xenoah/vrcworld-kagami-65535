@@ -182,6 +182,38 @@ def check_grid(group,title,depth,west,south,step,count,corners):
     print('PASS',count,'hills with smooth terrain boundaries and shared custom normals.' if group=='Ridge' else 'massif pieces with matching corner normals and one base colour.')
 check_grid('Ridge','Hillside',1131,1740,6780,12.,39,1966200)
 check_grid('Massif','Massif',336,5800,6600,40.,10,582900)
+chart=bpy.data.images['KAGAMI • field chart']
+assert chart.packed_file and tuple(chart.size)==(2048,1024)
+rgba=np.empty(2048*1024*4,np.float32)
+chart.pixels.foreach_get(rgba)
+source=np.fromfile('Unity/Assets/Kagami/Editor/Atlas.bytes',np.uint8)
+gap=np.abs(rgba*255-source).max()
+print('Chart maximum error',float(gap))
+assert gap<.51
+issued=[o for o in meshes.values() if o.data.materials[0].name==chart.name]
+assert len(issued)==22,len(issued)
+for o in issued:
+    assert o.name.startswith(('Camp chart','Field chart'))
+    mat=o.data.materials[0]
+    tex,=[n for n in mat.node_tree.nodes if n.type=='TEX_IMAGE']
+    assert tex.image==chart
+    uv=o.data.uv_layers[0].data
+    assert len(uv)==6
+    for loop in o.data.loops:
+        assert tuple(uv[loop.index].uv)==((0,0),(1,0),(1,1),(0,1))[loop.vertex_index]
+print('PASS 22 camp and portable charts, 2097152 matched texels and 132 UVs.')
+pins=[o for o in meshes.values() if o.data.materials[0].name.startswith('locator ')]
+assert len(pins)==48,len(pins)
+for pin in pins:
+    key=pin.name.split('.')[0]
+    assert key in ('You are here','Position','Arrow face','Selected camp')
+    hexcode='FF691D' if key in ('You are here','Position') else '97F6EB'
+    paint=pin.data.materials[0]
+    assert paint.name=='locator '+hexcode
+    node=paint.node_tree.nodes.get('Material Output').inputs['Surface'].links[0].from_node
+    assert node.type=='EMISSION' and abs(node.inputs['Strength'].default_value-1)<1.e-6
+    assert np.allclose(node.inputs['Color'].default_value[:3],(np.array(list(bytes.fromhex(hexcode)))/255.)**2.2)
+print('PASS 48 self-lit chart markers and 2 shared colours. No client tone mapping.')
 field=bpy.data.collections['03 Field chart']
 assert field.hide_render and field.hide_viewport and len(field.objects)==12
 assert any(o.type=='FONT' and o.data.body.startswith('NEAR CP14') for o in field.objects)
