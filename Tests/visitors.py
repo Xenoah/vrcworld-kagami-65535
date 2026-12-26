@@ -241,3 +241,5 @@ import icecore
 icecore.check()
 import starchart
 starchart.check()
+import readouts
+readouts.readouts()
