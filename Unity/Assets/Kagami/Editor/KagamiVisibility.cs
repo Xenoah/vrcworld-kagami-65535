@@ -252,6 +252,7 @@ public static partial class KagamiLayout
              hex=="ACECF0"||hex=="84CDD9"||hex=="9AD5E3"||hex=="BEE5EF"||hex=="E7F6FC")))
             return Ground(name,hex);
         bool stream=name.StartsWith("Falls_") && (hex=="87CEDE"||hex=="9CCFDE"||hex=="C3EBF5"||hex=="DAF5FF");
+        if(name=="Lab20_B1DDEE")return Paint(hex,true);
         if(name!="Lake" && !stream)return Paint(hex,hex=="FFDB88"||hex=="FB6929"||hex=="FF691D");
         string key="Water"+hex;
         if(palette.TryGetValue(key,out var mat))return mat;

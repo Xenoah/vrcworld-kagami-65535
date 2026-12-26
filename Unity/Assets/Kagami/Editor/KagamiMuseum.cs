@@ -84,9 +84,10 @@ public static partial class KagamiLayout
             if(n==20)
             {
                 LocalBox(p,"Shade",Vector3.zero,new Vector3(2.77f,.19f,.85f),Paint("0F1C2B"));
-                var rng=new System.Random(8849);
-                for(int j=0;j<31;j++)
-                    LocalBox(reveal,"Star",new Vector3(2.4f+(float)rng.NextDouble()*2.5f,1.16f+(float)rng.NextDouble()*.98f,1.285f),Vector3.one*.024f,white);
+                // Same projection as Generator/dipper.py. The CP origin is 12 cm above the deck.
+                var ice=Paint("B1DDEE",true);
+                LocalBox(reveal,"Alcor",new Vector3(2.79623f,1.81410f,1.327f),new Vector3(.007f,.007f,.003f),ice);
+                LocalBox(reveal,"Alcor inset",new Vector3(4.57959f,1.72538f,1.327f),new Vector3(.034f,.034f,.003f),ice);
             }
             if(n==24)
             {

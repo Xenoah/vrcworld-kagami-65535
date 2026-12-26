@@ -1542,6 +1542,15 @@ public class SceneTest
                 ice.InteractionText.Contains("氷の模型 "+(sample+1)+"/6　気泡 "+bubbles+" 個") &&
                 ice.reveal.visible==(bubbles>=8) &&
                 Math.Abs(ice.actuator.localPosition.x-(2.60f+.42f*sample))<.0001f,"core index "+k);
+            var sky=labs[3];
+            bool shaded=k%2!=0;
+            var dots=sky.reveal.GetComponentsInChildren<MeshRenderer>(true);
+            Assert(sky.checkpoint==20 && sky.reveal.visible==shaded && dots.Length==2 &&
+                dots.All(q=>q.gameObject.visible==shaded && q.sharedMaterial.shader.name=="Unlit/Color") &&
+                sky.reveal.GetComponentsInChildren<Collider>(true).Length==0 &&
+                sky.InteractionText.Contains(shaded?"ミザールの左上にアルコル":"暗い星を探す") &&
+                sky.display.text.Contains(shaded?"7 + 1":"7 STARS") &&
+                Math.Abs(sky.actuator.localPosition.y-(shaded?2.19f:1.07f))<.0001f,"sky drum "+k);
             var radio=labs[4];
             bool relay=k%2!=0;
             Assert(radio.InteractionText.Contains("模擬信号") &&
@@ -1560,6 +1569,7 @@ public class SceneTest
             if(k%4==3)controls.Single(c=>c.mode==4).Interact();
         }
         Assert(states.Count==25 && levels.Count==12,"reticle and hydro states");
+        Console.WriteLine("PASS 25 star chart poses and both unlit images of Alcor. No collider on the reveal.");
         Console.WriteLine("PASS 25 ice-core detents, six model windows and paired lights");
         int[] counts={6,6,6,2,2,2};
         for(int i=0;i<labs.Length;i++) Assert(results[i].Count==counts[i],"display phases "+labs[i].checkpoint);

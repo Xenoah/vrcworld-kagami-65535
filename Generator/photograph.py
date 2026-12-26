@@ -445,13 +445,14 @@ def shader(col,name):
     if name.startswith('Foreshore') and col=='405A4E':kind='shore'
     if name.startswith('Flora') and col=='BFA153':kind='sedge'
     if name=='Locator':kind='locator'
+    if name=='Sky pin' or name=='Lab20_B1DDEE':kind='starlight'
     if (kind,col) in materials:return materials[(kind,col)]
     c=rgb(col)
     ma=bpy.data.materials.new(kind+' '+col)
     materials[(kind,col)]=ma
     ma.diffuse_color=c;ma.use_nodes=True
     t=ma.node_tree;add,wire=nodes(t);bs=t.nodes.get('Principled BSDF')
-    if kind=='locator':
+    if kind in ('locator','starlight'):
         t.nodes.remove(bs)
         emitter=add('Emission')
         emitter.inputs['Color'].default_value=c
@@ -667,7 +668,7 @@ views['arrival']=camera('00 • Arrival',0,(0,0,1.65),(0,8,1.65),17.537)
 views['seated']=camera('00 • Seated',0,(0,0,1.10),(-4,7,1.10),17.537)
 views['ready']=camera('00 • Start panel',0,(2.87,1.72,1.57),(3.04,4.31,1.405),23)
 views['cloud']=camera('12 • Cloud shelf',12,(.33,-4.07,1.58),(3.72,.79,1.9),27)
-views['stars']=camera('20 • Stars',20,(2.11,-2.7,1.43),(3.65,.96,1.82),32)
+views['stars']=camera('20 • Stars',20,(3.35,-3.03,1.60),(3.65,.96,1.73),26)
 for cp,eye,target,lens in [
     (0,(2.95,7.02,1.59),(2.85,10.85,1.45),26),
     (4,(.61,-5.82,1.62),(3.74,-1.95,1.56),23),

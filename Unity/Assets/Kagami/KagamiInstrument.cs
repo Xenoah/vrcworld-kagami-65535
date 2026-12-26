@@ -53,7 +53,9 @@ public class KagamiInstrument : UdonSharpBehaviour
             bool dark=phase%2==1;
             actuator.localPosition=new Vector3(3.65f,dark?2.19f:1.07f,.58f);
             reveal.SetActive(dark);
-            display.text=dark ? "SHADE CLOSED   /   FAINT STARS" : "CLOSE THE SHADE";
+            display.text=dark ? "SHADE CLOSED   /   7 + 1" : "CLOSE SHADE   /   7 STARS";
+            InteractionText=dark ? "北斗七星の模型　ミザールの左上にアルコル ／ 遮光板を開く" :
+                "北斗七星の模型　遮光板を閉じ、暗い星を探す";
         }
         if (checkpoint==24)
         {

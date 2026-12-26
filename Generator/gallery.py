@@ -1,5 +1,5 @@
 """Render real, named camera views from the reopened, dual-state study.
-Example: blender -b work/study34/Kagami-6553p5.blend -P Generator/gallery.py -- relay lab24
+Example: blender -b work/study35/Kagami-6553p5.blend -P Generator/gallery.py -- relay lab24
 """
 import bpy,os,sys
 from pathlib import Path
@@ -33,6 +33,7 @@ assert len(set(default))==len(views)==len(default)
 views.update({'cove':'00 • cove','banks':'00 • banks','lake':'00 • Mirror camp','windsock':'08 • windsock','blueice':'16 • blueice',
               'grass':'08 • grasspath','signal':'32 • True sightline','stars':'20 • Stars'})
 for cp in range(0,33,4):views['map%02d'%cp]='%02d • Camp map'%cp
+views['skyopen']='20 • Stars'
 views['midspan']='17 • midspan'
 views['core0']='16 • Visitor'
 views['pocket']='14 • Field chart'
@@ -54,9 +55,9 @@ scene.render.use_persistent_data=True
 scene.render.resolution_x=int(os.getenv('WIDTH','1280'))
 scene.render.resolution_y=scene.render.resolution_x*9//16
 for key in names:
-    output=target/('Kagami-M34-'+key+'.png')
+    output=target/('Kagami-M35-'+key+'.png')
     if output.exists():raise FileExistsError(output.name)
-    initial=key in ('core0','kiosk','arrival','seated','begin','direct','register32','register00','icefall','crest','meadow','peak','saddle','timber','snowline','junction') or key.startswith('map')
+    initial=key in ('skyopen','core0','kiosk','arrival','seated','begin','direct','register32','register00','icefall','crest','meadow','peak','saddle','timber','snowline','junction') or key.startswith('map')
     for title,show in [('04 Rung 12',key in ('rung','rungmap','rungout','ahead')),('08 VR return',key=='lowstep'),('05 Rung chart',key=='rungmap'),
                        ('06 Approaching CP14',key=='pre14'),('07 Leaving CP14',key=='post14')]:
         layer=bpy.data.collections[title]

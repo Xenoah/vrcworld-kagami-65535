@@ -3,7 +3,7 @@ from pathlib import Path
 from math import sin,cos,tau,pi,sqrt
 import random,struct,collections,sys,biomes,ravine,ranges,byways,crossings
 import numpy as np
-import landforms,talus,lettering
+import landforms,talus,lettering,dipper
 
 ROOT=Path(__file__).resolve().parents[1]
 G=ROOT/'Generator'
@@ -556,9 +556,9 @@ def instruments():
                 pending.append((a,b+up*rnd(.45,2.1),r,t,j))
         if cp==20:
             box('0B172E',(x,1.43,1.8),(2.93,.18,1.34))
-            for j in range(22):
-                q=v(x+rnd(-1.26,1.26),1.32,rnd(1.23,2.32))
-                tube('B1DDEE',q,q-.021*fwd,rnd(.006,.022),n=7)
+            # Preserve the subsequent terrain stream from the previous field of dots.
+            for _ in range(22*3):R.random()
+            dipper.draw(geom,lettering.painter)
             for s in [-1,1]:box(navy,(x+s*1.49,.8,1.82),(.09,1.28,1.45))
             box(navy,(x,.8,2.48),(3.05,1.4,.12))
         if cp==24:

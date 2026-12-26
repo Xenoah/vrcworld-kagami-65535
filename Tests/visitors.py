@@ -239,3 +239,5 @@ import trailhead
 trailhead.check()
 import icecore
 icecore.check()
+import starchart
+starchart.check()
