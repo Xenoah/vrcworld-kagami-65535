@@ -236,6 +236,8 @@ def check(source, expected=None):
             assert f'Blender/Views/Kagami-M37-{state}{cp:02d}.webp' in images
     for group in ('reply','amber','lowblue'):
         assert data['index.html'].count(f'name="{group}"'.encode())==2
+    assert b'PASS five round trips, 325 spatial gate entries' in data['QA/journey.txt']
+    assert b'PASS displaced CP14 prevented credit at CP15' in data['QA/journey.txt']
     assert b'PASS 10 matched fork labels' in data['QA/mouths.txt']
     assert b'PASS 20 junction frames' in data['QA/forkviews.txt']
     assert b'PASS 9600 main map readings' in data['QA/entry.txt']
