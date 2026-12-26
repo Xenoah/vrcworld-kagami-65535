@@ -13,6 +13,8 @@ angles={
     'east':(22882.5,.12,29),
     'col':(17365,.14,25),
     'ravine':(1885,0,34),
+    'woodline':(1425,0,30),
+    'firgrove':(3425,0,30),
     'overlook':(9550,0,32),
     'highcloud':(12600,0,32),
     'moraine':(11592.5,.1,28),
@@ -75,7 +77,7 @@ for label in args:
     o.rotation_euler=view.to_track_quat('-Z','Y').to_euler()
     scene.camera=o
     assert abs(o.location.z-foot.z-1.60)<.001
-    name=dest/('Kagami-M19-'+label+'.png')
+    name=dest/('Kagami-M20-'+label+'.png')
     if os.getenv('CHECK_ONLY')=='1':
         print('CHECK',label,metres,round(foot.z+5649,2))
         continue
