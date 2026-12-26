@@ -13,6 +13,7 @@ public class KagamiInstrument : UdonSharpBehaviour
     public AudioSource tone;
     public AudioClip direct;
     public AudioClip relay;
+    public Transform pathLamp;
     private int phase;
 
     private void Start()
@@ -58,7 +59,10 @@ public class KagamiInstrument : UdonSharpBehaviour
             bool linked=phase%2==1;
             actuator.localRotation=Quaternion.Euler(0,0,linked?-40f:35f);
             reveal.SetActive(linked);
-            display.text=linked ? "RELAY   /   TWO PULSES" : "DIRECT   /   SIGNAL LOST";
+            if (pathLamp!=null) pathLamp.localPosition=new Vector3(5.404f,linked?1.32f:1.99f,.505f);
+            display.text=linked ? "RELAY   /   TWO PULSES" : "DIRECT   /   WEAK";
+            InteractionText=linked ? "模擬信号　中継局が受信して再送 ／ 直接に戻す" :
+                "模擬信号　この実験では尾根の陰で直接の信号が弱い ／ 中継に切替";
             if (sound) tone.PlayOneShot(linked?relay:direct);
         }
         if (checkpoint==28)

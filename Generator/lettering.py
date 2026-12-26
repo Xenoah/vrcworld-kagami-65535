@@ -48,6 +48,25 @@ GLYPHS={
     'm':'252d 272553677d 7764a3c5cd',
     'k':'212d 2869b4 679d',
     '.':'7c7e',
+    '模':'0444 232e 250a 2649 52e2 7074 c0c4 65d5d96965 67d7 5beb 999b8d5e abdefe',
+    '擬':'0434 212e0d 0a37 4172 7253 414674 4777 595c3e 3a7a 5c7d 91e1b4 94c6 86f6e8 b6be 9bdb 999c8e 9bbdfe',
+    '信':'5117 353e 9182 52f2 64d4 67d7 69d9dd6d69',
+    '号':'32c2c63632 08f8 584bdbddceae',
+    '直':'12e2 7084 54c4cb5b54 57c7 59c9 262ded',
+    '接':'0444 212e0d 0a47 91a2 52e2 6385 d3b5 45f5 b8ae c99d5e 48f8 979a7bde',
+    '尾':'1e2932d2d535 c667 49d8 4ceb 878d9eeefc',
+    '根':'0545 212e 250b 2649 6e62d2d868 65d5 6eac 89bdfe d9ab',
+    '陰':'1e12 124436485a4b2b 5491f5 75c5 57d7b9 997a 5bfb 9b6ede bcfe',
+    'で':'14d2 927457486b7cbd c4d6 e3f5',
+    '弱':'1262662629696e4e 0a2b 0e4c 92d2d69699d9debe 8aab 8ecc',
+    'い':'23464a5c6a b4d6ea',
+    '中':'24d4da2a24 717e',
+    '継':'310334 452729 092865 383f 2a0d 4b6d 717dee b2bb 8496 d4c6 88e8 b88b b8eb',
+    '受':'d132 3355 7485 d3b5 1615e5e7 37c79c5d1e 487a9ccdfe',
+    'し':'51595c7dacd9',
+    'て':'24e2 a284666979abbd',
+    '再':'12e2 2e25d5debe 728b 39c9 0bfb',
+    '送':'1224 0747494b0e 4b7dfe 6284 c2a4 54d4 98badd 48e8 94988b5c',
 }
 
 def paths(character):
@@ -72,9 +91,44 @@ def outside(poly,quad):
         if len(inside)<3:break
         poly=inside
 
-def install(stations,frame,box,geom):
+def painter(x,y,side,geom):
     import numpy as np
-    dark='143440';label='FAECD0';accent='F38F3A';wood='884932'
+    label='FAECD0'
+    ink=[]
+    def stroke(color,p,q,thick):
+        p=np.array(p);q=np.array(q);d=q-p
+        size=np.linalg.norm(d)
+        if size<1.e-5:return
+        u=d/size*thick*.39
+        n=np.array((-d[1],d[0]))*(thick*.5/size)
+        quad=[p-u-n,q+u-n,q+u+n,p-u+n]
+        lo=np.min(quad,axis=0);hi=np.max(quad,axis=0)
+        pieces=[quad]
+        for left,right,prev in ink:
+            if left[0]>=hi[0] or left[1]>=hi[1] or right[0]<=lo[0] or right[1]<=lo[1]:continue
+            pieces=[chunk for poly in pieces for chunk in outside(poly,prev)]
+        ink.append((lo,hi,quad))
+        for poly in pieces:
+            pts=[(x+side*a,y-side*.102,z) for a,z in poly]
+            tris=[]
+            for j in range(1,len(poly)-1):
+                a,b=poly[j]-poly[0],poly[j+1]-poly[0]
+                if a[0]*b[1]-a[1]*b[0]>1.e-7:tris.append((0,j,j+1))
+            if tris:geom(color,pts,tris)
+    def write(text,left,base,h,color=label):
+        for ch in text:
+            if ch==' ':
+                left+=h*.29;continue
+            w=h*(.697 if ch.isascii() else 1)
+            for pen in paths(ch):
+                path=[(left+w*a,base+h*b) for a,b in pen]
+                for p,q in zip(path,path[1:]):
+                    stroke(color,p,q,h*(.086 if ch.isascii() else .065))
+            left+=w*1.115 if ch!='.' else w*.74
+    return stroke,write
+
+def install(stations,frame,box,geom):
+    dark='143440';accent='F38F3A';wood='884932'
     for i,row in enumerate(stations):
         frame(i*300,'Board%02d'%i)
         x=3.14 if i==32 else -3.14;y=3.49 if i==0 else .08
@@ -85,37 +139,7 @@ def install(stations,frame,box,geom):
         box(dark,(x,y,1.51),(2.09,.19,.876))
         box(accent,(x,y,1.99),(2.19,.221,.048))
         for side in [-1,1]:
-            ink=[]
-            def stroke(color,p,q,thick):
-                p=np.array(p);q=np.array(q);d=q-p
-                size=np.linalg.norm(d)
-                if size<1.e-5:return
-                u=d/size*thick*.39
-                n=np.array((-d[1],d[0]))*(thick*.5/size)
-                quad=[p-u-n,q+u-n,q+u+n,p-u+n]
-                lo=np.min(quad,axis=0);hi=np.max(quad,axis=0)
-                pieces=[quad]
-                for left,right,prev in ink:
-                    if left[0]>=hi[0] or left[1]>=hi[1] or right[0]<=lo[0] or right[1]<=lo[1]:continue
-                    pieces=[chunk for poly in pieces for chunk in outside(poly,prev)]
-                ink.append((lo,hi,quad))
-                for poly in pieces:
-                    pts=[(x+side*a,y-side*.102,z) for a,z in poly]
-                    tris=[]
-                    for j in range(1,len(poly)-1):
-                        a,b=poly[j]-poly[0],poly[j+1]-poly[0]
-                        if a[0]*b[1]-a[1]*b[0]>1.e-7:tris.append((0,j,j+1))
-                    if tris:geom(color,pts,tris)
-            def write(text,left,base,h,color=label):
-                for ch in text:
-                    if ch==' ':
-                        left+=h*.29;continue
-                    w=h*(.697 if ch.isascii() else 1)
-                    for pen in paths(ch):
-                        path=[(left+w*a,base+h*b) for a,b in pen]
-                        for p,q in zip(path,path[1:]):
-                            stroke(color,p,q,h*(.086 if ch.isascii() else .065))
-                    left+=w*1.115 if ch!='.' else w*.74
+            stroke,write=painter(x,y,side,geom)
             write('CP %02d'%i,-.948,1.64,.213,accent)
             title=NAMES[i//4] if i%4==0 else 'KAGAMI'
             write(title,-.07,1.63,.223 if i%4==0 else .2)
@@ -131,3 +155,42 @@ def install(stations,frame,box,geom):
                     stroke(accent,(-.045,1.26+shift),(.049,1.34+shift),.023)
                     stroke(accent,(.049,1.34+shift),(.14,1.26+shift),.023)
                 write('%.2f km'%remain,.216,1.238,.135)
+    # The two routes are permanently visible with the volume down. A separate
+    # Udon-driven marker sits to the left of the currently selected row.
+    frame(7200,'Lab24')
+    x=6.08;y=.63
+    for a in [-.58,.58]:
+        box(wood,(x+a,y,.55),(.10,.125,1.1))
+        box(dark,(x+a,y,.12),(.17,.18,.24))
+    box(wood,(x,y,1.704),(1.598,.155,1.736))
+    box(dark,(x,y,1.704),(1.558,.19,1.702))
+    box(accent,(x,y,2.585),(1.66,.24,.045))
+    stroke,write=painter(x,y,1,geom)
+    write('模擬信号',-.324,2.326,.149)
+    stroke(accent,(-.702,2.25),(.702,2.25),.012)
+    stroke('6D9597',(-.702,1.582),(.702,1.582),.009)
+    for level,tone,title in [(2.058,accent,'直接  尾根の陰で弱い'),(1.386,'8BE6EB','中継局  受信して再送')]:
+        write(title,-.553,level,.109,tone)
+        h=level-.303
+        def line(c,a,b,w=.014):stroke(c,(a[0],a[1]+h),(b[0],b[1]+h),w)
+        for side in [-1,1]:
+            t=side*.586
+            line('FAECD0',(t,-.068),(t,.122))
+            line('FAECD0',(t-.043,-.068),(t,.057))
+            line('FAECD0',(t+.043,-.068),(t,.057))
+            line('FAECD0',(t-.033,.105),(t+.033,.105))
+        for a,b in [((-.394,-.063),(-.119,.111)),((-.119,.111),(-.069,.098)),
+                    ((-.069,.098),(0,.146)),((0,.146),(.282,-.063)),
+                    ((.179,.016),(.318,.074)),((.318,.074),(.419,-.063))]:
+            line('6D9597',a,b,.016)
+        if level>2:
+            line(tone,(-.50,.064),(-.188,.064),.021)
+            for j in range(3):
+                line(tone,(.236+.097*j,.064),(.293+.082*j,.064),.017)
+            for sign in [-1,1]:line(tone,(-.188,.064),(-.242,.064+sign*.041))
+        else:
+            line(tone,(-.5,.081),(0,.237),.021)
+            line(tone,(0,.237),(.505,.081),.021)
+            line('FAECD0',(0,.15),(0,.248))
+            line('FAECD0',(-.035,.219),(.035,.219))
+            for sign in [-1,1]:line(tone,(.505,.081),(.434,.103+sign*.043))

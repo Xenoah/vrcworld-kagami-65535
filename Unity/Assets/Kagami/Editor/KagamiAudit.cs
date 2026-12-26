@@ -47,6 +47,7 @@ public static class KagamiAudit
         Require(hydro.rotor.childCount>0 && hydro.lamps.Length==3 && hydro.meter && hydro.gate && hydro.needle,"turbine");
         var labs=All<KagamiInstrument>().OrderBy(x=>x.checkpoint).ToArray();
         Require(labs.Length==6,"intermediate exhibits");
+        Require(labs[4].pathLamp && labs[4].direct && labs[4].relay && labs[4].tone,"radio visual and audio paths");
         for(int i=0;i<6;i++)Require(labs[i].checkpoint==8+i*4 && labs[i].actuator && labs[i].display,"lab "+i);
         Require(All<KagamiSound>().Single().beds.All(x=>x.clip),"sound clips");
         var floors=All<MeshCollider>().Where(x=>x.name.StartsWith("Deck_")).OrderBy(x=>x.name).ToArray();

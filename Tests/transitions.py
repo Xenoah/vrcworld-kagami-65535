@@ -41,7 +41,7 @@ def check():
             allboxes[key]=b
     items=list(allboxes.values())
     for cp,name,n in [(4,'Sluice',4),(4,'Pointer',12),(8,'Wind arrow',6),(12,'Cloud shelf',6),
-                      (16,'Scanning beam',6),(20,'Shade',2),(24,'Receiver needle',2),
+                      (16,'Scanning beam',6),(20,'Shade',2),(24,'Receiver needle',2),(24,'Radio selection',2),
                       (28,'Adjustable',6),(32,'Pointer',25)]:
         targets=[b for b in items if b.name==name and station(b)==cp]
         assert len(targets)==n,(cp,name,len(targets),n)

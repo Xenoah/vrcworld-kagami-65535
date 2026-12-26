@@ -85,6 +85,10 @@ public static partial class KagamiLayout
                 p.localPosition=new Vector3(3.65f,1.39f,.647f);
                 LocalBox(p,"Receiver needle",Vector3.up*.125f,new Vector3(.023f,.28f,.037f),amber);
                 LocalBox(reveal,"Relay locked",new Vector3(3.65f,1.23f,.652f),new Vector3(.45f,.052f,.03f),blue);
+                var board=Node("Signal diagram",t,t.TransformPoint(6.08f,1.175f,.63f)).AddComponent<BoxCollider>();
+                board.size=new Vector3(1.60f,2.59f,.21f);
+                lab.pathLamp=LocalBox(t,"Radio selection",new Vector3(5.404f,1.99f,.505f),
+                    new Vector3(.092f,.097f,.036f),white).transform;
                 lab.direct=Clip("Broken");lab.relay=Clip("Radio");
                 lab.tone=Emitter(key.transform,"Receiver",lab.direct,.16f,false);
                 sound.radio=lab.tone;

@@ -423,6 +423,12 @@ public class SceneTest
         var results=labs.Select(l=>new HashSet<string>()).ToArray();
         for(int k=0;k<25;k++)
         {
+            var radio=labs[4];
+            bool relay=k%2!=0;
+            Assert(radio.InteractionText.Contains("模擬信号") &&
+                radio.InteractionText.Contains(relay?"受信して再送":"尾根の陰") &&
+                radio.display.text.Contains(relay?"RELAY":"DIRECT") &&
+                (radio.pathLamp.localPosition.y<1.6f)==relay,"silent radio indication");
             states.Add(signal.summit.text);
             levels.Add(hydro.meter.text);
             for(int i=0;i<labs.Length;i++) results[i].Add(labs[i].display.text);
