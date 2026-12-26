@@ -28,6 +28,8 @@ for name,methods in {
     raw=src.read(next(k for k in src.namelist() if k.endswith('/'+name))).decode('utf-8-sig')
     if name=='UdonSharpBehaviour.cs':
         assert 'public string InteractionText { get; set; }' in raw
+        assert re.search(r'public void SendCustomNetworkEvent\(NetworkEventTarget target,\s*string eventName,\s*object parameter0\)',raw)
+        print('Owner events with one payload parameter are declared')
     for method in methods:
         assert re.search(r'public [^\n{]*?\b'+method+r'(?:<T>)?\(',raw),method
     print(name,len(methods),'public API names present')

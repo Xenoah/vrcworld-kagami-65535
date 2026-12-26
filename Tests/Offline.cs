@@ -137,6 +137,16 @@ namespace UdonSharp
         public void SendCustomEventDelayedSeconds(string name,float delay){}
         public void SendCustomNetworkEvent(VRC.Udon.Common.Interfaces.NetworkEventTarget target,string name)
         { GetType().GetMethod(name).Invoke(this,null); }
+        public static bool hold;
+        public static int heldCount;
+        public static string heldMethod;
+        public static int heldSequence;
+        public void SendCustomNetworkEvent(VRC.Udon.Common.Interfaces.NetworkEventTarget target,string name,object arg)
+        {
+            if (target!=VRC.Udon.Common.Interfaces.NetworkEventTarget.Owner || !(arg is int)) throw new Exception("owner and sequence required");
+            if (hold) {heldCount++;heldMethod=name;heldSequence=(int)arg;return;}
+            GetType().GetMethod(name).Invoke(this,new object[]{arg});
+        }
     }
 }
 
@@ -151,6 +161,56 @@ public class Offline
     {
         foreach(var f in from.GetType().GetFields(BindingFlags.Instance|BindingFlags.NonPublic))
             if (f.GetCustomAttributes(typeof(UdonSharp.UdonSyncedAttribute),false).Length!=0) f.SetValue(to,f.GetValue(from));
+    }
+
+    static void DelayedSignal(KagamiLog summitVisit)
+    {
+        // A deterministic owner queue. Transfer copies only the annotated fields.
+        // This deliberately changes owner and reorders selected requests.
+        var owner=Link();var summit=Link();var receiver=Link();
+        summit.log=summitVisit;
+        Networking.now=200;Networking.owner=false;
+        UdonSharp.UdonSharpBehaviour.hold=true;
+        summit._Assist();summit.Interact();
+        var first=UdonSharp.UdonSharpBehaviour.heldSequence;
+        Check(UdonSharp.UdonSharpBehaviour.heldCount==1 &&
+            UdonSharp.UdonSharpBehaviour.heldMethod=="Transmit" && first==0,"initial packet binds previous round");
+        Networking.owner=true;owner.Transmit(first);owner.Transmit(first);
+        Check(owner.serializations==1,"owner deduplicates concurrent sends");
+        Transfer(owner,receiver);Transfer(owner,summit);Networking.owner=false;
+        receiver.OnDeserialization();summit.OnDeserialization();
+        summit._Assist();summit._Vertical();summit._Horizontal();
+        Check(summit.summit.text=="TRANSMITTING","reticle does not cover active readout");
+        Networking.now=206.399;receiver._Receive();
+        Check(UdonSharp.UdonSharpBehaviour.heldCount==1,"no acknowledgement before arrival");
+        Networking.now=206.401;receiver._Receive();
+        int holdReply=UdonSharp.UdonSharpBehaviour.heldSequence;
+        Check(UdonSharp.UdonSharpBehaviour.heldMethod=="Acknowledge" && holdReply==1,"return round encoded");
+        Networking.owner=true;Networking.now=215;owner._Sample();owner.Acknowledge(holdReply);
+        Check(owner.serializations==1 && !owner.replyFlash.active,"exact timeout");
+        var successor=Link();Transfer(owner,successor);successor.OnDeserialization();
+        successor.Transmit(first);
+        Check(successor.serializations==0,"delayed transmit cannot start round two");
+        successor.Transmit(holdReply);
+        Networking.now=225;successor._Sample();
+        successor.Acknowledge(holdReply);successor._Sample();
+        Check(successor.serializations==1 && successor.summit.text.Contains("AUTO") &&
+              !successor.ack.active && !successor.replyFlash.active,"old reply cannot turn a later round blue");
+        var joined=Link();Transfer(successor,joined);joined.OnDeserialization();
+        Check(!joined.ack.active && !joined.replyFlash.active && joined.summit.text.Contains("AUTO"),"late join without reply");
+        Networking.owner=false;Transfer(successor,receiver);receiver.OnDeserialization();receiver._Sample();
+        receiver._Receive();
+        int current=UdonSharp.UdonSharpBehaviour.heldSequence;
+        Check(current==2 && UdonSharp.UdonSharpBehaviour.heldCount==3,"current reply identifies round two");
+        successor.Acknowledge(current);
+        Check(successor.serializations==1,"only owner may accept reply");
+        Networking.owner=true;successor.Acknowledge(current);successor.Acknowledge(current);
+        successor._Sample();Transfer(successor,joined);joined.OnDeserialization();joined._Sample();
+        Check(successor.serializations==2 && joined.ack.active && joined.replyFlash.active,"current reply propagates once");
+        Networking.now=230;joined._Sample();
+        Check(!joined.replyFlash.active && !joined.ack.active,"end of second round");
+        UdonSharp.UdonSharpBehaviour.hold=false;
+        Console.WriteLine("PASS two signal rounds with reordered requests, owner transfer, late join, duplicate reply and timeouts.");
     }
 
     public static void Main()
@@ -205,9 +265,10 @@ public class Offline
               automatic.summit.text.Contains("AUTO"),"paired summit readouts ten seconds after sending");
         Networking.now=115;late._Sample();Check(!late.ack.active && !late.replyFlash.active,"reply expires");
         hub._Sample();Check(!hub.chime.isPlaying,"timeout should not play alignment cue");
+        DelayedSignal(again);Networking.now=115;
         hub.log.OnPlayerRespawn(p);hub.Interact();Check(hub.serializations==1,"respawn clears current location");
-        Networking.owner=false;late.Transmit();Check(late.serializations==1,"nonowner cannot mutate");
-        Networking.owner=true;late.Transmit();Check(late.serializations==2,"new owner can send");
+        Networking.owner=false;late.Transmit(1);Check(late.serializations==1,"nonowner cannot mutate");
+        Networking.owner=true;late.Transmit(1);Check(late.serializations==2,"new owner can send");
         var hydro=new KagamiHydro{lamps=Lights(3),rotor=new Transform(),gate=new Transform(),needle=new Transform(),meter=new TextMesh()};
         string[] power={"29.4 W","58.9 W","88.3 W","0.0 W"};
         for(int j=0;j<4;j++)

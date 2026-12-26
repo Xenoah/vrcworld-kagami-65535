@@ -51,9 +51,9 @@ public class KagamiSignal : UdonSharpBehaviour
         demo = false;
     }
 
-    public void _Horizontal() { yaw = yaw==2 ? -2 : yaw+1; Aim(); }
-    public void _Vertical() { pitch = pitch==2 ? -2 : pitch+1; Aim(); }
-    public void _Assist() { yaw=0; pitch=0; Aim(); }
+    public void _Horizontal() { if (running) return; yaw = yaw==2 ? -2 : yaw+1; Aim(); }
+    public void _Vertical() { if (running) return; pitch = pitch==2 ? -2 : pitch+1; Aim(); }
+    public void _Assist() { if (running) return; yaw=0; pitch=0; Aim(); }
     private void Aim()
     {
         bool locked = yaw==0 && pitch==0;
@@ -68,7 +68,7 @@ public class KagamiSignal : UdonSharpBehaviour
         if (running) return;
         if (!log.AtSummit()) { summit.text="CROSS CP32 FIRST"; return; }
         if (yaw!=0 || pitch!=0) { Aim(); return; }
-        SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(Transmit));
+        SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(Transmit), serial);
     }
     public void _Receive()
     {
@@ -76,14 +76,15 @@ public class KagamiSignal : UdonSharpBehaviour
         if (running && reply==serial) return;
         double dt=Networking.GetServerTimeInSeconds()-sent;
         if (serial>0 && dt>=6.4 && dt<15.0 && reply!=serial)
-            SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(Acknowledge));
+            SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(Acknowledge), serial);
         else receiver.text = "OPEN   CP00 - CP32\nREPLY AFTER LIGHT";
     }
 
     [NetworkCallable(maxEventsPerSecond: 3)]
-    public void Transmit()
+    public void Transmit(int priorSequence)
     {
-        if (!Networking.IsOwner(gameObject)) return;
+        // A queued request sent before the last round must never start a new one.
+        if (!Networking.IsOwner(gameObject) || priorSequence!=serial) return;
         double now=Networking.GetServerTimeInSeconds();
         if (serial>0 && now-sent<15.0 && now-sent>=-1.0) return;
         serial++; sent=now;
@@ -92,9 +93,10 @@ public class KagamiSignal : UdonSharpBehaviour
     }
 
     [NetworkCallable(maxEventsPerSecond: 3)]
-    public void Acknowledge()
+    public void Acknowledge(int receivedSequence)
     {
-        if (!Networking.IsOwner(gameObject) || serial<=0 || serial==reply) return;
+        // Only a reply to this transmission can illuminate the blue target.
+        if (!Networking.IsOwner(gameObject) || receivedSequence!=serial || serial<=0 || serial==reply) return;
         double dt=Networking.GetServerTimeInSeconds()-sent;
         if (dt<6.4 || dt>=15.0) return;
         reply=serial;

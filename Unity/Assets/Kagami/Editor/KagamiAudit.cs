@@ -30,12 +30,19 @@ public static class KagamiAudit
                 Mathf.Abs(desc.RespawnHeightY+3300)<.01f,"entry point");
         var log=All<KagamiLog>().Single();
         Require(log.stations.Length==33 && log.stations[0]==desc.spawns[0] && log.stations.All(x=>x!=null),"station table");
+        var camera=desc.ReferenceCamera ? desc.ReferenceCamera.GetComponent<Camera>() : null;
+        Require(camera && camera.farClipPlane>=13800f && camera.nearClipPlane<=.1f,"reference camera range");
+        var camps=new[]{2449f,2757f,3167f,3667f,4219f,4809f,5425f,6028f,6553.5f};
+        for(int i=0;i<camps.Length;i++)
+            Require(Mathf.Abs(log.stations[4*i].position.y+5648.88f-camps[i])<.002f,"R2 camp height CP"+4*i);
         var gates=All<KagamiGate>().OrderBy(x=>x.number).ToArray();
         Require(gates.Length==33,"gate count");
         for(int i=0;i<33;i++)
         {
             var box=gates[i].GetComponent<BoxCollider>();
             Require(gates[i].number==i && gates[i].log==log && box && box.enabled && box.isTrigger,"gate "+i);
+            Require(Vector3.Distance(box.transform.position,log.stations[i].position+Vector3.up*2)<.003f &&
+                    Vector3.Dot(box.transform.forward,log.stations[i].forward)>.999f,"gate alignment "+i);
         }
         var atlas=All<KagamiAtlas>().Single();
         Require(atlas.log==log && atlas.pocket && !atlas.pocket.activeSelf && atlas.pointer && atlas.reading,"personal map");
@@ -52,6 +59,14 @@ public static class KagamiAudit
         foreach(var disc in new[]{link.test,link.departure,link.arrival,link.replyFlash})
             Require(disc && !disc.activeSelf && !disc.GetComponent<Collider>() &&
                     disc.GetComponent<MeshRenderer>().sharedMaterial.shader.name=="Kagami/Signal","signal disc");
+        var lake=log.stations[0].position+Vector3.up*1.58f;
+        var ridge=log.stations[32].TransformPoint(-22.24f,3.33f,-37.21f);
+        var axis=(ridge-lake).normalized;
+        Require(Mathf.Abs(Vector3.Distance(ridge,lake)-11193.526f)<.01f,"R2 optical range");
+        foreach(var disc in new[]{link.departure,link.test})
+            Require(Vector3.Distance(disc.transform.position,lake+axis*720)<.01f,"outgoing optical axis");
+        foreach(var disc in new[]{link.arrival,link.replyFlash})
+            Require(Vector3.Distance(disc.transform.position,ridge-axis*675)<.01f,"return optical axis");
         var hydro=All<KagamiHydro>().Single();
         Require(hydro.rotor.childCount>0 && hydro.lamps.Length==3 && hydro.meter && hydro.gate && hydro.needle,"turbine");
         var labs=All<KagamiInstrument>().OrderBy(x=>x.checkpoint).ToArray();
@@ -76,6 +91,54 @@ public static class KagamiAudit
         }
         foreach(var deck in floors)
             Require(deck.GetComponent<MeshRenderer>().sharedMaterial.shader.name=="Kagami/Landscape","trail material");
+    }
+
+    // Follow all optional paths on the generated MeshColliders. The cliff lip
+    // deliberately contains a guard and a wall. Stop before that final metre
+    // on each side and verify the two actual dismounts separately in Verify().
+    static int SidePaths()
+    {
+        var paths=All<MeshCollider>().Where(x=>x.name.StartsWith("Byway") || x.name.StartsWith("Pass")).ToArray();
+        Require(paths.Length==7,"side paths");
+        int count=0;
+        foreach(var floor in paths)
+        {
+            Require(floor.enabled && floor.gameObject.activeInHierarchy && !floor.isTrigger && !floor.convex,"path disabled "+floor.name);
+            var v=floor.sharedMesh.vertices;
+            int rows=v.Length/2;
+            bool bottom=floor.name.StartsWith("Pass19A_"),top=floor.name.StartsWith("Pass19B_");
+            Require(rows==(floor.name.StartsWith("Pass17")?109:bottom||top?111:221),"path topology "+floor.name);
+            for(int k=0;k<rows-1;k++)
+            {
+                Vector3 a=floor.transform.TransformPoint((v[2*k]+v[2*k+1])*.5f);
+                Vector3 b=floor.transform.TransformPoint((v[2*k+2]+v[2*k+3])*.5f);
+                int steps=Mathf.CeilToInt(Vector3.Distance(a,b)*4);
+                for(int n=0;n<steps;n++)
+                {
+                    Vector3 p=Vector3.Lerp(a,b,(n+.5f)/steps);
+                    RaycastHit hit;
+                    Require(floor.Raycast(new Ray(p+Vector3.up,Vector3.down),out hit,2f) &&
+                            hit.normal.y>.91f && Mathf.Abs(hit.point.y-p.y)<.14f,"side path floor "+floor.name+" row "+k);
+                    if ((bottom && k==rows-2 && Vector3.Distance(b,p)<1f) ||
+                        (top && k==0 && Vector3.Distance(a,p)<1f)) continue;
+                    Require(!Physics.CheckCapsule(hit.point+.4f*Vector3.up,hit.point+1.6f*Vector3.up,.32f,~0,
+                            QueryTriggerInteraction.Ignore),"side path clearance "+floor.name+" row "+k);
+                    count++;
+                }
+            }
+        }
+        var crossing=All<BoxCollider>().Single(x=>x.name=="Ice crossing");
+        for(int i=0;i<93;i++)
+        {
+            Vector3 sample=crossing.transform.TransformPoint(0,.067f,(i-46)*.1f);
+            RaycastHit hit;
+            Require(crossing.Raycast(new Ray(sample+Vector3.up,Vector3.down),out hit,1.1f) &&
+                    Mathf.Abs(hit.point.y-sample.y)<.005f,"ladder support "+i);
+            Require(!Physics.CheckCapsule(hit.point+.4f*Vector3.up,hit.point+1.6f*Vector3.up,.32f,~0,
+                    QueryTriggerInteraction.Ignore),"ladder corridor "+i);
+            count++;
+        }
+        return count;
     }
 
     [MenuItem("Tools/Kagami/Verify generated trail")]
@@ -123,6 +186,7 @@ public static class KagamiAudit
                 }
             }
         }
+        int paths=SidePaths(), controlRays=0;
         var actions=All<KagamiControl>().Cast<Component>().Concat(labs.Cast<Component>())
             .Concat(new Component[]{log,hydro,link,All<KagamiSound>().Single()}).ToArray();
         Require(actions.Length==73,"interactables");
@@ -146,6 +210,7 @@ public static class KagamiAudit
                 RaycastHit hit;
                 Require(Physics.Raycast(eye,p-eye,out hit,1.9f,~0,QueryTriggerInteraction.Ignore) &&
                         hit.collider==button,"control not first collider "+action.name+" height "+height);
+                controlRays++;
             }
         }
         foreach(var marker in log.landings)
@@ -189,7 +254,7 @@ public static class KagamiAudit
                 }
             }
         }
-        Debug.Log("Kagami geometry pass: "+clearance+" clearance checks, 138 interactions, "+spurHits+" lookout rays, "+hits+" PhysX rays, 31 seams, 33 gates, 9 exhibits. Test the player and networking in Build & Test.");
+        Debug.Log("Kagami geometry pass: "+clearance+" clearance checks, "+controlRays+" interaction rays, "+paths+" side path checks, "+spurHits+" lookout rays, "+hits+" PhysX rays, 31 seams, 33 gates, 9 exhibits. Test the player and networking in Build & Test.");
     }
 
     public static void GenerateAndVerify()

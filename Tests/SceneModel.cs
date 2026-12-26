@@ -642,11 +642,64 @@ public class SceneTest
         Console.WriteLine("PASS "+recoveries+" saved levels, 33 downhill or base recoveries, 4 absent/invalid values and 4 delayed restores.");
         Console.WriteLine("Simulated callbacks and player poses. No SDK persistence, client movement or VRChat transport.");
     }
+    static void CheckImportGuards()
+    {
+        var gate=All<KagamiGate>().Single(g=>g.number==14);
+        var camera=All<VRCSceneDescriptor>().Single().ReferenceCamera.GetComponent<Camera>();
+        var link=All<KagamiSignal>().Single();
+        var summit=link.log.stations[32];
+        var flash=link.replyFlash.transform;
+        var saved=gate.transform.localPosition;
+        gate.transform.localPosition=saved+.12f*Vector3.forward;
+        ExpectBroken("gate alignment 14");
+        gate.transform.localPosition=saved;
+        var distance=camera.farClipPlane;
+        camera.farClipPlane=9000;ExpectBroken("reference camera range");camera.farClipPlane=distance;
+        saved=summit.localPosition;
+        summit.localPosition=saved+.5f*Vector3.up;ExpectBroken("R2 camp height CP32");
+        summit.localPosition=saved;
+        saved=flash.localPosition;
+        flash.localPosition=saved+.5f*Vector3.up;ExpectBroken("return optical axis");
+        flash.localPosition=saved;
+        KagamiAudit.CheckBindings();
+        Console.WriteLine("PASS offline import rejected four altered scenes and accepted restored references.");
+    }
+    static void ExpectBroken(string target)
+    {
+        try { KagamiAudit.CheckBindings(); }
+        catch(InvalidOperationException ex)
+        {
+            Assert(ex.Message=="Kagami verification: "+target,"unexpected failure "+ex.Message);
+            return;
+        }
+        throw new InvalidDataException("missed corrupted fixture "+target);
+    }
+    static void CheckMeshWidths()
+    {
+        var meshes=All<MeshFilter>().Select(f=>f.sharedMesh).Distinct().ToArray();
+        long bytes=0;
+        int count=0;
+        foreach(var m in meshes)
+        {
+            bool compact=m.indexFormat==UnityEngine.Rendering.IndexFormat.UInt16;
+            Assert(compact==(m.vertices.Length<65535),"mesh width "+m.name);
+            if(compact)
+            {
+                Assert(m.triangles.Max()<65535,"index range");
+                bytes+=2L*m.triangles.Length;
+                count++;
+            }
+        }
+        Assert(count>=1323 && bytes>13000000,"compact geometry");
+        Console.WriteLine("PASS "+count+" distinct 16-bit meshes, "+bytes+" bytes of raw indices in them. No driver measurement.");
+    }
+
     public static void Main(string[] args)
     {
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
         KagamiLayout.Create();
         KagamiAudit.CheckBindings();
+        CheckImportGuards();CheckMeshWidths();
         Assert(Texture2D.generated==2,"shared terrain data");
         Console.WriteLine("PASS terrain and chart texture byte counts and request to generate mipmaps. No GPU upload.");
         var log=All<KagamiLog>().Single();

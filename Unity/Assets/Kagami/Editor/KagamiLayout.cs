@@ -259,7 +259,7 @@ public static partial class KagamiLayout
                 for(int i=0;i<n;i++) verts[i]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
                 var tris=new int[nt*3];
                 for(int i=0;i<tris.Length;i++) tris[i]=r.ReadInt32();
-                var mesh=new Mesh { name=name, indexFormat=UnityEngine.Rendering.IndexFormat.UInt32 };
+                var mesh=new Mesh { name=name, indexFormat=n<65535?UnityEngine.Rendering.IndexFormat.UInt16:UnityEngine.Rendering.IndexFormat.UInt32 };
                 mesh.vertices=verts;mesh.triangles=tris;mesh.RecalculateNormals();mesh.RecalculateBounds();
                 AssetDatabase.CreateAsset(mesh,dest+"/"+name+".asset");
                 var go=Node(name,geo,Vector3.zero);
