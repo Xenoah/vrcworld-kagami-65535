@@ -64,9 +64,9 @@ def flood(cp,mapdata,boxes):
     regions,_=label(free)
     return regions.ravel()
 
-def check():
+def check(combined=None):
     models=[(n,v,t,v.min(axis=0),v.max(axis=0)) for n,v,t in scene('Park.bytes')]
-    poses={key:list(objects(work/(key+'.tsv'))) for key in ['layout','active']}
+    poses={'combined':combined} if combined is not None else {key:list(objects(work/(key+'.tsv'))) for key in ['layout','active']}
     total=0
     for cp in range(0,33,4):
         base=ground(cp,models)
@@ -97,7 +97,7 @@ def check():
                 count+=1
             print('CP%02d'%cp,key,count,'reachable interactions')
             total+=count
-    assert total==66
+    assert total==33*len(poses)
     print('PASS 33 approaches per pose, 10 cm grid with 1 cm summit inset, 32 cm radius, 4-connected.')
     print('No moving occupants, other LOD tiers, off-grid hazards or physical walking simulated.')
 

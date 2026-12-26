@@ -91,7 +91,7 @@ public static partial class KagamiLayout
             var lamp=LocalBox(t,"25 W / "+i,new Vector3(-5.28f,2.61f,-7+7*i),new Vector3(.34f,.39f,.34f),Paint("FFE794",true));
             lamp.SetActive(false);hydro.lamps[i]=lamp;
         }
-        var slide=Node("Gate guide",t,t.TransformPoint(5.96f,.09f,-.15f)).transform;
+        var slide=Node("Gate guide",t,t.TransformPoint(6.47f,.37f,-.15f)).transform;
         hydro.gate=LocalBox(slide,"Sluice",Vector3.zero,new Vector3(.13f,.86f,2.3f),Paint("9B6847")).transform;
         var axle=Node("Power delta",t,t.TransformPoint(2.25f,1.61f,-2.75f)).transform;
         hydro.needle=Node("Needle",axle,axle.position).transform;
@@ -206,8 +206,8 @@ public static partial class KagamiLayout
         }
         var rail=Node("Camp lake rail",pts[0],pts[0].TransformPoint(0,.34f,-7.67f)).AddComponent<BoxCollider>();
         rail.size=new Vector3(27.2f,.94f,.13f);
-        var stop=Node("Turbine boundary",pts[4],pts[4].TransformPoint(4.8f,1.37f,0)).AddComponent<BoxCollider>();
-        stop.size=new Vector3(3f,3f,4.93f);
+        var stop=Node("Turbine boundary",pts[4],pts[4].TransformPoint(5.02f,1.39f,0)).AddComponent<BoxCollider>();
+        stop.size=new Vector3(3.44f,3f,4.93f);
     }
 
     static void ConfigureVisibility(GameObject go,string name)

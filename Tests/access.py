@@ -52,7 +52,7 @@ def visibility(start,goal,meshes):
 def obstacles(boxes):
     return [b for b in boxes if b.kind not in ['text','trigger'] and b.name not in ['Apron','Spur A','Spur B','Spur C']]
 
-def check():
+def check(combined=None):
     points=path();tree=cKDTree(points)
     meshes=[(n,v,f,v.min(axis=0),v.max(axis=0)) for n,v,f in scene('Park.bytes')]
     cells=corridor()
@@ -61,8 +61,8 @@ def check():
     strip=cKDTree(mid)
     signs=np.array(list(product([-1,1],repeat=3)))
     reports=[]
-    for state in ['layout','active']:
-        boxes=list(objects(work/(state+'.tsv')))
+    for state in (['combined'] if combined is not None else ['layout','active']):
+        boxes=combined if combined is not None else list(objects(work/(state+'.tsv')))
         controls=[b for b in boxes if b.kind=='button']
         assert len(controls)==33
         minimum=1.e6
@@ -126,5 +126,5 @@ def check():
     unique=sorted(set(reports),key=str)
     print('Issues',len(unique),unique[:40],flush=True)
     assert not unique
-    print('PASS 2 poses, 33 controls at 2 eye heights. No player or Unity physics run.')
+    print('PASS 33 controls at 2 eye heights. No player or Unity physics run.')
 if __name__=='__main__':check()

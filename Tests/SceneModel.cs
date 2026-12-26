@@ -416,6 +416,28 @@ public class SceneTest
         Console.WriteLine("PASS 33 local interaction hints");
         Export(args[0]+"/layout.tsv");
         Budget(args[0]+"/budget.tsv");
+        // Enumerate independent detents side by side. Restore each initial
+        // value before testing the normal walk and the final active pose.
+        var states=new HashSet<string>();
+        var levels=new HashSet<string>();
+        var results=labs.Select(l=>new HashSet<string>()).ToArray();
+        for(int k=0;k<25;k++)
+        {
+            states.Add(signal.summit.text);
+            levels.Add(hydro.meter.text);
+            for(int i=0;i<labs.Length;i++) results[i].Add(labs[i].display.text);
+            Export(args[0]+"/phase"+k.ToString("00")+".tsv");
+            controls.Single(c=>c.mode==0).Interact();
+            if(k%5==4)controls.Single(c=>c.mode==1).Interact();
+            if(k==24)break;
+            foreach(var lab in labs)lab.Interact();
+            hydro.Interact();
+            if(k%4==3)controls.Single(c=>c.mode==4).Interact();
+        }
+        Assert(states.Count==25 && levels.Count==12,"reticle and hydro states");
+        int[] counts={6,6,5,2,2,2};
+        for(int i=0;i<labs.Length;i++) Assert(results[i].Count==counts[i],"display phases "+labs[i].checkpoint);
+        Console.WriteLine("PASS 25 aim positions, 12 flow/load combinations and six detents on each local instrument");
         for(int j=0;j<gates.Length;j++)
         {
             var gate=gates[j];local.pos=log.stations[j].position;
