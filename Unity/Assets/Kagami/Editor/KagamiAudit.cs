@@ -23,8 +23,7 @@ public static class KagamiAudit
     {
         return a.x==b.x && a.y==b.y && a.z==b.z;
     }
-    [MenuItem("Tools/Kagami/Verify generated trail")]
-    public static void Verify()
+    public static void CheckBindings()
     {
         var desc=All<VRCSceneDescriptor>().Single();
         Require(desc.spawns.Length==1 && desc.spawns[0].name=="CP00" && desc.spawnRadius==0 &&
@@ -52,6 +51,19 @@ public static class KagamiAudit
         Require(All<KagamiSound>().Single().beds.All(x=>x.clip),"sound clips");
         var floors=All<MeshCollider>().Where(x=>x.name.StartsWith("Deck_")).OrderBy(x=>x.name).ToArray();
         Require(floors.Length==32,"deck count");
+        foreach(var deck in floors)
+            Require(deck.GetComponent<MeshRenderer>().sharedMaterial.shader.name=="Kagami/Landscape","trail material");
+    }
+
+    [MenuItem("Tools/Kagami/Verify generated trail")]
+    public static void Verify()
+    {
+        CheckBindings();
+        var log=All<KagamiLog>().Single();
+        var link=All<KagamiSignal>().Single();
+        var hydro=All<KagamiHydro>().Single();
+        var labs=All<KagamiInstrument>();
+        var floors=All<MeshCollider>().Where(x=>x.name.StartsWith("Deck_")).OrderBy(x=>x.name).ToArray();
         Physics.SyncTransforms();
         Vector3 left=Vector3.zero,right=Vector3.zero;
         int hits=0,clearance=0;

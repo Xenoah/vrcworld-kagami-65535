@@ -43,6 +43,8 @@ namespace UnityEngine
     public static class Time { public static float deltaTime=.01f; }
     public static class Mathf
     {
+        public static float Abs(float x){return Math.Abs(x);}
+        public static int CeilToInt(float x){return (int)Math.Ceiling(x);}
         public static float Min(float a,float b){return Math.Min(a,b);}
         public static float Clamp01(float a){return Math.Min(1f,Math.Max(0f,a));}
         public static float InverseLerp(float a,float b,float x){return Clamp01((x-a)/(b-a));}

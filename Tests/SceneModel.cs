@@ -42,6 +42,7 @@ namespace UnityEngine
         public Transform transform;
         public PrimitiveType? primitive;
         public bool activeSelf=true;
+        public bool activeInHierarchy {get{return visible;}}
         public bool visible {get{return activeSelf && (!transform.parent || transform.parent.gameObject.visible);}}
         public GameObject(string key){name=key;objects.Add(this);transform=AddComponent<Transform>();}
         public T AddComponent<T>() where T:Component,new()
@@ -65,6 +66,8 @@ namespace UnityEngine
     }
     public partial struct Vector3
     {
+        public static Vector3 down=new Vector3(0,-1,0);
+        public static Vector3 Lerp(Vector3 a,Vector3 b,float t){return a+t*(b-a);}
         public static Vector3 zero=new Vector3(),one=new Vector3(1,1,1),up=new Vector3(0,1,0),forward=new Vector3(0,0,1),back=new Vector3(0,0,-1);
         public static Vector3 operator *(float n,Vector3 p){return p*n;}
         public static Vector3 operator *(Vector3 p,float n){return new Vector3(n*p.x,n*p.y,n*p.z);}
@@ -104,6 +107,8 @@ namespace UnityEngine
     public class Transform:Component
     {
         public Transform parent;
+        public int childCount {get{return GameObject.objects.Count(o=>o.transform.parent==this);}}
+        public Vector3 forward {get{return rotation.w;}}
         public Vector3 localPosition,localScale=Vector3.one;
         public Quaternion localRotation=Quaternion.identity;
         public bool Within(Transform t){return this==t || (parent && parent.Within(t));}
@@ -130,9 +135,26 @@ namespace UnityEngine
         public Vector3 InverseTransformPoint(Vector3 p){return (rotation.inv*(p-position)).over(scale);}
         public void Rotate(float x,float y,float z,Space s=Space.Self){localRotation=localRotation*Quaternion.Euler(x,y,z);}
     }
-    public class Collider:Component { public bool isTrigger; }
+    // Deliberately fail if an offline test tries to run the Physics part of Verify.
+    public struct Ray {public Ray(Vector3 origin,Vector3 direction){}}
+    public struct RaycastHit {public Vector3 normal,point;public Collider collider;}
+    public enum QueryTriggerInteraction {Ignore}
+    public static class Physics
+    {
+        public static void SyncTransforms(){throw new NotSupportedException();}
+        public static bool CheckCapsule(Vector3 a,Vector3 b,float r,int mask,QueryTriggerInteraction kind)
+        {throw new NotSupportedException();}
+        public static bool Raycast(Vector3 p,Vector3 d,out RaycastHit hit,float reach,int mask,QueryTriggerInteraction kind)
+        {throw new NotSupportedException();}
+    }
+    public class Collider:Component
+    {
+        public bool isTrigger,enabled=true;
+        public Bounds bounds {get{throw new NotSupportedException();}}
+        public bool Raycast(Ray ray,out RaycastHit hit,float dist){throw new NotSupportedException();}
+    }
     public class BoxCollider:Collider { public Vector3 size=Vector3.one; }
-    public class MeshCollider:Collider { public Mesh sharedMesh; }
+    public class MeshCollider:Collider { public Mesh sharedMesh;public bool convex; }
     public struct Bounds
     {
         public Vector3 low,high;
@@ -257,6 +279,14 @@ namespace UnityEngine
         public Settings main=new Settings(),shape=new Settings(),emission=new Settings();
     }
 }
+namespace UnityEngine.SceneManagement
+{
+    public class Scene
+    {
+        public GameObject[] GetRootGameObjects(){return GameObject.objects.Where(go=>!go.transform.parent).ToArray();}
+    }
+    public static class SceneManager { public static Scene GetActiveScene(){return new Scene();} }
+}
 namespace VRC.SDK3.Components
 {
     public class VRCSceneDescriptor:Component
@@ -359,6 +389,7 @@ public class SceneTest
     {
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
         KagamiLayout.Create();
+        KagamiAudit.CheckBindings();
         var log=All<KagamiLog>().Single();
         var gates=All<KagamiGate>().OrderBy(g=>g.number).ToArray();
         var signal=All<KagamiSignal>().Single();
