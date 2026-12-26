@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M23 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M24 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M23.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M24.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -92,6 +92,9 @@ def check(source, expected=None):
     assert b'PASS 21612 folded boughs' in data['QA/needles.txt']
     assert b'PASS 21612 folded boughs' in data['QA/entry.txt']
     assert b'PASS 21612 drooping boughs' in data['QA/blender.txt']
+    assert b'PASS 512 lakeside roots' in data['QA/needles.txt']
+    for report in ['entry','blender','needles']:
+        assert b'PASS 21888 lakeside boughs' in data['QA/'+report+'.txt']
     assert b'PASS 2 bough variants' in data['QA/shader.txt']
     assert b'PASS 446 pairs of terrain-rooted trees' in data['QA/trees.txt']
     assert b'PASS two signal rounds' in data['QA/mono.txt']
@@ -149,17 +152,18 @@ def check(source, expected=None):
     assert b'UP AHEAD   /   CP14 <5 m' in data['QA/pre14.tsv']
     assert b'DOWN BEHIND   /   CP14 <5 m' in data['QA/post14.tsv']
     assert data['index.html'].count(b'name="gate" type="radio"')==2
-    assert len(images)==20 and images==expected_images
+    assert data['index.html'].count(b'name="islands" type="radio"')==2
+    assert len(images)==24 and images==expected_images
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
-        assert struct.unpack('>II', raw[16:24]) == ((1440,810) if '-M23-' in key else (1280,720))
+        assert struct.unpack('>II', raw[16:24]) == ((1920,1080) if '-M24-' in key or '-M15-' in key else (1440,810) if '-M23-' in key else (1280,720))
         assert data['index.html'].count(('src="' + key + '"').encode()) == 1
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     assert data['index.html'].count(b'<svg ')==11
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 3, 9 sites, 20 Cycles views, 11 charts, 25 states, guide and Worlds payload')
+    print('Verified route 3, 9 sites, 24 Cycles views, 11 charts, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)

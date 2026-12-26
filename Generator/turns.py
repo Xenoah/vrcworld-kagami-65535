@@ -93,7 +93,7 @@ for label in args:
     original=os.getenv('GRAVEL_PRIOR')=='1'
     if original:assert label=='stonebed'
     capture='oldbed' if original else 'before' if prior else label
-    name=dest/('Kagami-M23-'+capture+'.png')
+    name=dest/('Kagami-M24-'+capture+'.png')
     if os.getenv('CHECK_ONLY')=='1':
         print('CHECK',label,metres,round(foot.z+5649,2))
         continue
