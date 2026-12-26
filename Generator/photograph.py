@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study17')
+out=root/'work'/os.getenv('SHOOT','study18')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -472,10 +472,10 @@ if state=='both':
     x,up,forward=axis(5),axis(8),axis(11)
     eye=axis(2)+up*(1.60+.5*float(row[15]))
     for tag,direction,lens in [('rung',forward-.553*x-.41*up,16.9),
-                               ('rungmap',x-.16*up,19.0),('rungout',-forward+.18*x-.219*up,23)]:
+                               ('rungmap',x-.093*up,19.0),('rungout',-forward+.18*x-.219*up,23)]:
         shot=views[tag]=camera('19 • '+tag,19,(0,0,1.6),(0,1,1.6),lens)
         shot.location=eye;shot.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
-    views['pocket']=camera('14 • Field chart',14,(0,0,1.6),(0,.82,1.473),19)
+    views['pocket']=camera('14 • Field chart',14,(0,0,1.6),(0,.82,1.524),19)
 s.camera=views['begin']
 s.view_settings.exposure=-.25
 for screen in bpy.data.screens:

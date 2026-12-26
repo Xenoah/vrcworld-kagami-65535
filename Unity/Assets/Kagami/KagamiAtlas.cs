@@ -16,6 +16,7 @@ public class KagamiAtlas : UdonSharpBehaviour
     public Transform bearing;
     public TextMesh reading;
     public TextMesh guide;
+    public TextMesh descent;
     public Vector3[] course;
     public float[] sideRemaining;
     public int[] sideCP;
@@ -122,6 +123,12 @@ public class KagamiAtlas : UdonSharpBehaviour
         bearing.localRotation=Quaternion.LookRotation(Vector3.forward,new Vector3(d.x,d.z,0));
     }
 
+    private string DistanceLabel(float metres)
+    {
+        if(metres<5f)return "<5 m";
+        return "~"+(10*Mathf.Max(1,Mathf.RoundToInt(metres*.1f)))+" m";
+    }
+
     private void Guide(VRCPlayerApi player,Vector3 p,int cp)
     {
         // A turn of the head updates the direction without walking the
@@ -139,27 +146,48 @@ public class KagamiAtlas : UdonSharpBehaviour
                 Match(p,start,start+55,k);
             }
         }
-        if(error>36f) { guide.text="CHECK MARKERS    /    NEAR "+Code(cp); return; }
+        if(error>36f)
+        {
+            guide.text="CHECK MARKERS    /    NEAR "+Code(cp);
+            descent.text="RETURN TO THE MARKED TRAIL";
+            return;
+        }
         string path="MAIN";
         int next;
+        int previous;
         float metres;
+        float back;
         if(branch<0)
         {
             float unit=leg+fraction;
-            if(unit>=2399.999f) { guide.text="SUMMIT    /    CP32    /    24 km"; return; }
+            // Ignore the small vertical offset on a spawn pad when the
+            // feet are centred on the station in plan. Offsets along the
+            // walk must not advance either counter before its junction.
+            Vector3 shift=p-course[75*cp];
+            if(shift.x*shift.x+shift.z*shift.z<.0001f)unit=75*cp;
             next=Mathf.FloorToInt((unit+.001f)/75f)+1;
+            previous=Mathf.FloorToInt((unit-.001f)/75f);
             metres=(next*75-unit)*10f;
+            back=(unit-previous*75)*10f;
         }
         else
         {
             path=branch==0?"A":branch==1?"B":branch==2?"C":branch==3?"D":"E";
-            next=sideCP[branch]+1;
+            previous=sideCP[branch];
+            next=previous+1;
             int j=leg-2401;
             metres=sideRemaining[j]+fraction*(sideRemaining[j+1]-sideRemaining[j]);
-            int lip=2401+56*branch+27;
+            // Reverse arc length from the split, including the connector
+            // and the first 100 m of the main route. The two ends of E
+            // share horizontal coordinates but have separate elevations.
+            int first=56*branch;
+            float start=100f+Vector3.Distance(course[2401+first],course[previous*75+10]);
+            back=start+(sideRemaining[first]-metres);
+            int lip=2401+first+27;
             if(branch>=3 && (Vector3.Distance(p,course[lip])<6f || Vector3.Distance(p,course[lip+1])<6f))
             {
                 guide.text=branch==3?"D    /    ICE BRIDGE    /    USE AT LIP":"E    /    CLIFF LADDER    /    USE AT LIP";
+                descent.text="DOWN   /   "+Code(previous)+" "+DistanceLabel(back);
                 return;
             }
         }
@@ -167,9 +195,13 @@ public class KagamiAtlas : UdonSharpBehaviour
         Vector3 tangent=course[leg+1]-course[leg];
         float forward=face.x*tangent.x+face.z*tangent.z;
         float right=face.z*tangent.x-face.x*tangent.z;
-        string dir=Mathf.Abs(forward)>=Mathf.Abs(right)?(forward>=0?"AHEAD":"BEHIND"):(right>=0?"RIGHT":"LEFT");
-        string distance=metres<5f?"<5 m":"~"+(10*Mathf.RoundToInt(metres*.1f))+" m";
-        guide.text=path+"   /   UP "+dir+"   /   "+Code(next)+" "+distance;
+        bool axial=Mathf.Abs(forward)>=Mathf.Abs(right);
+        string dir=axial?(forward>=0?"AHEAD":"BEHIND"):(right>=0?"RIGHT":"LEFT");
+        string down=axial?(forward>=0?"BEHIND":"AHEAD"):(right>=0?"LEFT":"RIGHT");
+        guide.text=next>32?"SUMMIT    /    CP32    /    24 km":
+            path+"   /   UP "+dir+"   /   "+Code(next)+" "+DistanceLabel(metres);
+        descent.text=previous<0?"BASE CAMP    /    CP00    /    0 km":
+            path+"   /   DOWN "+down+"   /   "+Code(previous)+" "+DistanceLabel(back);
     }
     private void Locate()
     {
@@ -188,7 +220,11 @@ public class KagamiAtlas : UdonSharpBehaviour
         bearing.localPosition=Pin(p,1.08f,-.014f);
         Point(player);
         if (atRung==0) Guide(player,p,cp);
-        else guide.text="E    /    "+(atRung>0?"UP "+atRung:"DOWN "+(-atRung))+" OF 24    /    K OR R GRIP";
+        else
+        {
+            guide.text="E    /    "+(atRung>0?"UP "+atRung:"DOWN "+(-atRung))+" OF 24    /    K OR R GRIP";
+            descent.text="RETURN   /   L OR HOLD R GRIP 0.8 s";
+        }
         reading.text="NEAR "+Code(cp)+"    /    "+Altitude(p.y+5649f)+" m    /    "+(seen<0?"LOADING":"BEST "+Code(seen));
     }
     public void _Toggle()
@@ -209,7 +245,7 @@ public class KagamiAtlas : UdonSharpBehaviour
         float scale=atRung==0?1f:.715f;
         pocket.transform.localScale=new Vector3(scale,scale,scale);
         pocket.transform.rotation=facing;
-        pocket.transform.position=view.position+facing*(new Vector3(0,-.063f,.82f)*scale);
+        pocket.transform.position=view.position+facing*(new Vector3(0,.018f,.82f)*scale);
         pocket.SetActive(true);
         Locate();
     }

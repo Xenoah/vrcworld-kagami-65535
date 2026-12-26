@@ -78,8 +78,14 @@ cam=s.objects['14 • Field chart']
 assert abs(cam.location.z-float(rows[14][2])-1.60)<.002
 sheet,=[o for o in field.objects if o.name.startswith('Field chart')]
 corners=[v.co.copy() for v in sheet.data.vertices]
-assert abs((sum(corners,Vector())*.25-cam.location).length-.82242)<.002
+def verify_chart_origin(corners,cam,scale):
+    offset=(sum(corners,Vector())*.25-cam.location)/scale
+    assert abs(offset.z-.018)<.001,tuple(offset)
+    assert abs(offset.xy.length-.82)<.001,tuple(offset)
+verify_chart_origin(corners,cam,1.)
 assert project(cam,corners)>375
+lower,=[o for o in field.objects if o.name.startswith('Descent strip')]
+assert project(cam,[v.co for v in lower.data.vertices])>32
 print('PASS nine topographic boards and a CP14 field chart at 1.60 m. Framing only.')
 # All crossing cameras stand on the actual final approaches.
 for key,cp,end in [('bridge',17,'A'),('return',17,'B'),('cliff',19,'A'),('lip',19,'B')]:
@@ -105,8 +111,11 @@ for key in ('rung','rungout','rungmap'):
     eye=s.objects['19 • '+key].location
     assert abs(support.ray_cast(eye,Vector((0,0,-1)),1.7)[3]-1.60)<.002
 for group,part,key,minimum in [('04 Rung 12','Rung gauge','rung',125),('05 Rung chart','Field chart','rungmap',370),
-                               ('05 Rung chart','Trail strip','rungmap',32)]:
+                               ('05 Rung chart','Trail strip','rungmap',32),
+                               ('05 Rung chart','Descent strip','rungmap',32)]:
     panel,=[o for o in bpy.data.collections[group].objects if o.name.startswith(part)]
+    if part=='Field chart':
+        verify_chart_origin([v.co.copy() for v in panel.data.vertices],s.objects['19 • '+key],.715)
     size=project(s.objects['19 • '+key],[v.co for v in panel.data.vertices])
     print(part,'%.1f px'%size)
     assert size>minimum

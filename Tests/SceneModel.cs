@@ -495,6 +495,7 @@ public class SceneTest
             var paper=atlas.pocket.transform.rotation;
             var sheet=atlas.pocket.transform.position;
             var words=atlas.guide.text;
+            var lower=atlas.descent.text;
             player.independentHead=true;
             foreach(int pitch in new[]{-90,-60,0,60,90})
             for(int azimuth=0;azimuth<360;azimuth+=15)
@@ -505,7 +506,7 @@ public class SceneTest
                 var mark=atlas.bearing.localRotation*new Vector3(1,0,0);
                 Assert(Vector3.Dot(mark,new Vector3(d.z,-d.x,0).normalized)>.99999f,"head azimuth and vertical fallback");
                 Assert(Vector3.Distance(sheet,atlas.pocket.transform.position)<.0001f &&
-                       Vector3.Dot(paper.w,atlas.pocket.transform.forward)>.99999f && atlas.guide.text==words,
+                       Vector3.Dot(paper.w,atlas.pocket.transform.forward)>.99999f && atlas.guide.text==words && atlas.descent.text==lower,
                        "the heading must not turn the paper or run a course search");
                 Assert(Vector3.Distance(pin,atlas.pointer.localPosition)<.0001f &&
                        Vector3.Distance(pin-.005f*Vector3.forward,atlas.bearing.localPosition)<.0001f,
@@ -548,6 +549,9 @@ public class SceneTest
                 var q=atlas.bearing.localPosition;
                 Assert(Math.Abs(q.x)<.504f && Math.Abs(q.y)<.234f,"rotating pointer clears chart rim");
                 Assert(atlas.guide.text==expected,"main chart at "+i+" got "+atlas.guide.text+" expected "+expected);
+                string opposite=i==0?"BASE CAMP    /    CP00    /    0 km":
+                    "MAIN   /   DOWN "+turn[(j+2)%4]+"   /   CP"+((i-1)/75).ToString("00")+" ~"+(10*((i-1)%75+1))+" m";
+                Assert(atlas.descent.text==opposite,"descent at "+i+" got "+atlas.descent.text+" expected "+opposite);
                 checks++;
             }
             atlas._Toggle();
@@ -560,12 +564,29 @@ public class SceneTest
             Assert(atlas.guide.text.EndsWith("CP"+k.ToString("00")+" <5 m"),"no early advance "+k+" "+atlas.guide.text);
             atlas._Toggle();
         }
+        for(int k=0;k<=32;k++)
+        {
+            player.pos=p[k].position;
+            atlas._Toggle();
+            Assert(k>0?atlas.descent.text.EndsWith("CP"+(k-1).ToString("00")+" ~750 m"):atlas.descent.text.StartsWith("BASE CAMP"),"pad downhill "+k+" "+atlas.descent.text);
+            Assert(k<32?atlas.guide.text.EndsWith("CP"+(k+1).ToString("00")+" ~750 m"):atlas.guide.text.StartsWith("SUMMIT"),"pad uphill "+k);
+            atlas._Toggle();
+            if(k==32)continue;
+            int j=k*75;
+            player.pos=atlas.course[j]*.75f+atlas.course[j+1]*.25f;
+            atlas._Toggle();
+            Assert(atlas.descent.text.EndsWith("CP"+k.ToString("00")+" <5 m"),"no early descent "+k+" "+atlas.descent.text);
+            atlas._Toggle();
+            player.pos=(atlas.course[j]+atlas.course[j+1])*.5f;
+            atlas._Toggle();Assert(!atlas.descent.text.Contains("~0 m"),"no zero-length half step");atlas._Toggle();
+        }
         player.pos=atlas.course[2400];
         atlas._Toggle();Assert(atlas.guide.text.StartsWith("SUMMIT"),"no CP33");atlas._Toggle();
         for(int k=0;k<5;k++)
         {
             int start=2401+56*k;
             string letter="ABCDE".Substring(k,1);
+            double walked=100+Vector3.Distance(atlas.course[start],atlas.course[75*atlas.sideCP[k]+10]);
             for(int i=0;i<56;i++)
             {
                 player.pos=atlas.course[start+i];
@@ -575,14 +596,20 @@ public class SceneTest
                 if(k>=3 && (i==27 || i==28))
                     Assert(text.Contains(k==3?"ICE BRIDGE":"CLIFF LADDER"),"use indicator");
                 else Assert(text.Contains("CP"+(atlas.sideCP[k]+1)),"rejoin destination "+text);
+                if(i>0)walked+=Vector3.Distance(atlas.course[start+i-1],atlas.course[start+i]);
+                string desc=atlas.descent.text;
+                Assert(desc.Contains("DOWN") && desc.Contains("CP"+atlas.sideCP[k]),"wrong downhill junction "+desc);
+                int back=int.Parse(desc.Split('~')[1].Split(' ')[0]);
+                Assert(Math.Abs(walked-back)<=5.01,"side path reverse length "+k+" "+i+" "+walked+" "+back);
                 if(i>0)Assert(atlas.sideRemaining[k*56+i-1]>atlas.sideRemaining[k*56+i],"descending metres");
                 checks++;
                 atlas._Toggle();
             }
         }
         player.pos=atlas.course[1400]+Vector3.up*10;
-        atlas._Toggle();Assert(atlas.guide.text.StartsWith("CHECK MARKERS"),"no advice away from path");atlas._Toggle();
+        atlas._Toggle();Assert(atlas.guide.text.StartsWith("CHECK MARKERS") && atlas.descent.text=="RETURN TO THE MARKED TRAIL","no advice away from path");atlas._Toggle();
         Assert(PlayerData.writes==writesAtOpen,"read-only map");
+        Console.WriteLine("PASS "+checks+" downhill readings, 33 actual spawn pads, 32 reverse pre-gates and 32 half steps. Side distances accumulated independently.");
         Console.WriteLine("PASS "+checks+" trail readings, 32 pre-gate readings, head rotation, summit, off-trail and 4 crossing approaches.");
         Console.WriteLine("PASS "+tried+" camp choices, "+accepted+" returns with recovery, zero progress writes, 33 map poses, desktop and left grip handlers.");
     }
@@ -746,6 +773,7 @@ public class SceneTest
                     Assert(atlas.pocket.activeSelf && atlas.guide.text.Contains((from==2?"UP ":"DOWN ")+(level+1)+" OF 24") &&
                            Math.Abs(double.Parse(atlas.reading.text.Split('/')[1].Trim().Split(' ')[0],CultureInfo.InvariantCulture)-(dest.y+5649))<.051,
                            "rung map readout");
+                    Assert(atlas.descent.text=="RETURN   /   L OR HOLD R GRIP 0.8 s","manual return reminder");
                     Assert(Math.Abs(atlas.pocket.transform.localScale.x-.715f)<.0001f,"rung chart size");
                     if(from==2 && !vr && saved==19 && level==11)Export(root+"/climbmap.tsv",atlas.pocket.transform);
                     maps++;
@@ -935,6 +963,16 @@ public class SceneTest
         floor.enabled=false;ExpectBroken("arrival surface 20");floor.enabled=true;
         KagamiAudit.CheckBindings();
         Console.WriteLine("PASS offline import rejected eight altered scenes and accepted restored references.");
+        var atlas=All<KagamiAtlas>().Single();
+        var down=atlas.descent;
+        atlas.descent=atlas.guide;ExpectBroken("downhill reading");
+        atlas.descent=down;
+        saved=down.transform.localPosition;
+        down.transform.localPosition=saved+Vector3.up*.062f;
+        ExpectBroken("downhill reading");
+        down.transform.localPosition=saved;
+        KagamiAudit.CheckBindings();
+        Console.WriteLine("PASS two additional downhill faults, shared text and overlaid rows, detected and restored.");
     }
     static void ExpectBroken(string target)
     {

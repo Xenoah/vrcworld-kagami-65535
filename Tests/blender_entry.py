@@ -123,15 +123,17 @@ def check_grid(group,title,depth,west,south,step,count,corners):
 check_grid('Ridge','Hillside',1131,1740,6780,12.,39,1966200)
 check_grid('Massif','Massif',336,5800,6600,40.,10,582900)
 field=bpy.data.collections['03 Field chart']
-assert field.hide_render and field.hide_viewport and len(field.objects)==10
+assert field.hide_render and field.hide_viewport and len(field.objects)==12
 assert any(o.type=='FONT' and o.data.body.startswith('NEAR CP14') for o in field.objects)
 assert any(o.type=='FONT' and o.data.body=='MAIN   /   UP AHEAD   /   CP15 ~750 m' for o in field.objects)
+assert any(o.type=='FONT' and o.data.body=='MAIN   /   DOWN BEHIND   /   CP13 ~750 m' for o in field.objects)
+assert any(o.type=='FONT' and o.data.body=='RETURN   /   L OR HOLD R GRIP 0.8 s' for o in bpy.data.collections['05 Rung chart'].objects)
 for key in ('03 Field chart','05 Rung chart'):
     marks=[o for o in bpy.data.collections[key].objects if o.name.startswith('Arrow ')]
     assert len(marks)==4 and sum(o.name.startswith('Arrow face') for o in marks)==2
 for table,title in [('step11','04 Rung 12'),('climbmap','05 Rung chart')]:
     c=bpy.data.collections[title]
-    assert c.hide_viewport and c.hide_render and len(c.objects)==(6 if table=='step11' else 10)
+    assert c.hide_viewport and c.hide_render and len(c.objects)==(6 if table=='step11' else 12)
     with Path('work/'+table+'.tsv').open() as source:
         rows=list(csv.reader(source,delimiter='\t'))
     for row in rows:

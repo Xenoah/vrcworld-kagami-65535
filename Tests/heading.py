@@ -10,7 +10,17 @@ def check(name,scale):
     pin,=[b for b in boxes if b.name=='Position']
     ink=[b for b in boxes if b.name=='Arrow face']
     rim=[b for b in boxes if b.name=='Arrow rim']
-    assert len(ink)==len(rim)==2 and len(boxes)==10
+    assert len(ink)==len(rim)==2 and len(boxes)==12
+    down,=[b for b in boxes if b.name=='Descent strip']
+    assert down.kind=='detail' and down.material=='224568'
+    # Lower edge relative to a level head at opening. Allow 2% margin
+    # on every side of a 1080p, 60 degree vertical 16:9 projection.
+    for box in (down,sheet):
+        vertices=(box.p-sheet.p+(corners*box.extent)@box.rotation)@sheet.rotation.T/scale
+        vertices+=np.array([0,.018,.82])
+        ratios=np.abs(vertices[:,:2]/vertices[:,2,None])/np.array([16/9,1])/np.tan(np.pi/6)
+        assert ratios.max()<.96
+    print(name,'descent and plan bounds at neutral gaze, both inside 96% of 60 degree frame')
     assert all(b.kind=='detail' for b in ink+rim)
     assert {q.material for q in ink}=={'97F6EB'} and {q.material for q in rim}=={'122F38'}
     # The C# snapshot looks at the map straight on. A north-facing visitor

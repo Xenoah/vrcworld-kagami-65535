@@ -138,6 +138,8 @@ public static partial class KagamiLayout
         atlas.reading=Label(bar.transform,"",Vector3.back*.006f,.0071f);
         var info=LocalBox(atlas.pocket.transform,"Trail strip",new Vector3(0,-.365f,0),new Vector3(1.08f,.062f,.006f),Paint("17615C"));
         atlas.guide=Label(info.transform,"",Vector3.back*.006f,.0067f);
+        var down=LocalBox(atlas.pocket.transform,"Descent strip",new Vector3(0,-.427f,0),new Vector3(1.08f,.062f,.006f),Paint("224568"));
+        atlas.descent=Label(down.transform,"",Vector3.back*.006f,.0067f);
         atlas.pocket.SetActive(false);
         UdonSharpEditorUtility.CopyProxyToUdon(atlas);
     }

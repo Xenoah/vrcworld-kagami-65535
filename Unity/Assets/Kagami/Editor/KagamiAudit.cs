@@ -46,6 +46,10 @@ public static class KagamiAudit
         }
         var atlas=All<KagamiAtlas>().Single();
         Require(atlas.log==log && atlas.pocket && !atlas.pocket.activeSelf && atlas.pointer && atlas.reading && atlas.guide,"personal map");
+        Require(atlas.descent && atlas.descent!=atlas.guide &&
+            atlas.descent.transform.parent==atlas.pocket.transform && atlas.guide.transform.parent==atlas.pocket.transform &&
+            Mathf.Abs(atlas.descent.transform.localPosition.y-atlas.guide.transform.localPosition.y+.062f)<.001f &&
+            atlas.pocket.GetComponentsInChildren<Collider>(true).Length==0,"downhill reading");
         Require(atlas.bearing && atlas.bearing.parent==atlas.pocket.transform &&
             atlas.bearing.childCount==4 && atlas.bearing.GetComponentsInChildren<Collider>(true).Length==0 &&
             atlas.bearing.GetComponentsInChildren<MeshRenderer>(true).Length==4,"chart heading");
