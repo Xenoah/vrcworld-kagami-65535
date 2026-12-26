@@ -31,7 +31,7 @@ pair=os.getenv('PAIR')=='1'
 if pair:
     # At t=10s the amber pulse has passed. The handled reply alone should
     # show the blue aid. This is a visual study, not a network simulation.
-    shots=[('M15-reply',at(32,-20.74,-37.28,1.65),b-axis*675,True)]
+    shots=[('M16-reply',at(32,-20.74,-37.28,1.65),b-axis*675,True)]
     bpy.data.collections['01 Arrival'].hide_render=True
     bpy.data.collections['02 Experiment'].hide_render=False
     s.render.resolution_percentage=100
@@ -56,7 +56,7 @@ for name,eye,center,blue in shots:
         pixel=(xy.x*1920,xy.y*1080)
         print('PAIR target, pixels from bottom left',*pixel,flush=True)
         assert 130<abs(pixel[0]-960)<220 and 60<abs(pixel[1]-540)<120
-        assert not any((out/('Kagami-'+n+'.png')).exists() for n in [name,'M15-auto'])
+        assert not any((out/('Kagami-'+n+'.png')).exists() for n in [name,'M16-auto'])
     objects=[]
     for k,(radius,color) in enumerate([
         (.011,(.008,.022,.038)),(.0084,(.025,.43,1.) if blue else (1.,.35,.015)),
@@ -80,5 +80,5 @@ for name,eye,center,blue in shots:
             if o.type!='FONT':continue
             if 'HUMAN REPLY' in o.data.body:o.data.body='WHITE  /  AUTO RECEIVE'
             elif 'REPLY SENT' in o.data.body:o.data.body='SIGNAL   /   REPLY'
-        s.render.filepath=str(out/'Kagami-M15-auto.png')
+        s.render.filepath=str(out/'Kagami-M16-auto.png')
         bpy.ops.render.render(write_still=True)

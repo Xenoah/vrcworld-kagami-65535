@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M15 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M16 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M15.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M16.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -110,23 +110,23 @@ def check(source, expected=None):
     for i in range(24):
         pose=data['QA/Positions/step%02d.tsv'%i]
         assert pose.count(b'Foot plate')==1 and ('UP   %d / 24'%(i+1)).encode() in pose
-    expected_images = {'Blender/Views/Kagami-M15-'+key+'.png' for key in VIEWS}
-    expected_images.update(['QA/Kagami-M15-auto.png', 'QA/Kagami-M15-reply.png'])
-    assert len(images)==39 and images==expected_images
+    expected_images = {'Blender/Views/Kagami-M16-'+key+'.png' for key in VIEWS}
+    assert b'PASS 33 checkpoints and four dismounts' in data['QA/arrivals.txt']
+    assert len(data['QA/arrivals.tsv'].splitlines())==37
+    assert b'104790 contact checks' in data['QA/talus.txt']
+    assert b'PASS 115 rock and ice meshes' in data['QA/blender.txt']
+    assert b'PASS 106 scree and 9 layered ice meshes' in data['QA/entry.txt']
+    assert len(images)==3 and images==expected_images
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
-        assert struct.unpack('>II', raw[16:24]) == (1920,1080)
+        assert struct.unpack('>II', raw[16:24]) == (1280,720)
         assert data['index.html'].count(('src="' + key + '"').encode()) == 1
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
-    for status in ['auto', 'reply']:
-        name = 'QA/Kagami-M15-' + status + '.png'
-        assert struct.unpack('>II', data[name][16:24]) == (1920, 1080)
-        assert ('href="' + name + '"').encode() in data['index.html']
-    assert b'PASS paired Cycles frames' in data['QA/photometry.txt']
+    assert data['index.html'].count(b'<svg ')==11
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 3, 9 sites, 37 Cycles views, 2 signal frames, 25 states, guide and Worlds payload')
+    print('Verified route 3, 9 sites, 3 Cycles views, 11 charts, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)
