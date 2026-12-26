@@ -1,12 +1,13 @@
-"""Create the offline M34 field guide from the R3 route and Cycles views."""
+"""Create the offline M35 field guide from the R3 route and Cycles views."""
 import csv
 from html import escape
 import io
 import re
 
-VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze","before","snowbend","chute","fallreturn","stonebed","oldbed","heathsoil","bluesnow","pre14","post14","cedar","oldcedar","begin","lab00","map00","map16","oldrung","cove","banks","barebank","oldstart","arrival","seated","register00","previous","kiosk","ready","bareheath","shelter","reedline","tawny","grassfall","uppergrass","icefall","lab16","bridge","oldice","core0","midspan","return","oldbridge","oldreturn","ahead","lowstep","whitebend","quietbend","driftcrest"]
+VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze","before","snowbend","chute","fallreturn","stonebed","oldbed","heathsoil","bluesnow","pre14","post14","cedar","oldcedar","begin","lab00","map00","map16","oldrung","cove","banks","barebank","oldstart","arrival","seated","register00","previous","kiosk","ready","bareheath","shelter","reedline","tawny","grassfall","uppergrass","icefall","lab16","bridge","oldice","core0","midspan","return","oldbridge","oldreturn","ahead","lowstep","whitebend","quietbend","driftcrest","skyopen","stars"]
 
 def image_path(name):
+    if name in ('skyopen','stars'):return 'Blender/Views/Kagami-M35-'+name+'.png'
     if name in ('whitebend','quietbend','driftcrest'):return 'Blender/Views/Kagami-M34-'+name+'.png'
     if name in ('ahead','lowstep'):return 'Blender/Views/Kagami-M33-'+name+'.png'
     if name=='oldice':return 'Blender/Views/Kagami-M29-icefall.png'
@@ -170,7 +171,7 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M34</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M35</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
 <p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。足元の踏み跡、登りと下りの道標、谷の森、雲海、携帯地図を Blender Cycles で撮影しました。全 37 枚のうち雪の折り返しの 2 枚と鏡湖で座った 1 枚は目の高さ 1.10 m、ほかの写真は約 1.60 m です。Unity と VRChat の動作は未確認です。</p>
 </div>{photo('gallery','氷壁の間を通る本線　11.33 km・標高 '+altitude(route[4532])+' m')}</div>
@@ -326,6 +327,14 @@ def field_guide(data,rev):
     page+='<div class="current">'+photo('icefall','M30　目の高さ 1.60 m。氷塔の上面と、層を横切る割れ目。')+'</div>'
     page+='<div class="prior">'+photo('oldice','M29　先の細かった氷塔。')+'</div></fieldset>'
     page+='<p><a href="QA/seracs.txt">氷塔と小さな氷片を斜面に合わせた記録</a></p>'
+    page+='''<h3>星見峠で 8 番目の星を探す</h3>
+<p>標高 4,809 m の CP20 で、SKY / SHADE を押すと遮光板が動きます。北斗七星の柄の先から 2 番目、小さな円の中を探してください。どこにもう一つ星が現れますか。</p>
+<fieldset class="pair starplate"><legend>遮光板を開いた状態から始めます</legend>
+<label><input name="starplate" type="radio" value="new" checked>遮光板を開く</label>
+<label><input name="starplate" type="radio" value="old">遮光板を閉じる</label>'''
+    page+='<div class="current">'+photo('skyopen','7 個の星が見えます。右の円は 2 星の間隔を 16 倍に拡大した模型です。')+'</div>'
+    page+='<div class="prior">'+photo('stars','M はミザール。遮光板を閉じると、左上の A に暗い星のアルコルが現れます。')+'</div></fieldset>'
+    page+='<p>2 星の見かけの間隔は約 11.81 分角です。この展示では、周囲の余分な光を遮ると暗い星を見つけやすくなることを模型で表しています。<a href="Source/Tools/Star-chart.md">座標の出典と図の作り方</a></p>'
     page+='''</section>
 <section id="ladder"><div class="stamp">04　 /　 CROSSINGS</div><h2>水色の三本線が梯子への目印</h2>
 <p>橙の本線は徒歩で通れます。梯子は任意の別ルートです。分岐は CP 通過から約 100 m 先、合流は次の CP の約 100 m 手前です。どちらもボタンを押した本人だけが移動します。実際の登山方法を解説する展示ではありません。</p>'''
@@ -375,7 +384,7 @@ def field_guide(data,rev):
 <p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/hillside.txt">斜面の境界</a>　<a href="QA/seracs.txt">氷の柱</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/talus.txt">岩と氷の接地</a>　<a href="QA/arrivals.txt">着地点</a>　<a href="QA/heading.txt">方位表示</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M34　 /　 ROUTE 3</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M35　 /　 ROUTE 3</div>
 <p>作品識別名は KAGAMI 65535、山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')

@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M34 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M35 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M34.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M35.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -202,24 +202,29 @@ def check(source, expected=None):
     for i in range(24):
         pose=data['QA/Positions/step%02d.tsv'%i]
         assert (b'K   EXIT|L   BACK' if i==23 else b'K   NEXT|L   BACK') in pose
-    for switch in ['icefield','sample','across','behind','steps','flurry']:
+    for switch in ['icefield','sample','across','behind','steps','flurry','starplate']:
         assert data['index.html'].count(('name="'+switch+'" type="radio"').encode())==2
     assert b'PASS 333 arrival probes, 98 bridge and step probes' in data['QA/entry.txt']
     assert b'PASS 10735 route sections, 4946 open flurry reads and 4946 chart pauses' in data['QA/entry.txt']
     assert b'PASS wrong chart and shifted snow shelter' in data['QA/entry.txt']
     assert b'PASS flurry vertex and fragment HLSL' in data['QA/shader.txt']
     assert b'PASS Blender 4.3.2 reopened 1117 meshes and 98 cameras' in data['QA/blender.txt']
-    assert len(images)==57 and images==expected_images
+    assert b'PASS 4950 sky chart rays' in data['QA/blender.txt']
+    assert b'PASS 25 star chart poses' in data['QA/entry.txt']
+    assert b'11.81' in data['Source/Tools/Star-chart.md']
+    assert b'7 + 1' in data['QA/active.tsv'] and b'Alcor inset' in data['QA/active.tsv']
+    assert b'7 STARS' in data['QA/layout.tsv'] and b'Alcor inset' not in data['QA/layout.tsv']
+    assert len(images)==59 and images==expected_images
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
-        assert struct.unpack('>II', raw[16:24]) == ((1920,1080) if '-M34-' in key or '-M33-' in key or '-M32-' in key or '-M31-' in key or '-M30-' in key or key.endswith('M29-icefall.png') or '-M28-' in key or '-M27-' in key or '-M26-' in key or '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
+        assert struct.unpack('>II', raw[16:24]) == ((1920,1080) if '-M35-' in key or '-M34-' in key or '-M33-' in key or '-M32-' in key or '-M31-' in key or '-M30-' in key or key.endswith('M29-icefall.png') or '-M28-' in key or '-M27-' in key or '-M26-' in key or '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
         assert data['index.html'].count(('src="' + key + '"').encode()) == 1
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     assert data['index.html'].count(b'<svg ')==11
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 3, 9 sites, 57 Cycles views, 11 charts, 25 states, guide and Worlds payload')
+    print('Verified route 3, 9 sites, 59 Cycles views, 11 charts, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)

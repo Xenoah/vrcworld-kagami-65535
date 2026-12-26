@@ -101,7 +101,7 @@ for capture in args:
     if original:assert label=='stonebed'
     if capture in weather:assert not prior and not original
     capture='oldbed' if original else 'before' if prior else capture
-    name=dest/('Kagami-M34-'+capture+'.png')
+    name=dest/('Kagami-M35-'+capture+'.png')
     cloud=None
     if capture in weather and capture!='quietbend':
         import runpy
