@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M30 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M31 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M30.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M31.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -185,13 +185,19 @@ def check(source, expected=None):
     assert b'PASS 1120 upright crest triangles' in data['QA/seracs.txt']
     assert b'PASS 2 firn variants' in data['QA/shader.txt']
     assert b'PASS 2 CP16 groups' in data['QA/entry.txt']
+    assert b'PASS 59400 first hits on 36 ice inclusions' in data['QA/blender.txt']
+    assert b'PASS 25 ice-core detents' in data['QA/entry.txt']
+    for i,count in enumerate((2,4,8,11,7,4)):
+        rows=data['QA/Positions/phase%02d.tsv'%i].decode().splitlines()
+        assert sum(('TRAPPED AIR   %d/6    %d BUBBLES'%(i+1,count)) in r for r in rows)==1
+        assert sum('\tAir pair\t' in r for r in rows)==(2 if count>=8 else 0)
     for switch in ['icefield','sample']:
         assert data['index.html'].count(('name="'+switch+'" type="radio"').encode())==2
     assert len(images)==48 and images==expected_images
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
-        assert struct.unpack('>II', raw[16:24]) == ((1920,1080) if '-M30-' in key or key.endswith(('M29-icefall.png','M29-lab16.png')) or '-M28-' in key or '-M27-' in key or '-M26-' in key or '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
+        assert struct.unpack('>II', raw[16:24]) == ((1920,1080) if '-M31-' in key or '-M30-' in key or key.endswith('M29-icefall.png') or '-M28-' in key or '-M27-' in key or '-M26-' in key or '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
         assert data['index.html'].count(('src="' + key + '"').encode()) == 1
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']

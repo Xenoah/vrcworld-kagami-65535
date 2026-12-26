@@ -1,15 +1,15 @@
-"""Create the offline M30 field guide from the R3 route and Cycles views."""
+"""Create the offline M31 field guide from the R3 route and Cycles views."""
 import csv
 from html import escape
 import io
 import re
 
-VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze","before","snowbend","chute","fallreturn","stonebed","oldbed","heathsoil","bluesnow","pre14","post14","cedar","oldcedar","begin","lab00","map00","map16","oldrung","cove","banks","barebank","oldstart","arrival","seated","register00","previous","kiosk","ready","bareheath","shelter","reedline","tawny","grassfall","uppergrass","icefall","lab16","bridge","oldice","oldlab"]
+VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze","before","snowbend","chute","fallreturn","stonebed","oldbed","heathsoil","bluesnow","pre14","post14","cedar","oldcedar","begin","lab00","map00","map16","oldrung","cove","banks","barebank","oldstart","arrival","seated","register00","previous","kiosk","ready","bareheath","shelter","reedline","tawny","grassfall","uppergrass","icefall","lab16","bridge","oldice","core0"]
 
 def image_path(name):
     if name=='oldice':return 'Blender/Views/Kagami-M29-icefall.png'
-    if name=='oldlab':return 'Blender/Views/Kagami-M29-lab16.png'
-    if name in ('icefall','lab16','bridge'):return 'Blender/Views/Kagami-M30-'+name+'.png'
+    if name in ('lab16','core0'):return 'Blender/Views/Kagami-M31-'+name+'.png'
+    if name in ('icefall','bridge'):return 'Blender/Views/Kagami-M30-'+name+'.png'
     if name=='bareheath':return 'Blender/Views/Kagami-M22-heathsoil.png'
     if name in ('heathsoil','shelter','reedline','tawny','grassfall','uppergrass'):return 'Blender/Views/Kagami-M29-'+name+'.png'
     if name in ('cove','banks','cedar'):return 'Blender/Views/Kagami-M26-'+name+'.png'
@@ -137,7 +137,7 @@ def field_guide(data,rev):
       ('裏見の滝','水量と電力を比べる','水門で流量を変えてから LOAD で負荷を調整します。落差 5 m、効率 60% なら、流量 3 L/s で約 88.3 W。25 W の電灯を何灯点けられるでしょうか。'),
       ('風の草原','風上を見つける','吹流しの先端が風下です。WIND を押すと風向計が 60 度ずつ回ります。矢印を風上に向けると、風速 6 m/s の表示が現れます。'),
       ('白雲デッキ','雲から出ている峰を数える','CLOUDS で白い雲の層を上げます。模型には高さの違う五つの峰があります。雲の上に残った数を表示と比べてください。'),
-      ('氷河の書庫','氷の中の気泡を探す','ICE で光のスリットを一つずつ移します。青い層に浮かぶ小さな気泡を探して、外の氷壁の縞と見比べてください。'),
+      ('氷河の書庫','氷の中の気泡を探す','ICE を押すと、上下の目印が右に一つ進みます。白い気泡を数えて、上の表示と比べてみてください。'),
       ('星見峠','淡い星を浮かべる','SKY で遮光板を開閉します。光を遮ったときだけ見える星はどこにあるでしょうか。'),
       ('雷鳥無線局','尾根を越えて受信する','RADIO を押して直接受信と中継を切り替えます。尾根の陰で直接の信号が弱くなる想定です。白い印が下段へ移ると、中継局が信号を受け取って再送します。模擬信号を使い、実際の電波は送受信しません。'),
       ('測量の鞍部','山頂までを測る','SURVEY で照準を重ねます。山頂への直線距離は約 1,979 m。曲がりながら登る道の残り 3 km と比べてみてください。'),
@@ -151,7 +151,7 @@ def field_guide(data,rev):
         path=image_path(name)
         assert path in data and name not in seen
         seen.add(name)
-        w,h=(1920,1080) if name in ('icefall','lab16','bridge','oldice','oldlab','cedar','oldcedar','begin','lab00','cove','banks','barebank','oldstart','arrival','seated','register00','previous','kiosk','ready') else (1440,810) if navigation else (1280,720)
+        w,h=(1920,1080) if name in ('icefall','lab16','bridge','oldice','core0','cedar','oldcedar','begin','lab00','cove','banks','barebank','oldstart','arrival','seated','register00','previous','kiosk','ready') else (1440,810) if navigation else (1280,720)
         lazy='' if name=='gallery' else ' loading="lazy"'
         return (f'<figure><a href="{path}"><img{lazy} src="{path}" width="{w}" height="{h}" '
                 f'alt="{escape(caption)}"></a><figcaption>{escape(caption)}</figcaption></figure>')
@@ -165,7 +165,7 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M30</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M31</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
 <p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。足元の踏み跡、登りと下りの道標、谷の森、雲海、携帯地図を Blender Cycles で撮影しました。全 37 枚のうち雪の折り返しの 2 枚と鏡湖で座った 1 枚は目の高さ 1.10 m、ほかの写真は約 1.60 m です。Unity と VRChat の動作は未確認です。</p>
 </div>{photo('gallery','氷壁の間を通る本線　11.33 km・標高 '+altitude(route[4532])+' m')}</div>
@@ -299,12 +299,12 @@ def field_guide(data,rev):
     page+='<div class="half">'+photo('register00','鏡湖の案内板。標高 2,449 m、山頂まで本線を歩くと 24 km。')+photo('lab00','湖畔の光通信装置。山頂からの合図に手動で返信できます。')+'</div>'
     page+='<div class="half">'+photo('woodline','本線 1,425 m 　CP02 手前の森')+photo('firgrove','本線 3,425 m 　滝の先に続く樹林')+'</div>'
     page+='''<h3>標高 4,219 m で氷の層を探す</h3>
-<p>CP16 で右の青いボタンを押すと、氷の試料の前を白い光が横に動きます。白い粒と青い線が重なるところで止めてみてください。展示は氷の中に気泡が閉じ込められる様子を表した模型です。</p>
-<fieldset class="pair specimen"><legend>氷の試料と後ろの氷塔</legend>
-<label><input name="sample" type="radio" value="new" checked>新しい氷塔</label>
-<label><input name="sample" type="radio" value="old">以前の氷塔</label>'''
-    page+='<div class="current">'+photo('lab16','M30　試料の奥に続く氷の層を見てください。')+'</div>'
-    page+='<div class="prior">'+photo('oldlab','M29　同じ位置で同じ試料を見たところ。')+'</div></fieldset>'
+<p>雪が長い時間をかけて氷になると、粒のすき間にあった空気の一部が閉じ込められます。CP16 では気泡を大きく表した模型を観察できます。ICE / SLIDE を押すと次の層に移ります。上下の橙の間に見える白い粒を数え、上の BUBBLES の数字と比べてください。個数は展示用に設定しています。</p>
+<fieldset class="pair specimen"><legend>氷の中に残った空気</legend>
+<label><input name="sample" type="radio" value="new" checked>3 回押した後</label>
+<label><input name="sample" type="radio" value="old">最初の位置</label>'''
+    page+='<div class="current">'+photo('lab16','4 層目は 11 個。気泡が 8 個以上の層を選ぶと、台の手前で 3、4 層目の下が水色に光ります。')+'</div>'
+    page+='<div class="prior">'+photo('core0','1 層目は 2 個。6 層目の次はここに戻ります。')+'</div></fieldset>'
     page+='''<fieldset class="pair seracs"><legend>CP16 から 17.5 m 登った地点</legend>
 <label><input name="icefield" type="radio" value="new" checked>氷の割れ目と白い縁</label>
 <label><input name="icefield" type="radio" value="old">変更前</label>'''
@@ -343,7 +343,7 @@ def field_guide(data,rev):
 <p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/hillside.txt">斜面の境界</a>　<a href="QA/seracs.txt">氷の柱</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/talus.txt">岩と氷の接地</a>　<a href="QA/arrivals.txt">着地点</a>　<a href="QA/heading.txt">方位表示</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M30　 /　 ROUTE 3</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M31　 /　 ROUTE 3</div>
 <p>作品識別名は KAGAMI 65535、山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')
