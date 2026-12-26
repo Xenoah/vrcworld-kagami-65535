@@ -14,17 +14,19 @@ assert 'abs(i.uv_Field.x-drift)' in src and 'max(.14,patina)' in src
 body=src[src.index('sampler2D _Field;'):src.index('ENDCG')]
 header="""
 #define fixed4 float4
+float3 _WorldSpaceCameraPos;
 struct SurfaceOutput { half3 Albedo; half3 Emission; half Alpha; };
 half3 GammaToLinearSpace(half3 value) { return pow(saturate(value),2.2); }
 """
 wrapper="""
-float4 main(float3 p:TEXCOORD0,float3 n:TEXCOORD1,float2 uv:TEXCOORD2):SV_Target
+float4 main(float3 p:TEXCOORD0,float3 n:TEXCOORD1,float2 uv:TEXCOORD2,float2 boot:TEXCOORD3):SV_Target
 {
     Input i;
     i.worldPos=p;
     i.worldNormal=n;
     #if defined(KAGAMI_PATH)
         i.uv_Field=uv;
+        i.uv2_Gravel=boot;
     #endif
     SurfaceOutput o;
     surf(i,o);
@@ -49,6 +51,8 @@ with tempfile.TemporaryDirectory() as temp:
             reads=listing.count('OpImageSample')
             assert reads==(4 if path else 3),reads
             print('gamma',gamma,'surface',mode,'texture sample instructions',reads)
+assert 'float2 boot=i.uv2_Gravel;' in src and 'float stride=frac(boot.y)-.5;' in src
+print('PASS snow impressions use the same four path reads with the secondary UV enabled.')
 print('PASS 2 firn variants, three field reads and no extra texture sample instruction.')
 print('PASS 2 shore variants using three shared field reads, HLSL and SPIR-V only.')
 print('PASS 4 extracted surface-function variants, glslang and SPIR-V validation. No Unity shader import.')

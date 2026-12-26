@@ -32,6 +32,7 @@ Shader "Kagami/Landscape"
             float3 worldNormal;
             #if defined(KAGAMI_PATH)
                 float2 uv_Field;
+                float2 uv2_Gravel;
             #endif
         };
         void surf(Input i,inout SurfaceOutput o)
@@ -139,6 +140,25 @@ Shader "Kagami/Landscape"
                 half patina=.976+.32*(chips.r-.5)+.16*(chips.a-.5)-.09*tread
                     +exposure*(2.07*(chips.g-.48)+.39*(chips.b-.278));
                 o.Albedo=lerp(o.Albedo,saturate(ground*max(.14,patina)),track);
+                // Intermittent snow impressions on two high saddles. No extra texture reads.
+                float2 boot=i.uv2_Gravel;
+                if(boot.y>53. && boot.y<1135.)
+                {
+                    float side=2.*step(.5,frac(boot.y*.5))-1.;
+                    float stride=frac(boot.y)-.5;
+                    float lateral=abs(boot.x-side*(.105+.039*stride));
+                    // Rounded forefoot and shorter heel. Packed snow lifts at the arch.
+                    float2 toe=float2(lateral*13.,(stride-.078)*6.65);
+                    float2 heel=float2(lateral*16.,(stride+.132)*10.1);
+                    float sole=sqrt(min(dot(toe,toe),dot(heel,heel)));
+                    half instep=smoothstep(.009,.051,abs(stride+.048));
+                    half dent=1.-smoothstep(.72,1.09,sole);
+                    half berm=(1.-smoothstep(1.06,1.42,sole))-dent;
+                    float sight=distance(_WorldSpaceCameraPos,i.worldPos);
+                    half show=smoothstep(53.,100.,boot.y)*(1.-smoothstep(1086.,1135.,boot.y))*
+                        (1.-smoothstep(9.,19.,sight))*smoothstep(.31,.54,grain.a+.22*(chips.r-.5));
+                    o.Albedo*=1.+show*(.092*berm-(.122+.195*instep)*dent);
+                }
             #endif
             #endif
             o.Emission=.065*_Ice*o.Albedo;

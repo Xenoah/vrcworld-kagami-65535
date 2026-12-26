@@ -171,7 +171,7 @@ namespace UnityEngine
     public class Mesh
     {
         public string name;public Rendering.IndexFormat indexFormat;
-        public Vector3[] vertices,normals;public Vector2[] uv;public int[] triangles;public Bounds bounds;
+        public Vector3[] vertices,normals;public Vector2[] uv,uv2;public int[] triangles;public Bounds bounds;
         public void RecalculateNormals(){}
         public void RecalculateBounds()
         {
@@ -1494,6 +1494,7 @@ public class SceneTest
         }
         Assert(paired==262144,"gravel control channels");
         Console.WriteLine("PASS 262144 paired gravel texels, 39 floors and no new walk material.");
+        using(var boots=new StreamWriter(args[0]+"/snowsteps.tsv"))
         using(var file=new StreamWriter(args[0]+"/treads.tsv"))
         {
             int count=0;
@@ -1502,10 +1503,21 @@ public class SceneTest
                 var m=surface.sharedMesh;
                 var uv=m.uv;
                 Assert(uv.Length==m.vertices.Length,"complete path profile");
+                bool snow=m.name=="Deck_27" || m.name=="Deck_28";
+                if(snow)Assert(m.uv2!=null && m.uv2.Length==602,"spring snow trace");
+                else Assert(m.uv2==null || m.uv2.Length==0,"unexpected step channel");
                 for(int i=0;i<uv.Length;i+=2)
                 {
                     Assert(uv[i].x==-1f && uv[i+1].x==1f && uv[i].y==uv[i+1].y,"signed tread");
                     file.WriteLine(m.name+"\t"+(i/2)+"\t"+uv[i].y.ToString("R",CultureInfo.InvariantCulture));
+                    if(snow)
+                    {
+                        var a=m.uv2[i];var b=m.uv2[i+1];
+                        Assert(a.x<0 && b.x>0 && a.y==b.y &&
+                            Math.Abs((b.x-a.x)-Vector3.Distance(m.vertices[i],m.vertices[i+1]))<.0001f,"snow UV scale");
+                        boots.WriteLine(m.name+"\t"+(i/2)+"\t"+a.x.ToString("R",CultureInfo.InvariantCulture)+
+                            "\t"+b.x.ToString("R",CultureInfo.InvariantCulture)+"\t"+a.y.ToString("R",CultureInfo.InvariantCulture));
+                    }
                     count+=2;
                 }
             }

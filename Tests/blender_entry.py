@@ -45,6 +45,27 @@ for name,wear in tread.items():
     assert np.array_equal(vals[::2],2*(indices%2)-1)
     assert np.allclose(vals[1::2],np.asarray(wear)[indices//2],atol=1e-6)
 assert used=={'tread 93603B'}
+boot={}
+with Path('work/snowsteps.tsv').open() as stream:
+    for key,index,left,right,phase in csv.reader(stream,delimiter='\t'):
+        assert int(index)==len(boot.setdefault(key,[]))
+        boot[key].append((float(left),float(right),float(phase)))
+assert set(boot)=={'Deck_27','Deck_28'}
+checks=0
+for key in tread:
+    mesh=meshes[key].data
+    layer=mesh.uv_layers.get('Boots')
+    if key not in boot:
+        assert layer is None
+        continue
+    assert len(boot[key])==301
+    for loop in mesh.loops:
+        j=loop.vertex_index
+        x=layer.data[loop.index].uv
+        assert abs(x[0]-boot[key][j//2][j%2])<.00001 and abs(x[1]-boot[key][j//2][2])<.0001
+        checks+=1
+assert checks==3600
+print('PASS 3600 snow profile corners on 2 of 39 floors. No change to the walking surface.')
 tile=bpy.data.images['KAGAMI • trail field']
 assert tile.packed_file and tile.colorspace_settings.name=='Non-Color' and tile.alpha_mode=='CHANNEL_PACKED'
 values=np.empty(512*512*4,np.float32)

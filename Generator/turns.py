@@ -33,12 +33,19 @@ angles={
     'gallery':(11330,.19,33),
     'bluewall':(11907.5,-.24,38),
     'crest':(20652.5,-.12,32),
+    'sole':(20652.5,-.12,5.),
+    'traceCheck':(20622.5,.04,2.5),
+    'foot':(20622.5,.04,2.5),
+    'fading':(21585.,-.1,2.5),
+    'crestwalk':(20660.,.11,7.5),
+    'spindrift':(21312.5,.25,-10),
+    'stepback':(20962.5,.15,-8),
 }
 scene=bpy.context.scene
 assert bpy.data.filepath and scene.render.engine=='CYCLES'
 dest=Path(bpy.data.filepath).parent/'Turns'
 dest.mkdir(exist_ok=True)
-weather={'whitebend':'snowbend','quietbend':'snowbend','driftcrest':'crest'}
+weather={'whitebend':'snowbend','quietbend':'snowbend','driftcrest':'crest','powder':'crest'}
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else list(angles)
 assert len(set(args))==len(args) and all(x in angles or x in weather for x in args)
 scene.render.use_persistent_data=True
@@ -101,7 +108,7 @@ for capture in args:
     if original:assert label=='stonebed'
     if capture in weather:assert not prior and not original
     capture='oldbed' if original else 'before' if prior else capture
-    name=dest/('Kagami-M35-'+capture+'.png')
+    name=dest/('Kagami-M36-'+capture+'.png')
     cloud=None
     if capture in weather and capture!='quietbend':
         import runpy

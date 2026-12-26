@@ -110,6 +110,8 @@ public static partial class KagamiLayout
     {
         if(points.Length%2!=0)throw new InvalidDataException("Unpaired trail vertices");
         var uv=new Vector2[points.Length];
+        bool saddle=mesh.name=="Deck_27" || mesh.name=="Deck_28";
+        var boots=saddle?new Vector2[points.Length]:null;
         float compact=mesh.name.StartsWith("Deck_") && hex!="706E64"?.76f:.14f;
         for(int i=0;i<points.Length;i+=2)
         {
@@ -118,8 +120,20 @@ public static partial class KagamiLayout
             float amount=compact+(1f-compact)*widen*widen*(3f-2f*widen);
             uv[i]=new Vector2(-1f,amount);
             uv[i+1]=new Vector2(1f,amount);
+            if(saddle)
+            {
+                // Metres from the wandering centre and progression in steps, per cross-section.
+                // Keep two full floats. This procedural surface does not use a baked light map.
+                int j=i/2;
+                int cp=mesh.name=="Deck_27"?27:28;
+                float offset=(float)(.208*Math.Sin(j*.124+cp)+.102*Math.Sin(j*.316));
+                float phase=(float)(j*3.96+.46*Math.Sin(j*.33)+.28*Math.Sin(j*.074+cp));
+                boots[i]=new Vector2(-width-offset,phase);
+                boots[i+1]=new Vector2(width-offset,phase);
+            }
         }
         mesh.uv=uv;
+        if(saddle)mesh.uv2=boots;
     }
     static void EnsureTerrainField()
     {

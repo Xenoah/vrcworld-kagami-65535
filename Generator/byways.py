@@ -8,6 +8,8 @@ import random,crossings
 # CP segment, side, maximum lateral separation in metres, vertical excursion.
 trails={11:(1,39,4.7),14:(-1,30,2.4),25:(1,32,2.3)}
 wild={9,10,11,13,14,15,16,17,18,19,21,22,25,26,29,30}
+# Retain every original orange pin on the last two snow saddles.
+snowfield={27,28}
 begin,end=40,260
 landing=9
 

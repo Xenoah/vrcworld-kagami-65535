@@ -627,6 +627,7 @@ def guides():
         if i<8 or i>=9592 or byways.raw(i):continue
         for side in (-1,1):
             if i<4500 and i%10>2:continue
+            if i//300 in byways.snowfield and 10<i%300<290:continue
             # Two lines run inside the actual road edge, raised only 14 mm.
             pts=[]
             for row in p:
@@ -730,7 +731,7 @@ def save():
             if name.startswith(b'Deck_'):
                 k=int(name.split(bytes(1))[0][-2:])
                 col=[b'93603B',b'906541',b'927956',b'888073',b'85939D',b'92AABA',b'93AFC0',b'B6CAD6'][k//4]
-                if k in byways.wild:col=b'706E64'
+                if k in byways.wild|byways.snowfield:col=b'706E64'
                 h=struct.pack('<40s6sii',name,col,n,t)
             if name.startswith(b'Lake'):
                 vv=np.frombuffer(data,'<f4',count=3*n).reshape(-1,3).copy()

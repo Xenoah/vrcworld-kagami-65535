@@ -174,6 +174,29 @@ def mountain(bs,add,wire,c,tread=False):
         dust=plus(plus(.976,shift(red,.32)),plus(shift(lichen,.16),times(-.09,trace)))
         tone=op('MAXIMUM',.14,plus(dust,times(exposed,pebbles)))
         base=mix(path,base,mix(1.,soil,tone,'MULTIPLY'))
+        # The secondary UV is zero outside the two snow saddles.
+        boots=add('UVMap');boots.uv_map='Boots'
+        stamp=add('SeparateXYZ');wire(boots,0,stamp,0)
+        stepno=(stamp,1)
+        stride=plus(op('FRACT',stepno,0),-.5)
+        side=plus(times(op('FLOOR',times(op('FRACT',times(stepno,.5),0),2.),0),2.),-1.)
+        lateral=op('ABSOLUTE',op('SUBTRACT',(stamp,0),times(side,plus(.105,times(.039,stride)))),0)
+        def capsule(scale,centre,axis):
+            cross=times(lateral,scale)
+            reach=times(plus(stride,centre),axis)
+            return plus(times(cross,cross),times(reach,reach))
+        toe=capsule(13.,-.078,6.65)
+        heel=capsule(16.,.132,10.1)
+        sole=op('SQRT',op('MINIMUM',toe,heel),0)
+        instep=smooth(op('ABSOLUTE',plus(stride,.048),0),.009,.051)
+        dent=opposite(smooth(sole,.72,1.09))
+        berm=op('SUBTRACT',opposite(smooth(sole,1.06,1.42)),dent)
+        span=times(smooth(stepno,53.,100.),opposite(smooth(stepno,1086.,1135.)))
+        weather=smooth(plus(veins,shift(red,.22)),.31,.54)
+        view=add('CameraData')
+        reveal=times(span,times(weather,opposite(smooth((view,'View Distance'),9.,19.))))
+        printmask=times(reveal,op('SUBTRACT',times(.092,berm),times(plus(.122,times(.195,instep)),dent)))
+        base=mix(1.,base,plus(1.,printmask),'MULTIPLY')
         bs.inputs['Roughness'].default_value=.83
     wire(*base,bs,'Base Color')
     for field,distance,strength in [(middle,1.13,.43),(fine,.094,.66)]:
@@ -187,7 +210,10 @@ def mountain(bs,add,wire,c,tread=False):
         chip=add('Bump')
         chip.inputs['Distance'].default_value=.029;chip.inputs['Strength'].default_value=.55
         wire(*times(times(exposed,relief),packed),chip,'Height');wire(layer,0,chip,'Normal')
-        layer=chip
+        compact=add('Bump')
+        compact.inputs['Distance'].default_value=.057;compact.inputs['Strength'].default_value=.58
+        wire(*printmask,compact,'Height');wire(chip,0,compact,'Normal')
+        layer=compact
     wire(layer,0,bs,'Normal')
     cam=add('CameraData')
     mist=op('MINIMUM',op('MULTIPLY',(cam,'View Distance'),.000029),.29)
@@ -602,6 +628,15 @@ with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
             for loop in mesh.loops:
                 j=loop.vertex_index
                 layer.data[loop.index].uv=(1 if j%2 else -1,amount[j//2])
+            if name in ('Deck_27','Deck_28'):
+                snow=mesh.uv_layers.new(name='Boots')
+                cp=int(name[-2:])
+                for loop in mesh.loops:
+                    j=loop.vertex_index//2
+                    half=.5*math.dist(verts[2*j],verts[2*j+1])
+                    offset=.208*math.sin(j*.124+cp)+.102*math.sin(j*.316)
+                    phase=j*3.96+.46*math.sin(j*.33)+.28*math.sin(j*.074+cp)
+                    snow.data[loop.index].uv=((half if loop.vertex_index%2 else -half)-offset,phase)
             for poly in mesh.polygons:poly.use_smooth=True
         if key.startswith('Ridge'):key='Ridge'
         o=link(bpy.data.objects.new(name,mesh),key)
