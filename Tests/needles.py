@@ -99,3 +99,79 @@ for level in range(6):
                 100*old,100*side,100*fill,100*spine))
     img=img.reshape(n//2,2,n//2,2,4).mean((1,3))
 print('PASS 6 bilinear fir levels, clipped rim under 3 percent, centre coverage above 97 percent. No GPU derivatives tested.')
+
+# The lake contains tightly clustered trees and overlapping stones.
+# Recover each assignment from the actual trunk axis, not the nearest
+# point on the horizontal map. The road runs above several treetops.
+islands=[]
+sprigs=[]
+stems=[]
+tints=set()
+for name,v,f in scene('Park.bytes'):
+    if not name.startswith('BC_'):continue
+    color=name[-6:]
+    if color in ['364C44','45584B','4D6150','3F5148']:islands.extend(v[f])
+    if color=='553D32':stems.extend(v.reshape(-1,10,3))
+    if color not in colors:continue
+    tints.add(color)
+    b=v.reshape(-1,4,3)
+    assert np.array_equal((shape+4*np.arange(len(b))[:,None,None]).reshape(-1,3),f)
+    a,c,d=v[f].transpose(1,0,2)
+    assert (np.cross(c-a,d-a)[:,1]>1.e-5).all()
+    assert (b[:,0,1]>b[:,2,1]).all() and (b[:,2:3,1]>b[:,[1,3],1]).all()
+    sprigs.extend(b)
+assert len(sprigs)==21888 and tints==colors and len(stems)==512
+trunk=np.array(stems)
+root=trunk[:,:5].mean(axis=1)
+top=trunk[:,5:].mean(axis=1)
+leaves=np.array(sprigs)
+origin=leaves[:,0]
+candidates=cKDTree(root[:,[0,2]]).query_ball_point(origin[:,[0,2]],2.)
+which=np.repeat(np.arange(len(origin)),[len(row) for row in candidates])
+index=np.concatenate(candidates).astype(int)
+axis=top[index]-root[index]
+w=(origin[which,1]-root[index,1])/axis[:,1]
+err=np.linalg.norm(origin[which]-root[index]-w[:,None]*axis,axis=1)
+best=np.full(len(origin),np.inf)
+np.minimum.at(best,which,err)
+assert best.max()<.001
+mask=err==best[which]
+assert np.array_equal(which[mask],np.arange(len(origin)))
+ids=index[mask]
+assert (w[mask]>.2).all() and (w[mask]<1.0001).all()
+assert np.array_equal(np.bincount(ids),[36]*480+[144]*32)
+# A vertical line through each stem foot must cross the topmost plate
+# above its foot, below the leader, even where two islands intersect.
+faces=np.array(islands)
+lo=faces.min(axis=1)
+hi=faces.max(axis=1)
+cover=[]
+for x,y,z in root:
+    f=faces[(lo[:,0]<=x)&(lo[:,2]<=z)&(hi[:,0]>=x)&(hi[:,2]>=z)]
+    a,b,c=f.transpose(1,0,2)
+    def side(p,q):return (q[:,2]-p[:,2])*(x-p[:,0])-(q[:,0]-p[:,0])*(z-p[:,2])
+    edges=np.array([side(a,b),side(b,c),side(c,a)])
+    inside=((edges<=0).all(axis=0)|(edges>=0).all(axis=0))&(abs(edges.sum(axis=0))>1.e-7)
+    normal=np.cross(b-a,c-a)[inside]
+    cover.append((((a[inside]-[x,y,z])*normal).sum(axis=1)/normal[:,1]).max())
+assert np.max(np.abs(np.array(cover)-.48))<.003
+assert (top[:,1]-root[:,1]-cover).min()>2.8
+# Disjoint either in plan or elevation. Each tree is enclosed in a
+# vertical cylinder and segment heights are bounded by their endpoints.
+radii=np.linalg.norm((trunk-root[:,None])[:,:,[0,2]],axis=2).max(axis=1)
+np.maximum.at(radii,ids,np.linalg.norm((leaves-root[ids,None])[:,:,[0,2]],axis=2).max(axis=1))
+high=trunk[:,:,1].max(axis=1)
+np.maximum.at(high,ids,leaves[:,:,1].max(axis=1))
+road=np.loadtxt(folder.parents[3]/'Generator/Route.csv',delimiter=',',skiprows=1)[:,2]
+ceiling=np.minimum(road[1:],road[:-1])
+delta=np.diff(route,axis=0)
+under=[]
+for i,p in enumerate(root[:,[0,2]]):
+    q=p-route[:-1]
+    k=np.clip((q*delta).sum(axis=1)/l2,0,1)
+    mask=np.linalg.norm(q-k[:,None]*delta,axis=1)<radii[i]+2.5
+    if mask.any():under.append(ceiling[mask].min()-high[i])
+assert under and min(under)>3.
+print('PASS 512 lakeside roots, %.3f to %.3f m embedded, %d overlapping in plan with %.3f m minimum vertical space.'%(
+    min(cover),max(cover),len(under),min(under)))
+print('PASS 21888 lakeside boughs, maximum axis error %.3f mm.'%(best.max()*1000))

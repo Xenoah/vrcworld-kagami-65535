@@ -63,14 +63,16 @@ def rock(c,p,size,k=0):
         j=i+1 if i%n<n-1 else i+1-n
         faces.append([i,j,j+n,i+n])
     geom(c,pts,faces+[list(range(3*n,4*n)),list(reversed(range(n)))])
-def pine(x,y,z,h,k=0,near=False,root_drop=0.):
+def pine_widths(near):
     # Keep the established site and species sequence while refining crowns.
     widths=[]
     for j in range(9 if near else 4):
         widths.append(rnd(.86,1.15))
         if near:
             for _ in range(36):R.random()
-    return ravine.crown(sys.modules[__name__],v(x,y,z),h,k,near,widths,root_drop)
+    return widths
+def pine(x,y,z,h,k=0,near=False,root_drop=0.):
+    return ravine.crown(sys.modules[__name__],v(x,y,z),h,k,near,pine_widths(near),root_drop)
 def banner(p,h=3.5,d=1):
     p=np.array(p);tip=p+up*h
     tube(navy,p,tip,.052,.03)
@@ -171,17 +173,23 @@ def camp():
     for i in range(-32,76):
         y=.24*i
         box(R.choice(planks),(-.005*y*y,y,-.04),(27.65 if y<14 else 25,.232,.097))
+    # Generate every overlapping island before finding the topmost rock
+    # at a root. Draw species and widths in their original order.
+    shore=[]
+    def grove(x,y,z,h,k,near=False):
+        shore.append((v(x,y,z),h,k,near,pine_widths(near)))
     for i in range(120):
         s=R.choice([-1,1]);x=s*rnd(29,350);y=rnd(15,270)
         if s<0:y+=67
         a=rnd(6,22)
         rock(R.choice(['364C44','45584B','4D6150']),(x,y,-a*.74-2),(a*.8,a,a),i)
-        for j in range(4):pine(x+rnd(-.21,.21)*a,y+rnd(-.22,.22)*a,a*.09-3,rnd(5,18),R.choice([0,0,1,2,3]))
+        for j in range(4):grove(x+rnd(-.21,.21)*a,y+rnd(-.22,.22)*a,a*.09-3,rnd(5,18),R.choice([0,0,1,2,3]))
     for s in [-1,1]:
         for i in range(16):
             x=s*rnd(18,34);y=rnd(-5,17)
             rock('3F5148',(x,y,-3),(5,7,3.42),i)
-            pine(x,y,-1.4,rnd(5,14),R.choice([0,1,2,3]),True)
+            grove(x,y,-1.4,rnd(5,14),R.choice([0,1,2,3]),True)
+    ravine.lakeside(sys.modules[__name__],shore)
     for x in [-4,4]:
         for y in [-4,6,12]:
             p=v(x,y,0)

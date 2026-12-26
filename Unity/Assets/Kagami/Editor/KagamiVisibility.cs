@@ -11,7 +11,7 @@ public static partial class KagamiLayout
     static Texture2D terrainField, boughField;
     static bool Needles(string name,string hex)
     {
-        return name.StartsWith("Flora") && (hex=="123737" || hex=="1F5141" ||
+        return (name.StartsWith("Flora") || name.StartsWith("BC_")) && (hex=="123737" || hex=="1F5141" ||
             hex=="1B4241" || hex=="336047" || hex=="284840" || hex=="426A51" ||
             hex=="754225" || hex=="D68A32");
     }

@@ -61,10 +61,11 @@ assert np.array_equal(np.rint(values*255),control.ravel())
 images=[t.image for t in bpy.data.materials['tread 93603B'].node_tree.nodes if t.type=='TEX_IMAGE']
 assert len(images)==3 and images.count(tile)==2 and images.count(gravel)==1
 print('PASS gravel tile with three Strata channels sampled across separate frequencies and exact clast channels.')
-sprays=0
+sprays=shore=0
 for o in meshes.values():
     m=o.data
-    if not o.name.startswith('Flora') or not m.materials[0].name.startswith('fir '):continue
+    if not m.materials[0].name.startswith('fir '):continue
+    assert o.name.startswith(('Flora','BC_'))
     layer=m.uv_layers['Needles']
     indices=np.empty(len(m.loops),np.int32)
     m.loops.foreach_get('vertex_index',indices)
@@ -73,8 +74,10 @@ for o in meshes.values():
     assert np.array_equal(uv[::2],np.array([.5,0,.5,1])[indices%4])
     assert np.array_equal(uv[1::2],(indices%4>0))
     assert len(m.vertices)%4==0 and len(m.loops)*2==len(m.vertices)*3
-    sprays+=len(m.vertices)//4
-assert sprays==21612
+    if o.name.startswith('BC_'):shore+=len(m.vertices)//4
+    else:sprays+=len(m.vertices)//4
+assert sprays==21612 and shore==21888
+print('PASS 21888 lakeside boughs with matching UVs on 131328 corners.')
 tile=bpy.data.images['KAGAMI • fir']
 assert tile.packed_file and tile.colorspace_settings.name=='Non-Color' and tile.alpha_mode=='CHANNEL_PACKED'
 packed=np.empty(256*256*4,np.float32)

@@ -1221,22 +1221,26 @@ public class SceneTest
         }
         Assert(outcrops.Length==115 && blue==9 && outcrops.Select(x=>x.sharedMaterial).Distinct().Count()==9,"rock inventory");
         Console.WriteLine("PASS 106 scree and 9 layered ice meshes, 9 shared materials and no colliders.");
-        var foliage=All<MeshRenderer>().Where(r=>r.name.StartsWith("Flora") && r.sharedMaterial.shader.name=="Kagami/Bough").ToArray();
-        int shoots=0;
+        var foliage=All<MeshRenderer>().Where(r=>(r.name.StartsWith("Flora") || r.name.StartsWith("BC_")) &&
+            r.sharedMaterial.shader.name=="Kagami/Bough").ToArray();
+        int shoots=0,shore=0,islands=0;
         var maps=new HashSet<Material>();
         foreach(var tree in foliage)
         {
             var branch=tree.GetComponent<MeshFilter>().sharedMesh;
             var uv=branch.uv;
-            Assert(branch.name.StartsWith("Flora") && uv!=null && uv.Length==branch.vertices.Length,"branch texture coordinates");
+            Assert((branch.name.StartsWith("Flora") || branch.name.StartsWith("BC_")) && uv!=null && uv.Length==branch.vertices.Length,"branch texture coordinates");
             Assert(uv.Length%4==0 && branch.triangles.Length*2==uv.Length*3,"two triangles per limb");
             Assert(!tree.GetComponent<MeshCollider>(),"fir collision");
             for(int j=0;j<uv.Length;j++)Assert(uv[j].x==(j%4==0?.5f:.5f*(j%4-1)) && uv[j].y==(j%4==0?0:1),"limb UV");
             maps.Add(tree.sharedMaterial);
-            shoots+=uv.Length/4;
+            if(branch.name.StartsWith("BC_")){shore+=uv.Length/4;islands++;}
+            else shoots+=uv.Length/4;
         }
         Assert(shoots==21612 && maps.Count==8,"fir inventory");
-        Console.WriteLine("PASS "+shoots+" folded boughs in "+foliage.Length+" meshes, 8 shared tints and no colliders.");
+        Assert(shore==21888 && islands==8 && foliage.Length-islands==56,"island fir inventory");
+        Console.WriteLine("PASS 21888 lakeside boughs in 8 meshes, shared tints and no colliders.");
+        Console.WriteLine("PASS "+shoots+" folded boughs in "+(foliage.Length-islands)+" meshes, 8 shared tints and no colliders.");
         Console.WriteLine("PASS terrain and chart texture byte counts and request to generate mipmaps. No GPU upload.");
         var log=All<KagamiLog>().Single();
         var gates=All<KagamiGate>().OrderBy(g=>g.number).ToArray();

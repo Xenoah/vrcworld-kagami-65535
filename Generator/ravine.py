@@ -36,78 +36,81 @@ def crown(g,p,h,k,near,widths,root_drop=0.):
     approach=g.group in ('Flora03','Flora04')
     dense=near or (approach and np.linalg.norm(g.O-g.P[1200,[1,3,2]])<66)
     whorls=9 if near else (7 if dense else 5)
-    n=16 if near else (14 if dense else (8 if approach or (g.group=='BC' and abs(p[0])>85) else 10))
+    n=16 if near else (14 if dense else (8 if approach else 10))
     drift=g.v(rng.uniform(-.044,.058),rng.uniform(-.047,.038),0)*h
     tree=lambda t:p+g.up*(t*h)+drift*t*t
-    if not g.group.startswith('Flora'):
-        g.tube('553D32',p-g.up*root_drop,tree(.88),h*.019,h*.005,5)
     phase=rng.random()*tau
     scale=rng.uniform(.84,1.13) if k!=3 else .81
-    if g.group.startswith('Flora'):
-        # A folded branch has a dark central spine, two drooping sides
-        # and two triangles. Use the previous triangle budget per tree.
-        # Only the near trail LOD changes. Keep the original terminal bud
-        # in both the close mesh and the simplified distant silhouette.
-        top=(whorls-1)/whorls
-        tip=tree(min(1.01,.138+.81*top+((.162-.061*top)*9/whorls if dense else .245-.098*top)))
-        foot=p-g.up*root_drop
-        g.tube('553D32',foot,tip,h*.017,h*.0015,5)
-        # Enclose each branch in a disk about the trunk foot. Any point
-        # on the main trail is on a segment with half length <= 1.25 m.
-        # At the nearest projection, Pythagoras bounds the distance to
-        # the closer endpoint. Reserve a little extra for float conversion.
+    # A folded branch has a dark central spine, two drooping sides
+    # and two triangles. Use the previous triangle budget per tree.
+    # Keep the original trail tip, shared with the distant silhouette.
+    top=(whorls-1)/whorls
+    tip=tree(min(1.01,.138+.81*top+((.162-.061*top)*9/whorls if dense else .245-.098*top)))
+    foot=p-g.up*root_drop
+    g.tube('553D32',foot,tip,h*.017,h*.0015,5)
+    # Enclose each branch in a disk about the trunk foot. Any point
+    # on the main trail is on a segment with half length <= 1.25 m.
+    # At the nearest projection, Pythagoras bounds the distance to
+    # the closer endpoint. Reserve a little extra for float conversion.
+    if g.group=='BC':
+        # A short tree below the deck may legitimately overlap the route
+        # in plan. lakeside() already bounds its height in this case.
+        limit=float('inf')
+        count=144 if near else 36
+    else:
         x,y,_=g.O+g.M@foot
         nearest2=np.min((g.P[:,1]-x)**2+(g.P[:,3]-y)**2)
         limit=(nearest2-1.26**2)**.5-2.015
         assert limit>3
         count=whorls*n
-        step=tau*.38196601125
-        for j in range(count):
-            t=j/(count-1)
-            angle=phase+j*step+rng.uniform(-.11,.11)
-            d=g.v(cos(angle),sin(angle),0)
-            r=g.v(-sin(angle),cos(angle),0)
-            w=h*(.206-.170*t**1.2)*scale*widths[j%len(widths)]
-            z=.216+.055*rng.random()
-            z=z+(1-z)*t
-            # Root every bough on the stem axis, including the leader.
-            delta=(p[2]+(tip[2]-p[2])*z-foot[2])/(tip[2]-foot[2])
-            spine=foot+delta*(tip-foot)
-            curl=w*(.46+.39*t+rng.uniform(-.05,.21))
-            end=spine+d*w+r*rng.uniform(-.15,.15)*w-g.up*curl
-            left=end-r*rng.uniform(.98,1.28)*w-g.up*(.34*w)
-            right=end+r*rng.uniform(.98,1.28)*w-g.up*(.34*w)
-            verts=[spine,left,end,right]
-            reach=max(np.linalg.norm((q-foot)[:2]) for q in verts)
-            if reach>limit:
-                # Homothety about the root on the stem preserves that
-                # connection, the angle of the fold and all four UVs.
-                offset=np.linalg.norm((spine-foot)[:2])
-                factor=(limit-offset)/(reach-offset)
-                assert .5<factor<1
-                verts=[spine+factor*(q-spine) for q in verts]
-            color=colors[1 if j==count-1 or (j%3 and t>.07) else 0]
-            g.geom(color,verts,[(0,2,3),(0,1,2)])
-        return tip
-    for j in range(whorls):
-        t=j/whorls
-        distance=(.138+.81*t)
-        ctr=tree(distance)
-        w=h*(.162-.127*t)*widths[j%len(widths)]*scale
-        ring=[]
-        for i in range(n):
-            angle=(i+rng.uniform(-.17,.17))*tau/n+phase+2.4*j
-            radius=w*(rng.uniform(.83,1.24) if i%2 else rng.uniform(.37,.65))
-            hang=w*(rng.uniform(-.37,-.07) if i%2 else rng.uniform(.055,.32))
-            ring.append(ctr+g.v(cos(angle)*radius,sin(angle)*radius,hang))
-        pitch=(.245-.098*t if not dense else (.162-.061*t)*9/whorls)
-        high=tree(min(1.01,distance+pitch))
-        upper=[(i,(i+1)%n,n) for i in range(n)]
-        lower=[((i+1)%n,i,n) for i in range(n)]
-        g.geom(colors[1 if j%3 or t>.77 else 0],ring+[high],upper)
-        g.geom(colors[0],ring+[ctr-g.up*(.19*w)],lower)
+    step=tau*.38196601125
+    for j in range(count):
+        t=j/(count-1)
+        angle=phase+j*step+rng.uniform(-.11,.11)
+        d=g.v(cos(angle),sin(angle),0)
+        r=g.v(-sin(angle),cos(angle),0)
+        w=h*(.206-.170*t**1.2)*scale*widths[j%len(widths)]
+        z=.216+.055*rng.random()
+        z=z+(1-z)*t
+        # Root every bough on the stem axis, including the leader.
+        delta=(p[2]+(tip[2]-p[2])*z-foot[2])/(tip[2]-foot[2])
+        spine=foot+delta*(tip-foot)
+        curl=w*(.46+.39*t+rng.uniform(-.05,.21))
+        end=spine+d*w+r*rng.uniform(-.15,.15)*w-g.up*curl
+        left=end-r*rng.uniform(.98,1.28)*w-g.up*(.34*w)
+        right=end+r*rng.uniform(.98,1.28)*w-g.up*(.34*w)
+        verts=[spine,left,end,right]
+        reach=max(np.linalg.norm((q-foot)[:2]) for q in verts)
+        if reach>limit:
+            # Homothety about the root on the stem preserves that
+            # connection, the angle of the fold and all four UVs.
+            offset=np.linalg.norm((spine-foot)[:2])
+            factor=(limit-offset)/(reach-offset)
+            assert .5<factor<1
+            verts=[spine+factor*(q-spine) for q in verts]
+        color=colors[1 if j==count-1 or (j%3 and t>.07) else 0]
+        g.geom(color,verts,[(0,2,3),(0,1,2)])
+    return tip
 
-    return high
+def lakeside(g,shore):
+    rocks=['364C44','45584B','4D6150','3F5148']
+    faces=np.concatenate([np.array(v,dtype=np.float32)[t] for (key,col),(v,t) in g.buckets.items()
+                          if key=='BC' and col in rocks]).astype(float)
+    terrain=faces,faces[:,:,:2].min(axis=1),faces[:,:,:2].max(axis=1)
+    for p,h,k,near,widths in shore:
+        xy=(g.O+g.M@p)[:2]
+        surface=elevation(terrain,xy)
+        # Retain most of the previous skyline. Short trees on overlapping
+        # rocks must emerge from the upper surface, including the leader.
+        h=max(3.,h+p[2]+g.O[2]-surface)
+        p[2]=surface-g.O[2]
+        # Within 13 m in plan, keep the highest part below the lowest
+        # nearby station. Includes the paths over the lower islands.
+        nearby=np.hypot(g.P[:,1]-xy[0],g.P[:,3]-xy[1])<13
+        if np.any(nearby):
+            h=min(h,(g.P[nearby,2].min()-surface-3.25)/1.02)
+        assert 2.5<h<=19
+        crown(g,p,h,k,near,widths,.48)
 
 def cascade(g):
     rng=random.Random(2904)

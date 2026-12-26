@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study23')
+out=root/'work'/os.getenv('SHOOT','study24')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -300,7 +300,7 @@ def shader(col,name):
     alpine=name.startswith(('Ridge','Skirt','Massif','Berm','Byway','Pass','Rampart','Scarp','Crags','Backbank','Horizon')) or (name.startswith('Deck_') and col=='706E64')
     if alpine:kind='alpine'
     if name.startswith('Cloud'):kind,col='cloud','DCEAF6'
-    if name.startswith('Flora') and col in leafcolors:kind='fir'
+    if name.startswith(('Flora','BC_')) and col in leafcolors:kind='fir'
     if name.startswith('Flora') and col in ('435450','545B54','625D50','7493AE','BBD1DF','DAECF4'):kind='scree'
     if name.startswith('Flora') and col in ('42789E','64B7CF','98D6E5'):kind='ice'
     if name.startswith(('Deck_','Byway','Pass')):kind,col='tread','93603B'
@@ -423,7 +423,7 @@ with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
             for loop in mesh.loops:
                 i=loop.vertex_index
                 layer.data[loop.index].uv=((i%width)/(width-1),(i//width)/(height-1))
-        if name.startswith('Flora') and col in leafcolors:
+        if name.startswith(('Flora','BC_')) and col in leafcolors:
             assert len(verts)%4==0
             layer=mesh.uv_layers.new(name='Needles')
             for loop in mesh.loops:
