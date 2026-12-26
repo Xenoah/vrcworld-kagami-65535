@@ -441,6 +441,8 @@ public class SceneTest
         var player=Networking.LocalPlayer;
         var p=session.stations;
         int tried=0,accepted=0;
+        string[] titles={"鏡湖","裏見の滝","風の草原","白雲デッキ","氷河の書庫","星見峠","雷鳥無線局","測量の鞍部","鏡岳山頂"};
+        int labels=0;
         var grip=new VRC.Udon.Common.UdonInputEventArgs{handType=VRC.Udon.Common.HandType.LEFT};
         var right=new VRC.Udon.Common.UdonInputEventArgs{handType=VRC.Udon.Common.HandType.RIGHT};
         PlayerData.available=true;
@@ -452,6 +454,7 @@ public class SceneTest
             atlas._Pulse();
             Assert(!log._Travel(0) && log._Highest()==-1,"locked until restore");
             for(int i=0;i<9;i++) Assert(atlas.destination[i].text.Contains("LOADING") && !atlas.available[i].activeSelf,"empty until ready");
+            Assert(atlas.warpKeys.Length==9 && atlas.warpKeys.All(b=>b.InteractionText=="登山記録を読み込み中"),"loading prompts");
             log.OnPlayerRestored(player);
             atlas._Pulse();
             Assert(!log._Travel(-4) && !log._Travel(36) && !log._Travel(1),"reject invalid or intermediate slot");
@@ -474,6 +477,11 @@ public class SceneTest
                     string state=k==camp*4?"HERE":can?"OPEN":"LOCKED";
                     Assert(atlas.destination[camp].text.EndsWith(state) && atlas.available[camp].activeSelf==can,"travel display");
                     Assert(atlas.destination[camp].text.Contains(">  CP"+(k<10?"0":"")+k+" "),"target CP");
+                    string prompt="CP"+k.ToString("00")+" "+titles[k/4]+(can?" へ移動":k==4*camp?" ／ 現在地":" ／ 未訪問");
+                    if(saved==32 && slot==0)
+                        typeof(KagamiControl).GetMethod("Start",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(confirm,null);
+                    Assert(atlas.warpKeys[camp]==confirm && confirm.InteractionText==prompt,"warp hint "+camp+" "+prompt);
+                    labels++;
                     if(k==32)Assert(atlas.destination[camp].text.Contains("6553.5 m"),"portal summit decimetres");
                     Vector3 pin=atlas.targetPins[camp].localPosition;
                     Assert(Mathf.Abs(pin.x-p[k].position.z*2.68f/13920)<.0001f &&
@@ -503,6 +511,8 @@ public class SceneTest
                 map.Interact();Assert(!atlas.pocket.activeSelf,"distant kiosk rejected");
             }
         }
+        Assert(labels==2673,"all Japanese portal states");
+        Console.WriteLine("PASS 2673 Japanese destination prompts, 297 loading labels and nine delayed starts.");
         atlas.log=session;atlas._Pulse();
         for(int k=0;k<33;k++)
         {

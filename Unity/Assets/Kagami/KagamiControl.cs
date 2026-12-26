@@ -9,6 +9,19 @@ public class KagamiControl : UdonSharpBehaviour
     public KagamiLog crossing;
     public int camp;
     public int mode;
+    private bool labelled;
+    // Display only. Atlas._Press and Log._Travel still check the current save.
+    // Apply before or after Start without replacing a live label at startup.
+    public void _Destination(int cp,int highest)
+    {
+        if (mode!=9 || cp<0 || cp>32 || cp%4!=0) return;
+        string place=cp==0?"鏡湖":cp==4?"裏見の滝":cp==8?"風の草原":cp==12?"白雲デッキ":
+            cp==16?"氷河の書庫":cp==20?"星見峠":cp==24?"雷鳥無線局":cp==28?"測量の鞍部":"鏡岳山頂";
+        string here=(cp<10?"CP0":"CP")+cp+" "+place;
+        InteractionText=highest<0 ? "登山記録を読み込み中" : cp==4*camp ? here+" ／ 現在地" :
+            highest<cp ? here+" ／ 未訪問" : here+" へ移動";
+        labelled=true;
+    }
     private void Start()
     {
         if (mode==0) InteractionText="鏡の左右を調整";
@@ -20,7 +33,7 @@ public class KagamiControl : UdonSharpBehaviour
         if (mode==6) InteractionText="自分の遠景表示を切り替える";
         if (mode==7) InteractionText="前のキャンプを表示";
         if (mode==8) InteractionText="次のキャンプを表示";
-        if (mode==9) InteractionText="選択した訪問済みキャンプへ移動";
+        if (mode==9 && !labelled) InteractionText="登山記録を読み込み中";
         if (mode==11 || mode==12) InteractionText="氷の裂け目を渡る ／ 対岸の足場へ移動";
         if (mode==13) InteractionText="梯子を上る ／ 崖上の足場へ移動";
         if (mode==14) InteractionText="梯子を下りる ／ 崖下の足場へ移動";

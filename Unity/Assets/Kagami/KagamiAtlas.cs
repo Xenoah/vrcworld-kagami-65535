@@ -9,6 +9,7 @@ public class KagamiAtlas : UdonSharpBehaviour
 {
     public KagamiLog log;
     public TextMesh[] destination;
+    public KagamiControl[] warpKeys;
     public GameObject[] available;
     public Transform[] targetPins;
     public GameObject pocket;
@@ -46,6 +47,8 @@ public class KagamiAtlas : UdonSharpBehaviour
         bool canTravel=highest>=cp && cp!=i*4;
         string state=highest<0 ? "LOADING" : cp==i*4 ? "HERE" : canTravel ? "OPEN" : "LOCKED";
         destination[i].text=Code(i*4)+"  >  "+Code(cp)+"   "+Altitude(point.y+5648.88f)+" m   /   "+state;
+        if (warpKeys!=null && i<warpKeys.Length && Utilities.IsValid(warpKeys[i]))
+            warpKeys[i]._Destination(cp,highest);
         available[i].SetActive(canTravel);
         targetPins[i].localPosition=Pin(point,2.68f,-.043f);
         targetPins[i].gameObject.SetActive(cp!=i*4);

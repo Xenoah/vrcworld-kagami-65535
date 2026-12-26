@@ -83,6 +83,7 @@ public static partial class KagamiLayout
         atlas.log=log;
         Trace(atlas,walks);
         atlas.destination=new TextMesh[9];
+        atlas.warpKeys=new KagamiControl[9];
         atlas.available=new GameObject[9];
         atlas.targetPins=new Transform[9];
         var navy=Paint("122F38");var bronze=Paint("A36739");
@@ -114,6 +115,7 @@ public static partial class KagamiLayout
                 Label(key.transform,names[m],Vector3.back*.076f,.019f);
                 var button=key.AddUdonSharpComponent<KagamiControl>();
                 button.mode=7+m;button.atlas=atlas;button.camp=i;
+                if(m==2)atlas.warpKeys[i]=button;
                 UdonSharpEditorUtility.CopyProxyToUdon(button);
             }
         }

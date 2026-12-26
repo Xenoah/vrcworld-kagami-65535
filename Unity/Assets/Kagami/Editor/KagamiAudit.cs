@@ -98,9 +98,11 @@ public static class KagamiAudit
                 }
             }
         }
-        Require(atlas.destination.Length==9 && atlas.available.Length==9 && atlas.targetPins.Length==9,"map tables");
+        Require(atlas.destination.Length==9 && atlas.warpKeys!=null && atlas.warpKeys.Length==9 && atlas.available.Length==9 && atlas.targetPins.Length==9,"map tables");
         for(int k=0;k<9;k++)
         {
+            var key=atlas.warpKeys[k];
+            Require(key && key.mode==9 && key.camp==k && key.atlas==atlas,"warp prompt target "+k);
             Require(atlas.destination[k] && atlas.available[k] && atlas.targetPins[k],"portal "+k);
             for(int m=7;m<=10;m++)
                 Require(All<KagamiControl>().Count(b=>b.atlas==atlas && b.mode==m && b.camp==k)==1,"portal controls");
