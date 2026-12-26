@@ -22,6 +22,7 @@ def frame(i,name):
     row=P[i];M=basis(row);O=row[[1,3,2]];group=name
 
 buckets=collections.defaultdict(lambda:[[],[]])
+detail=collections.defaultdict(lambda:[[],[]])
 def geom(c,pts,faces):
     a,b=buckets[(group,c)]
     offset=len(a)
@@ -280,6 +281,24 @@ def foothills():
             tri=np.vstack((np.stack([idx,idx+1,idx+n],axis=1),np.stack([idx+1,idx+n+1,idx+n],axis=1)))
             sel,inv=np.unique(tri,return_inverse=True)
             buckets[(group,col)]=[pts[sel],inv.reshape(-1,3)]
+        for stride,label in ((2,'Mid'),(5,'Far')):
+            # Neighbouring bands may be shown at different scales. Add a short
+            # skirt at each boundary to occlude the difference in interpolation.
+            rows=np.arange(start,end,stride);cols=np.arange(0,len(X),stride)
+            grid=np.stack([x,z,h],axis=-1)[np.ix_(rows,cols)]
+            fade=grid[[0,-1]].copy();fade[:,:,2]-=95
+            pts=np.concatenate((fade[:1],grid,fade[1:]),axis=0).reshape(-1,3)
+            width=len(cols)
+            a=np.arange(len(pts)).reshape(-1,width)[:-1,:-1].flatten()
+            c=choice[np.ix_(rows[:-1],cols[:-1])]
+            c=np.concatenate([c[:1],c,c[-1:]],axis=0).flatten()
+            for j,col in enumerate(['2D5144','53654F','606560','505D70','90ABBF','D6E6F4']):
+                idx=a[c==j]
+                if not len(idx):continue
+                tri=np.vstack((np.stack([idx,idx+1,idx+width],axis=1),np.stack([idx+1,idx+width+1,idx+width],axis=1)))
+                sel,inv=np.unique(tri,return_inverse=True)
+                detail[(label+group,col)]=[pts[sel],inv.reshape(-1,3)]
+
 def alpine():
     # Near trail skirts replace the 1.35 km vertical walls in the source study.
     global group,M,O
@@ -297,6 +316,14 @@ def alpine():
             verts=np.stack(strips,axis=1).reshape(-1,3)
             faces=[(n,n+1,n+8,n+7)[::side] for n in range(2100) if n%7!=6]
             geom(c,verts,faces)
+            for label,pick in [('Mid',[0,2,4,6]),('Far',[0,3,6])]:
+                # The road-side edge is retained at all 301 samples on purpose.
+                vtx=verts.reshape(301,7,3)[:,pick].reshape(-1,3)
+                nv,nt=detail[(label+group,c)];offset=len(nv);nv.extend(vtx);w=len(pick)
+                for k in range(w*300):
+                    if k%w==w-1:continue
+                    m=offset+k
+                    nt.extend([(m,m+1,m+w)[::side],(m+1,m+w+1,m+w)[::side]])
     for i in range(22,9564,8):
         frame(i,'Flora%02d'%(i//300))
         side=R.choice([-1,1]);w=P[i,7]
@@ -307,7 +334,13 @@ def alpine():
             rock(c,(x,rnd(-2,2),-.82*size),(size,size*1.8,size*1.4),i+j)
         if i<2130:
             for j in [-1,1]:
-                pine(j*(w+rnd(5,11)),rnd(-3,3),-4.7,rnd(8,21)*(1-.38*i/2130),R.choice([0,1,1,2,3]))
+                px=j*(w+rnd(5,11));py=rnd(-3,3);ph=rnd(8,21)*(1-.38*i/2130);pk=R.choice([0,1,1,2,3])
+                pine(px,py,-4.7,ph,pk)
+                nv,nt=detail[('Mid'+group,'345B47' if pk<3 else 'A67635')]
+                base=O+M@v(px,py,-4.1);tip=base+up*ph
+                off=len(nv)
+                nv.extend([base+v(cos(tau*k/4)*.22*ph,sin(tau*k/4)*.22*ph,0) for k in range(4)]+[tip])
+                nt.extend([(off+k,off+(k+1)%4,off+4) for k in range(4)])
         if 4310<i<4980:
             for j in (-1,1):
                 for k in range(3):
@@ -442,7 +475,7 @@ def strata():
     for j in range(12):
         group='Cloud%02d'%j
         for i in range(47):
-            x=rnd(1330 if j%6<=1 else 510,4120)*(-1 if j<6 else 1)
+            x=rnd(1720 if j%6<=1 else 910,4120)*(-1 if j<6 else 1)
             y=-1640+(j%6)*1130+rnd(-390,390)
             h=-1470+rnd(-92,44)
             rock(R.choice(['AEC5DB','DEE9F2','CBDDEB']),(x,y,h),(rnd(155,440),rnd(210,610),rnd(65,187)),i)
@@ -482,6 +515,31 @@ def strata():
     group='HorizonValley'
     geom('667E91',[(-13000,-13000,-6500),(13000,-13000,-6500),(13000,13000,-6500),(-13000,13000,-6500)],[(0,1,2,3)])
 
+def guides():
+    global group,M,O
+    M=np.eye(3);O=np.zeros(3)
+    for i in range(9600):
+        group='Guides%02d'%(i//300)
+        p=P[i:i+2]
+        if i<8 or i>=9592:continue
+        for side in (-1,1):
+            if i<4500 and i%10>2:continue
+            # Two lines run inside the actual road edge, raised only 14 mm.
+            pts=[]
+            for row in p:
+                for gap in (.09,.159):
+                    r=side*(row[7]-gap)
+                    pts.append((row[1]+row[6]*r,row[3]-row[5]*r,row[2]+.014))
+            geom('4B687F' if i>=4500 else 'D7AA6A',pts,[(0,2,3,1)[::side]])
+        if i%10==5:
+            frame(i,group)
+            w=p[0,7]
+            side=1
+            q=v(w-.28,0,0)
+            tube(navy,q,q+up*1.22,.033,.022,5)
+            box(amber,q+up*1.1,(.126,.109,.31))
+            box(white,q+up*1.12,(.137,.116,.068))
+            M=np.eye(3);O=np.zeros(3)
 def save():
     count=0;tri=0
     with OUT.open('wb') as f,(G/'Park.bin').open('rb') as src:
@@ -494,7 +552,7 @@ def save():
                 h=struct.pack('<40s6sii',name,col,n,t)
             if name.startswith(b'Deck_'):
                 k=int(name.split(bytes(1))[0][-2:])
-                col=[b'93603B',b'906541',b'927956',b'888073',b'85939D',b'ABB9C4',b'BCCBD6',b'DDE9EE'][k//4]
+                col=[b'93603B',b'906541',b'927956',b'888073',b'85939D',b'92AABA',b'93AFC0',b'B6CAD6'][k//4]
                 h=struct.pack('<40s6sii',name,col,n,t)
             if name.startswith(b'Lake'):
                 vv=np.frombuffer(data,'<f4',count=3*n).reshape(-1,3).copy()
@@ -507,7 +565,17 @@ def save():
             assert len(name)<40 and np.isfinite(pts).all() and 0<=idx.min()<=idx.max()<len(pts)
             f.write(struct.pack('<40s6sii',name,c.encode(),len(pts),len(idx)))
             f.write(pts.tobytes());f.write(idx.tobytes());count+=1;tri+=len(idx)
+    # Separate file for secondary visibility meshes. No collider data here.
+    with OUT.with_name('Views.bytes').open('wb') as f:
+        f.write(b'KAG1')
+        for (key,c),(vertices,faces) in sorted(detail.items()):
+            pts=np.array(vertices,'<f4')[:,[0,2,1]]
+            idx=np.array(faces,'<i4')[:,[0,2,1]]
+            assert np.isfinite(pts).all() and idx.min()>=0 and idx.max()<len(pts)
+            f.write(struct.pack('<40s6sii',(key+'_'+c).encode(),c.encode(),len(pts),len(idx)))
+            f.write(pts.tobytes());f.write(idx.tobytes())
+    print('Visibility meshes',len(detail))
     print('Park',count,'meshes',tri,'triangles',OUT.stat().st_size,'bytes')
 if __name__=='__main__':
-    camp();summit();falls();alpine();foothills();instruments();strata();save()
+    camp();summit();falls();alpine();foothills();instruments();strata();guides();save()
 

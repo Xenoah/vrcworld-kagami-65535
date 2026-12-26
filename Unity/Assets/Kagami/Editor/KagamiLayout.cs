@@ -151,7 +151,7 @@ public static partial class KagamiLayout
         var renderer=go.GetComponent<MeshRenderer>();
         if(name.StartsWith("Massif")||name.StartsWith("Ridge")||name.StartsWith("Skirt"))
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-        if(name.StartsWith("Flora")||name.StartsWith("Rest")||name.StartsWith("BC_")||name.StartsWith("Falls_")||name.StartsWith("Peak_")||name.StartsWith("Lab"))
+        if(name.StartsWith("Guides")||name.StartsWith("Rest")||name.StartsWith("BC_")||name.StartsWith("Falls_")||name.StartsWith("Peak_")||name.StartsWith("Lab"))
         {
             var level=go.AddComponent<LODGroup>();
             float reach=name.StartsWith("Rest")?90f:350f;
@@ -167,7 +167,7 @@ public static partial class KagamiLayout
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)
             throw new InvalidOperationException("Wait until edit mode and compilation are complete.");
-        if(!File.Exists(Source+"Park.bytes") || !File.Exists(Source+"Stations.csv"))
+        if(!File.Exists(Source+"Park.bytes") || !File.Exists(Source+"Stations.csv") || !File.Exists(Source+"Views.bytes"))
             throw new FileNotFoundException("Place Kagami directly inside Assets before running.");
         if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
@@ -197,12 +197,13 @@ public static partial class KagamiLayout
                 AssetDatabase.CreateAsset(mesh,dest+"/"+name+".asset");
                 var go=Node(name,geo,Vector3.zero);
                 go.AddComponent<MeshFilter>().sharedMesh=mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterial=Paint(color,color=="FFDB88"||color=="FB6929");
+                go.AddComponent<MeshRenderer>().sharedMaterial=Surface(name,color);
                 if(name.StartsWith("Rotor_")) blades.Add(go.transform);
                 ConfigureVisibility(go,name);
                 if(name.StartsWith("Deck_")) go.AddComponent<MeshCollider>().sharedMesh=mesh;
             }
         }
+        ObjectBands(geo);
         var rows=File.ReadAllLines(Source+"Stations.csv");
         if (rows.Length!=34) throw new InvalidDataException();
         var pts=new Transform[33];

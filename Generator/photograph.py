@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','latest')
+out=root/'work'/os.getenv('SHOOT','field02')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -109,6 +109,9 @@ def camera(name,index,pos,target,lens):
 views={'base':camera('00 • Mirror camp',0,(.2,-6.9,2.8),(-.8,14,7.75),18.5),
        'optics':camera('00 • Receiver',0,(3.42,6.5,1.62),(.66,13.8,1.85),28),
        'summit':camera('32 • Return',32,(8.4,-6.25,2.08),(13.6,-11.5,.72),21),
+       'route':camera('29 • Wayfinding',29,(0,-2.0,1.58),(0,18,2.2),24),
+       'water':camera('00 • Lake level',0,(29,-14,2.8),(-4.8,8,6),26),
+       'ridge':camera('28 • White pass',28,(-3,-6.5,2.25),(0.5,5.1,2.3),24),
        'ice':camera('16 • Ice archive',16,(1.16,-4.4,1.63),(3.3,1.1,2.25),24),
        'grass':camera('08 • Wind',8,(-.22,1.9,1.55),(-3.36,6.1,2.41),18),
        'radio':camera('24 • Mountain relay',24,(-1.5,-12,2.08),(-2.1,5,5.5),19),

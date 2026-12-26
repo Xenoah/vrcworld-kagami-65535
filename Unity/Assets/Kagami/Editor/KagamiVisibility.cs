@@ -1,0 +1,97 @@
+using System.Collections.Generic;
+using System;
+using System.IO;
+using System.Text;
+using UnityEngine;
+using UnityEditor;
+using UnityEngine.Rendering;
+
+public static partial class KagamiLayout
+{
+    static Material Surface(string name,string hex)
+    {
+        bool stream=name.StartsWith("Falls_") && (hex=="87CEDE"||hex=="9CCFDE"||hex=="C3EBF5"||hex=="DAF5FF");
+        if(name!="Lake" && !stream)return Paint(hex,hex=="FFDB88"||hex=="FB6929"||hex=="FF691D");
+        string key="Water"+hex;
+        if(palette.TryGetValue(key,out var mat))return mat;
+        var shader=Shader.Find("Kagami/AlpineWater");
+        if(!shader)throw new InvalidDataException("Import the Kagami shader first");
+        mat=new Material(shader);
+        ColorUtility.TryParseHtmlString("#"+hex,out var c);
+        mat.color=c;mat.SetFloat("_Falls",stream?1f:0f);
+        AssetDatabase.CreateAsset(mat,dest+"/"+key+".mat");
+        palette[key]=mat;
+        return mat;
+    }
+
+    sealed class Band
+    {
+        public readonly List<Renderer>[] byLevel={new List<Renderer>(),new List<Renderer>(),new List<Renderer>()};
+        public readonly Transform root;
+        public Band(Transform parent,string key){ root=Node(key,parent,Vector3.zero).transform; }
+    }
+    static void ObjectBands(Transform parent)
+    {
+        // 750 m trail sections and 900 m relief tiles retain independent scenery meshes.
+        var groups=new Dictionary<string,Band>();
+        var fine=parent.GetComponentsInChildren<MeshRenderer>(true);
+        foreach(var mesh in fine)
+        {
+            var name=mesh.name;
+            if(!name.StartsWith("Skirt") && !name.StartsWith("Ridge") && !name.StartsWith("Flora")) continue;
+            string key=name.Split('_')[0];
+            if(!groups.TryGetValue(key,out var band)) groups[key]=band=new Band(parent,key);
+            mesh.transform.SetParent(band.root,true);
+            band.byLevel[0].Add(mesh);
+        }
+        using(var r=new BinaryReader(File.OpenRead(Source+"Views.bytes")))
+        {
+            if(Encoding.ASCII.GetString(r.ReadBytes(4))!="KAG1") throw new InvalidDataException("Missing views header");
+            while(r.BaseStream.Position<r.BaseStream.Length)
+            {
+                var name=Encoding.ASCII.GetString(r.ReadBytes(40)).TrimEnd('\0');
+                string key=name.Substring(3).Split('_')[0];
+                int tier=name.StartsWith("Mid")?1:2;
+                string hex=Encoding.ASCII.GetString(r.ReadBytes(6));
+                int n=r.ReadInt32(),nt=r.ReadInt32();
+                if(!groups.ContainsKey(key) || n<1 || nt<1 || n>200000 || nt>400000)throw new InvalidDataException(name);
+                var pos=new Vector3[n];
+                for(int i=0;i<n;i++)pos[i]=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+                var tri=new int[nt*3];
+                for(int i=0;i<tri.Length;i++) tri[i]=r.ReadInt32();
+                var mesh=new Mesh{name=name,indexFormat=n<65535?IndexFormat.UInt16:IndexFormat.UInt32};
+                mesh.vertices=pos;mesh.triangles=tri;mesh.RecalculateNormals();mesh.RecalculateBounds();
+                AssetDatabase.CreateAsset(mesh,dest+"/"+name+".asset");
+                var go=Node(name,groups[key].root,Vector3.zero);
+                go.AddComponent<MeshFilter>().sharedMesh=mesh;
+                var renderer=go.AddComponent<MeshRenderer>();renderer.sharedMaterial=Paint(hex);
+                renderer.shadowCastingMode=ShadowCastingMode.Off;
+                groups[key].byLevel[tier].Add(renderer);
+            }
+        }
+        foreach(var pair in groups)
+        {
+            var band=pair.Value;
+            bool plants=pair.Key.StartsWith("Flora");
+            bool relief=pair.Key.StartsWith("Ridge");
+            var b=band.byLevel[0][0].bounds;
+            foreach(var renderer in band.byLevel[0]) b.Encapsulate(renderer.bounds);
+            float radius=b.extents.magnitude;
+            var lod=band.root.gameObject.AddComponent<LODGroup>();
+            // Conservative margins cover the tile boundary, even when looking backwards.
+            float span=100f;
+            float near=(relief?720f:70f)+radius;
+            float medium=(relief?2900f:350f)+radius;
+            var tiers=new List<LOD>();
+            tiers.Add(new LOD(span/(2f*near),band.byLevel[0].ToArray()));
+            if(band.byLevel[1].Count>0)tiers.Add(new LOD(span/(2f*medium),band.byLevel[1].ToArray()));
+            if(!plants)
+            {
+                if(band.byLevel[2].Count==0) throw new InvalidDataException("Far mesh missing "+pair.Key);
+                tiers.Add(new LOD(.0001f,band.byLevel[2].ToArray()));
+            }
+            lod.SetLODs(tiers.ToArray());
+            lod.localReferencePoint=band.root.InverseTransformPoint(b.center);lod.size=span;
+        }
+    }
+}

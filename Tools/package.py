@@ -6,7 +6,7 @@ out=root/'work'
 out.mkdir(exist_ok=True)
 src=root/'Unity/Assets/Kagami'
 bundle=out/'Kagami-Worlds-Import.zip'
-paths=[*src.glob('*.cs'),*src.glob('Editor/*.cs'),src/'Editor/Park.bytes',src/'Editor/Stations.csv',*src.glob('Sound/*.wav')]
+paths=[*src.glob('*.cs'),*src.glob('*.shader'),*src.glob('Editor/*.cs'),src/'Editor/Park.bytes',src/'Editor/Views.bytes',src/'Editor/Stations.csv',*src.glob('Sound/*.wav')]
 assert len(list(src.glob('Sound/*.wav')))==8
 for audio in src.glob('Sound/*.wav'):
     with wave.open(str(audio)) as w:
