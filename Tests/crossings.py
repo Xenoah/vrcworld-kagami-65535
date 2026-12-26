@@ -34,7 +34,15 @@ def shaft(lip,frame):
     actual,=[b for b in panel if b.kind=='atlas']
     assert np.allclose(actual.extent[:2],[.3861,.19305])
     lower=lip-z*1.34+UP*top[11]
-    assert np.allclose((actual.p-lower)@frame.T,[.5863,1.554955,0.],atol=.001)
+    scale=.715
+    assert np.allclose((actual.p-lower)@frame.T,[.82*scale,1.60+.018*scale,0.],atol=.001)
+    down,=[b for b in panel if b.name=='Descent strip']
+    assert np.allclose((down.p-actual.p)@frame.T,[0.,-.427*scale,0.],atol=.001)
+    assert np.allclose(down.extent,np.array([.54,.031,.003])*scale,atol=.0001)
+    edges=[np.dot(b.p-lower,UP)+sign*b.extent[1] for b in panel if b.kind!='text' for sign in (-1,1)]
+    assert abs(min(edges)-(1.6-.44*scale))<.001 and abs(max(edges)-(1.6+.288*scale))<.001
+    assert min(edges)>LOW and max(edges)<HIGH
+    print('Chart bounds at 1.60 m eye, %.4f to %.4f m, both navigation strips included'%(min(edges),max(edges)))
     bound=max(np.linalg.norm((b.p-lower)[[0,2]]+i*b.extent[0]*b.rotation[0,[0,2]]
                   +j*b.extent[2]*b.rotation[2,[0,2]]) for b in panel if b.kind!='text'
                   for i in [-1,1] for j in [-1,1])

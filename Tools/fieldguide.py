@@ -1,4 +1,4 @@
-"""Create the offline M17 field guide from the R3 route and Cycles views."""
+"""Create the offline M18 field guide from the R3 route and Cycles views."""
 import csv
 from html import escape
 import io
@@ -115,7 +115,7 @@ def field_guide(data,rev):
     def photo(name,caption):
         assert name in VIEWS
         navigation=name in ('pocket','rungmap')
-        version='M17' if navigation else 'M16'
+        version='M18' if navigation else 'M16'
         path='Blender/Views/Kagami-'+version+'-'+name+'.png'
         assert path in data and name not in seen
         seen.add(name)
@@ -133,9 +133,9 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M17</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M18</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
-<p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。地図の写真 2 枚は M17、風景の写真 3 枚は同じ登山道の M16 です。いずれも目の高さ 1.60 m で撮った Blender Cycles の画像です。Unity と VRChat の動作は未確認です。</p>
+<p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。地図の写真 2 枚は M18、風景の写真 3 枚は同じ登山道の M16 です。いずれも目の高さ 1.60 m で撮った Blender Cycles の画像です。Unity と VRChat の動作は未確認です。</p>
 </div>{photo('gallery','氷壁の間を通る本線　11.33 km・標高 '+altitude(route[4532])+' m')}</div>
 <nav aria-label="目次"><a href="#profile">行程</a><a href="#map">地図と移動</a><a href="#trail">沿道と分岐</a><a href="#ladder">梯子</a><a href="#labs">9 つの観測地点</a><a href="#signal">光の返信</a><a href="#files">導入と検査</a></nav>
 </div></header><main><div class="facts"><div>出発<strong>2,449 m</strong></div><div>到着<strong>6,553.5 m</strong></div><div>高低差<strong>4,104.5 m</strong></div><div>本線の長さ<strong>24.00 km</strong></div></div>
@@ -166,11 +166,11 @@ def field_guide(data,rev):
 
     page+='''<h3>携帯地図を開く</h3>
 <p>正面に空間がある所で、PC は J キー、VR は左グリップを 0.42 秒以内に 2 回押します。キャンプの MAP からも開けます。NEAR は最寄りの地点、BEST は最高到達地点です。同じ操作で閉じるか、表示した所から 3 m を超えて離れると閉じます。</p>
-<p>緑の欄に道の名前、登り方向、次の CP までの概算距離が出ます。UP の後の AHEAD は前、LEFT は左、RIGHT は右、BEHIND は後ろを示します。下山中も登り方向を示します。</p>
+<p>登るときは緑の UP、下るときは青の DOWN を見ます。どちらも足元の道、向かう方向、次の CP までの道のりを表します。AHEAD は前、LEFT は左、RIGHT は右、BEHIND は後ろです。鏡湖に着くと青の欄に BASE CAMP、山頂に着くと緑の欄に SUMMIT が出ます。</p>
 <p>分岐に入ると A〜E の道名に変わり、合流後の距離も含めて表示します。梯子のそばで USE AT LIP が出たら足場のボタンを使います。CHECK MARKERS が出たときは、周囲の道標を確認してください。地図を見ても到達記録は変わりません。</p>'''
 
     page+='<p>橙の四角が現在地で、隣の水色の矢印は顔を向けた方角です。右が北です。頭を回しても紙面はその場に残ります。真上や足元を向いたときは体の向きを使います。NEAR は近くの地点、BEST は順番に通過した最高地点で、梯子の途中では異なる番号が出ることがあります。</p>'
-    page+='<div class="half">'+photo('pocket','CP14 で正面が登り。水色の矢印は図の上、ほぼ西を向いています。')+photo('rungmap','岩壁の 12 段目。CP20 の方が近くても、通過記録は CP19 です。')+'</div>'
+    page+='<div class="half">'+photo('pocket','CP14 から正面へ約 750 m で CP15、後ろへ約 750 m で CP13。顔はほぼ西を向いています。')+photo('rungmap','岩壁の 12 段目。青い欄には出発側へ戻る操作が出ます。CP20 の方が近くても、通過記録は CP19 です。')+'</div>'
     page+='''<h3>再参加と落下復帰</h3>
 <p>再参加時は鏡湖から始まります。保存記録の読み込み後に RESUME を選ぶと、順に通過した最高地点に戻れます。第 3 ルートの記録は旧版と別に保存します。キャンプ間の移動と梯子の使用で最高到達地点は変わりません。落下時は最後の有効な地点や梯子の足場へ戻ります。</p></section>'''
     page+='''<section id="trail"><div class="stamp">03　 /　 THE TRAIL</div><h2>林縁から雪の稜線へ</h2>
@@ -211,7 +211,7 @@ def field_guide(data,rev):
 <p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/hillside.txt">斜面の境界</a>　<a href="QA/seracs.txt">氷の柱</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/talus.txt">岩と氷の接地</a>　<a href="QA/arrivals.txt">着地点</a>　<a href="QA/heading.txt">方位表示</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M17　 /　 ROUTE 3</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M18　 /　 ROUTE 3</div>
 <p>作品識別名は KAGAMI 65535、山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')

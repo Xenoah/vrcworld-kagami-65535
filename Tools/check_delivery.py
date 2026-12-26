@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M17 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M18 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M17.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M18.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -65,6 +65,10 @@ def check(source, expected=None):
     assert b'PASS 33 CP symbols' in data['QA/atlas.txt']
     assert b'NEAR CP14' in data['QA/pocket.tsv']
     assert b'MAIN   /   UP AHEAD   /   CP15 ~750 m' in data['QA/pocket.tsv']
+    assert b'MAIN   /   DOWN BEHIND   /   CP13 ~750 m' in data['QA/pocket.tsv']
+    assert b'RETURN   /   L OR HOLD R GRIP 0.8 s' in data['QA/climbmap.tsv']
+    assert b'PASS 9880 downhill readings, 33 actual spawn pads' in data['QA/entry.txt']
+    assert b'PASS two additional downhill faults' in data['QA/entry.txt']
     assert b'PASS 9880 trail readings, 32 pre-gate readings' in data['QA/entry.txt']
     assert b'PASS 194300 original triangles' in data['QA/massif.txt']
     assert b'PASS 10 massif pieces' in data['QA/entry.txt']
@@ -110,7 +114,7 @@ def check(source, expected=None):
     for i in range(24):
         pose=data['QA/Positions/step%02d.tsv'%i]
         assert pose.count(b'Foot plate')==1 and ('UP   %d / 24'%(i+1)).encode() in pose
-    expected_images = {'Blender/Views/Kagami-'+('M17' if key in ('pocket','rungmap') else 'M16')+'-'+key+'.png' for key in VIEWS}
+    expected_images = {'Blender/Views/Kagami-'+('M18' if key in ('pocket','rungmap') else 'M16')+'-'+key+'.png' for key in VIEWS}
     assert b'PASS 3960 independent' in data['QA/entry.txt']
     assert b'PASS both chart headings' in data['QA/heading.txt']
     for capture in ['pocket','climbmap']:
@@ -124,7 +128,7 @@ def check(source, expected=None):
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
-        assert struct.unpack('>II', raw[16:24]) == ((1440,810) if '-M17-' in key else (1280,720))
+        assert struct.unpack('>II', raw[16:24]) == ((1440,810) if '-M18-' in key else (1280,720))
         assert data['index.html'].count(('src="' + key + '"').encode()) == 1
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
