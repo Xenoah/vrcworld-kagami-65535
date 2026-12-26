@@ -1385,6 +1385,13 @@ public class SceneTest
         var results=labs.Select(l=>new HashSet<string>()).ToArray();
         for(int k=0;k<25;k++)
         {
+            var ice=labs[2];
+            int sample=k%6;
+            int bubbles=new[]{2,4,8,11,7,4}[sample];
+            Assert(ice.checkpoint==16 && ice.display.text=="TRAPPED AIR   "+(sample+1)+"/6    "+bubbles+" BUBBLES" &&
+                ice.InteractionText.Contains("氷の模型 "+(sample+1)+"/6　気泡 "+bubbles+" 個") &&
+                ice.reveal.visible==(bubbles>=8) &&
+                Math.Abs(ice.actuator.localPosition.x-(2.60f+.42f*sample))<.0001f,"core index "+k);
             var radio=labs[4];
             bool relay=k%2!=0;
             Assert(radio.InteractionText.Contains("模擬信号") &&
@@ -1403,7 +1410,8 @@ public class SceneTest
             if(k%4==3)controls.Single(c=>c.mode==4).Interact();
         }
         Assert(states.Count==25 && levels.Count==12,"reticle and hydro states");
-        int[] counts={6,6,5,2,2,2};
+        Console.WriteLine("PASS 25 ice-core detents, six model windows and paired lights");
+        int[] counts={6,6,6,2,2,2};
         for(int i=0;i<labs.Length;i++) Assert(results[i].Count==counts[i],"display phases "+labs[i].checkpoint);
         Console.WriteLine("PASS 25 aim positions, 12 flow/load combinations and six detents on each local instrument");
         for(int j=0;j<gates.Length;j++)

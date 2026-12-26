@@ -20,7 +20,6 @@ public class KagamiInstrument : UdonSharpBehaviour
     {
         if (checkpoint==8) InteractionText="風向計を回して風上を探す";
         if (checkpoint==12) InteractionText="雲の高さを変えて峰を数える";
-        if (checkpoint==16) InteractionText="光を滑らせて氷の層を調べる";
         if (checkpoint==20) InteractionText="遮光板を開閉して星を探す";
         if (checkpoint==24) InteractionText="直接受信と中継を切り替える";
         if (checkpoint==28) InteractionText="測量器の照準を合わせる";
@@ -43,9 +42,11 @@ public class KagamiInstrument : UdonSharpBehaviour
         }
         if (checkpoint==16)
         {
-            actuator.localPosition=new Vector3(2.56f+.436f*phase,1.44f,.455f);
+            int count=phase==0?2:phase==1?4:phase==2?8:phase==3?11:phase==4?7:4;
+            actuator.localPosition=new Vector3(2.60f+.42f*phase,1.55f,.85f);
             reveal.SetActive(phase==2 || phase==3);
-            display.text=phase==2 || phase==3 ? "TRAPPED AIR    /    LAYERS" : "SLIDE LIGHT   " + (phase+1) + " / 6";
+            display.text="TRAPPED AIR   "+(phase+1)+"/6    "+count+" BUBBLES";
+            InteractionText="氷の模型 "+(phase+1)+"/6　気泡 "+count+" 個 ／ 次の層へ";
         }
         if (checkpoint==20)
         {

@@ -69,9 +69,17 @@ public static partial class KagamiLayout
             if(n==12) LocalBox(p,"Cloud shelf",Vector3.zero,new Vector3(2.83f,.054f,1.16f),white);
             if(n==16)
             {
-                LocalBox(p,"Scanning beam",Vector3.zero,new Vector3(.029f,.71f,.033f),white);
-                for(int j=0;j<12;j++)
-                    LocalBox(reveal,"Strata",new Vector3(3.02f+j*.109f,1.49f,.496f),new Vector3(.009f,.37f,.02f),blue);
+                // Bracket the window from behind. Neither pointer crosses the sample.
+                LocalBox(p,"Scanning beam",new Vector3(0,-.032f,.39f),new Vector3(.048f,.82f,.046f),Paint("193643"));
+                for(int side=-1;side<=1;side+=2)
+                {
+                    LocalBox(p,"Scanner arm",new Vector3(0,side*.371f,0),new Vector3(.052f,.035f,.80f),amber);
+                    LocalBox(p,"Sample limit",new Vector3(0,side*.371f,-.391f),new Vector3(.244f,.043f,.041f),amber);
+                    LocalBox(p,"Sample tip",new Vector3(0,side*.324f,-.391f),new Vector3(.034f,.053f,.033f),white);
+                }
+                // Light both high-count windows together on the front edge.
+                for(int j=0;j<2;j++)
+                    LocalBox(reveal,"Air pair",new Vector3(3.44f+.42f*j,1.124f,.137f),new Vector3(.243f,.031f,.021f),blue);
             }
             if(n==20)
             {

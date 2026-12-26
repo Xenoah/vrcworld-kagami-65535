@@ -517,13 +517,32 @@ def instruments():
                 tube('628398',q,q+up*h,.37,.027,7)
                 tube(white,q+up*h*.71,q+up*h+.017*up,.12,.013,7)
         if cp==16:
-            for j in range(16):
-                a=v(x-1.28+j*.16,.85,1.55)
-                tube(['3A9AC7','88DFEA','73C9D6','97DDEE'][j%4],a,a+.156*right,.311,n=32)
-                if j%3==0:
-                    for k in range(6):
-                        d=v(.045+rnd(0,.06),-.293,rnd(-.1,.1))
-                        rock(white,a+d,(.016,.014,.021),k)
+            # Each 42 cm detent centres one darker sample window. The two
+            # wider end sleeves extend inside the brass rings. Two translucent
+            # tones per separator keep the original sixteen tube sections.
+            serial=0
+            for j,count in enumerate((2,4,8,11,7,4)):
+                mid=x+(j-2.5)*.42
+                front=mid-(.23 if j==0 else .121)
+                end=mid+(.23 if j==5 else .121)
+                tube('135378' if j%2==0 else '0D4564',v(front,.85,1.55),v(end,.85,1.55),.311,n=32)
+                if j<5:
+                    for k,shade in enumerate(('62AFC7','A6DFE7')):
+                        x0=end+.001+.089*k
+                        tube(shade,v(x0,.85,1.55),v(x0+.088,.85,1.55),.311,n=32)
+                # Exaggerated air inclusions for an opaque teaching model.
+                # Stagger columns to keep the white caps visible from a low
+                # eye. Keep the original number and order of random draws.
+                columns=(count+3)//4
+                for k in range(count):
+                    col=k%columns
+                    rows=(count+columns-1-col)//columns
+                    dx=(col-(columns-1)/2)*.067+rnd(-.003,.003)
+                    dz=(k//columns-(rows-1)/2)*.076+rnd(-.005,.005)
+                    depth=sqrt(.317**2-dz**2)
+                    rock(white,v(mid+dx,.85-depth,1.55+dz),(.020,.018,.021),serial%6)
+                    serial+=1
+            assert serial==36
             for side in [-1,1]:
                 q=v(x+1.29*side,.85,1.55)
                 tube(gold,q-.072*right,q+.072*right,.379,n=36)
