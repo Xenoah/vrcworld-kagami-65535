@@ -359,40 +359,10 @@ def foothills():
     h-=np.maximum(0,P[0,3]-z-10)*.73
     h+=np.clip((dist-110)/175,0,1)*(35*noise(8)+11*noise(1)+25*noise(3))
     h=np.minimum(h,P[-1,2]-28-abs(x)*.20)
-    import atlas
+    import atlas,hills
+    h=hills.weathering(h,dist)
     atlas.render(P,X,Z,h,OUT.with_name("Atlas.bytes"))
-    n=len(X)
-    slope=np.hypot(*np.gradient(h,step))
-    alt=h+5649+58*noise(4)
-    choice=np.where(alt<3008,0,np.where(alt<3553,1,np.where(alt<4072,2,np.where(slope>1.19,3,np.where(alt<4720,4,5)))))
-    for start in range(0,len(Z)-1,90):
-        group='Ridge%02d'%(start//90);end=min(start+91,len(Z))
-        pts=np.stack((x[start:end],z[start:end],h[start:end]),axis=-1).reshape(-1,3)
-        a=np.arange(len(pts)).reshape(-1,n)[:-1,:-1].flatten()
-        c=choice[start:end-1,:-1].flatten()
-        for j,col in enumerate(['2D5144','53654F','606560','505D70','90ABBF','D6E6F4']):
-            idx=a[c==j]
-            if not len(idx):continue
-            tri=np.vstack((np.stack([idx,idx+1,idx+n],axis=1),np.stack([idx+1,idx+n+1,idx+n],axis=1)))
-            sel,inv=np.unique(tri,return_inverse=True)
-            buckets[(group,col)]=[pts[sel],inv.reshape(-1,3)]
-        for stride,label in ((2,'Mid'),(5,'Far')):
-            # Neighbouring bands may be shown at different scales. Add a short
-            # skirt at each boundary to occlude the difference in interpolation.
-            rows=np.arange(start,end,stride);cols=np.arange(0,len(X),stride)
-            grid=np.stack([x,z,h],axis=-1)[np.ix_(rows,cols)]
-            fade=grid[[0,-1]].copy();fade[:,:,2]-=95
-            pts=np.concatenate((fade[:1],grid,fade[1:]),axis=0).reshape(-1,3)
-            width=len(cols)
-            a=np.arange(len(pts)).reshape(-1,width)[:-1,:-1].flatten()
-            c=choice[np.ix_(rows[:-1],cols[:-1])]
-            c=np.concatenate([c[:1],c,c[-1:]],axis=0).flatten()
-            for j,col in enumerate(['2D5144','53654F','606560','505D70','90ABBF','D6E6F4']):
-                idx=a[c==j]
-                if not len(idx):continue
-                tri=np.vstack((np.stack([idx,idx+1,idx+width],axis=1),np.stack([idx+1,idx+width+1,idx+width],axis=1)))
-                sel,inv=np.unique(tri,return_inverse=True)
-                detail[(label+group,col)]=[pts[sel],inv.reshape(-1,3)]
+    hills.emit(x,z,h,buckets,detail)
 
 def alpine():
     # Near trail skirts replace the 1.35 km vertical walls in the source study.

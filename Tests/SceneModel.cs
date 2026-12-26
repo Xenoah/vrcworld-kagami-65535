@@ -740,7 +740,8 @@ public class SceneTest
                 count++;
             }
         }
-        Assert(count>=1323 && bytes>13000000,"compact geometry");
+        // 1,143 primary meshes, 156 visibility meshes and the two reusable atlas sheets.
+        Assert(count==meshes.Length && count==1143+156+2 && bytes==13187844,"compact geometry");
         Console.WriteLine("PASS "+count+" distinct 16-bit meshes, "+bytes+" bytes of raw indices in them. No driver measurement.");
     }
 
