@@ -126,7 +126,9 @@ public static partial class KagamiLayout
             var lod=band.root.gameObject.AddComponent<LODGroup>();
             // Conservative margins cover the tile boundary, even when looking backwards.
             float span=100f;
-            float near=(relief?460f:70f)+radius;
+            // The new buried stems expand bounds. Keep the 65 m near margin
+            // for vegetation independent of the heavier rock and skirt LODs.
+            float near=(relief?460f:plants?65f:70f)+radius;
             float medium=(relief?2180f:350f)+radius;
             var tiers=new List<LOD>();
             tiers.Add(new LOD(span/(2f*near),band.byLevel[0].ToArray()));

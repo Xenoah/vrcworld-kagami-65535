@@ -62,14 +62,14 @@ def rock(c,p,size,k=0):
         j=i+1 if i%n<n-1 else i+1-n
         faces.append([i,j,j+n,i+n])
     geom(c,pts,faces+[list(range(3*n,4*n)),list(reversed(range(n)))])
-def pine(x,y,z,h,k=0,near=False):
+def pine(x,y,z,h,k=0,near=False,root_drop=0.):
     # Keep the established site and species sequence while refining crowns.
     widths=[]
     for j in range(9 if near else 4):
         widths.append(rnd(.86,1.15))
         if near:
             for _ in range(36):R.random()
-    ravine.crown(sys.modules[__name__],v(x,y,z),h,k,near,widths)
+    return ravine.crown(sys.modules[__name__],v(x,y,z),h,k,near,widths,root_drop)
 def banner(p,h=3.5,d=1):
     p=np.array(p);tip=p+up*h
     tube(navy,p,tip,.052,.03)
@@ -419,6 +419,7 @@ def alpine():
                     if k%w==w-1:continue
                     m=offset+k
                     nt.extend([(m,m+1,m+w)[::side],(m+1,m+w+1,m+w)[::side]])
+    slopes=[ravine.terraces(buckets,''),ravine.terraces(detail,'Mid'),ravine.terraces(detail,'Far')]
     for i in range(22,9564,8):
         frame(i,'Flora%02d'%(i//300))
         R.seed(882122+i*21)
@@ -434,9 +435,15 @@ def alpine():
         if i<2130 and (i<1500 or sin(i*2.339)>(i-1500)/360-1):
             for j in [-1,1]:
                 px=j*(w+rnd(5,11));py=rnd(-3,3);ph=rnd(8,21)*(1-.38*i/2130);pk=R.choice([0,1,1,2,3])
-                pine(px,py,-4.7,ph,pk)
+                xy=(O+M@v(px,py,0))[:2]
+                soil=[ravine.elevation(level,xy)-O[2] for level in slopes]
+                # Trees keep their shape above the local surface. Extend
+                # only the buried stem to cover independent terrain LODs.
+                z=soil[0]-.18
+                root=min(soil)-.36
+                top=pine(px,py,z,ph,pk,root_drop=z-root)
                 nv,nt=detail[('Mid'+group,'345B47' if pk<3 else 'A67635')]
-                base=O+M@v(px,py,-4.1);tip=base+up*ph
+                base=O+M@v(px,py,root);tip=O+M@top
                 off=len(nv)
                 nv.extend([base+v(cos(tau*k/4)*.22*ph,sin(tau*k/4)*.22*ph,0) for k in range(4)]+[tip])
                 nt.extend([(off+k,off+(k+1)%4,off+4) for k in range(4)])

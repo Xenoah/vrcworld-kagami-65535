@@ -3,17 +3,43 @@ import random
 from math import pi,sin,cos,tau
 import numpy as np
 
-def crown(g,p,h,k,near,widths):
+def terraces(meshes,prefix):
+    # Keep the actual triangle diagonals. The coarse shelf does not have
+    # the same height as the full-detail shelf at the same horizontal point.
+    out=[]
+    for (group,color),(vertices,triangles) in meshes.items():
+        if group.startswith(prefix+'Skirt') and int(group[-2:])<8:
+            out.append(np.asarray(vertices,dtype=np.float32)[triangles])
+    faces=np.concatenate(out).astype(float)
+    return faces,faces[:,:,:2].min(axis=1),faces[:,:,:2].max(axis=1)
+
+def elevation(terrain,xy):
+    faces,lo,hi=terrain
+    x,y=xy
+    f=faces[(lo[:,0]<=x)&(hi[:,0]>=x)&(lo[:,1]<=y)&(hi[:,1]>=y)]
+    a,b,c=f.transpose(1,0,2)
+    def cross(u,v):return u[:,0]*v[:,1]-u[:,1]*v[:,0]
+    u=b-a;v=c-a;p=xy-a[:,:2]
+    d=cross(u,v)
+    s=cross(p,v)/d;t=cross(u,p)/d
+    inside=(s>=0)&(t>=0)&(s+t<=1)
+    if not inside.any():raise ValueError(('No hillside under tree',xy))
+    return (a[:,2]+s*u[:,2]+t*v[:,2])[inside].max()
+
+def crown(g,p,h,k,near,widths,root_drop=0.):
     # A light, downward sweep at the ends of each bough. Crown tiers are
     # staggered rather than arranged in parallel horizontal cones.
     rng=random.Random(11219+int(100*h)+int(abs(p[0]*820+p[1]*107)))
     colors=[('123737','1F5141'),('1B4241','336047'),('284840','426A51'),('754225','D68A32')][k%4]
-    dense=near or (g.group=='Flora04' and abs(g.O[2]+2720)<28 and abs(p[0])<14)
-    whorls=9 if dense else 5
-    n=16 if dense else (8 if g.group=='BC' and abs(p[0])>85 else 10)
+    # Budget extra tiers on both approaches to the falls by reducing
+    # angular detail in the same trail sections, away from the viewpoint.
+    approach=g.group in ('Flora03','Flora04')
+    dense=near or (approach and np.linalg.norm(g.O-g.P[1200,[1,3,2]])<66)
+    whorls=9 if near else (7 if dense else 5)
+    n=16 if near else (14 if dense else (8 if approach or (g.group=='BC' and abs(p[0])>85) else 10))
     drift=g.v(rng.uniform(-.044,.058),rng.uniform(-.047,.038),0)*h
     tree=lambda t:p+g.up*(t*h)+drift*t*t
-    g.tube('553D32',p,tree(.88),h*.019,h*.005,5)
+    g.tube('553D32',p-g.up*root_drop,tree(.88),h*.019,h*.005,5)
     phase=rng.random()*tau
     scale=rng.uniform(.84,1.13) if k!=3 else .81
     for j in range(whorls):
@@ -27,11 +53,14 @@ def crown(g,p,h,k,near,widths):
             radius=w*(rng.uniform(.83,1.24) if i%2 else rng.uniform(.37,.65))
             hang=w*(rng.uniform(-.37,-.07) if i%2 else rng.uniform(.055,.32))
             ring.append(ctr+g.v(cos(angle)*radius,sin(angle)*radius,hang))
-        high=tree(min(1.01,distance+(.245-.098*t if not dense else .162-.061*t)))
+        pitch=(.245-.098*t if not dense else (.162-.061*t)*9/whorls)
+        high=tree(min(1.01,distance+pitch))
         upper=[(i,(i+1)%n,n) for i in range(n)]
         lower=[((i+1)%n,i,n) for i in range(n)]
         g.geom(colors[1 if j%3 or t>.77 else 0],ring+[high],upper)
         g.geom(colors[0],ring+[ctr-g.up*(.19*w)],lower)
+
+    return high
 
 def cascade(g):
     rng=random.Random(2904)
