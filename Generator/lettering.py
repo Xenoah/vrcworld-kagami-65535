@@ -142,6 +142,10 @@ def spur():
         yield x,[.48,.48,1.23,1.94][min(3,i)],-1,0
     for i in range(12):yield -22,.75-3*i,0,-1
 
+def altitude_label(height):
+    # Match Mathf.RoundToInt on a decimetre value, including half-even ties.
+    return ('%.1f'%(round(float(height)*10)/10)).removesuffix('.0')
+
 def install(stations,frame,box,geom):
     dark='143440';accent='F38F3A';wood='884932'
     for i,row in enumerate(stations):
@@ -159,7 +163,8 @@ def install(stations,frame,box,geom):
             title,remain,arrow=direction(i,side)
             write(title,-.07,1.63,.223 if i%4==0 else .245)
             stroke(accent,(-.949,1.52),(.937,1.52),.01)
-            write('%d m'%round(row[4]),-.946,1.209,.194)
+            height=altitude_label(row[4])
+            write(height+' m',-.946,1.209,.158 if '.' in height else .194)
             # Destination and distance are relative to this side of the sign.
             if remain==0:
                 write('KAGAMI',.095,1.212,.177,accent)

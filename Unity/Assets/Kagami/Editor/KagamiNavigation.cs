@@ -59,7 +59,7 @@ public static partial class KagamiLayout
             var here=new Vector3(p.z*2.68f/11600f,(.035f-p.x/11600f)*2.68f,-.02f);
             LocalBox(chart.transform,"You are here",here,new Vector3(.048f,.048f,.023f),coral);
             atlas.targetPins[i]=LocalBox(chart.transform,"Selected camp",Vector3.zero,new Vector3(.037f,.037f,.017f),mint).transform;
-            atlas.destination[i]=Label(stand,"LOADING",new Vector3(0,.958f,-.10f),.022f);
+            atlas.destination[i]=Label(stand,"LOADING",new Vector3(0,.958f,-.10f),.0195f);
             atlas.available[i]=LocalBox(stand,"Travel ready",new Vector3(.334f,.389f,-.099f),new Vector3(.57f,.051f,.027f),mint);
             atlas.available[i].SetActive(false);
             for(int m=0;m<4;m++)
@@ -77,7 +77,7 @@ public static partial class KagamiLayout
         atlas.pocket.AddComponent<MeshRenderer>().sharedMaterial=ink;
         atlas.pointer=LocalBox(atlas.pocket.transform,"Position",Vector3.zero,new Vector3(.016f,.016f,.006f),coral).transform;
         var bar=LocalBox(atlas.pocket.transform,"Position strip",new Vector3(0,-.302f,0),new Vector3(1.08f,.064f,.006f),navy);
-        atlas.reading=Label(bar.transform,"",Vector3.back*.006f,.008f);
+        atlas.reading=Label(bar.transform,"",Vector3.back*.006f,.0071f);
         atlas.pocket.SetActive(false);
         UdonSharpEditorUtility.CopyProxyToUdon(atlas);
     }

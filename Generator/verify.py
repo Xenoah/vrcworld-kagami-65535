@@ -32,9 +32,11 @@ for i in range(32):
 assert max(E)<.001
 assert abs(sum(pieces)-24000)<.005
 assert max(angles)<=22.4
+assert np.array_equal(stations[[0,-1],4],[2449.,6553.5])
+assert abs(np.diff(csvdata[:,2]).sum()-4104.5)<1e-5
 assert all(abs(x-750)<.002 for x in pieces)
 print('OK',len(G),'objects', max(angles),'degrees',sum(pieces),'metres',max(E),'max centre error m')
-Path('Check.txt').write_text('KAGAMI 8849    |    geometry check\nFloat32 Unity input compared with CSV\n\n'+
+Path('Check.txt').write_text('KAGAMI 8849  /  Route 2  /  2449 to 6553.5 m  /  geometry check\nFloat32 Unity input compared with CSV\n\n'+
  'Total meshes   %d\nTrail meshes   32\nTrail triangles   19200\nStation anchors   33\nJoint pairs (bit-identical ends)   31/31\nLength   %.6f m\nMaximum triangle inclination   %.5f deg\nMaximum centre deviation from CSV   %.6f m\n'%(len(G),sum(pieces),max(angles),max(E))+
  '\n'.join('CP%02d - CP%02d    %.6f m'%(i,i+1,x)for i,x in enumerate(pieces))+
  '\n\nGeometry only. No player physics, Udon VM, networking, or performance claims.\n',encoding='utf8')

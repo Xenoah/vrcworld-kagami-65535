@@ -87,7 +87,12 @@ def rail(x,y0,y1,count):
         box(navy,(x,y,1.1),(.18,.18,.12))
         box(gold,(x,y,1.18),(.2,.2,.05))
     for z in [.33,.72,1.1]:tube(iron,(x,y0,z),(x,y1,z),.019 if z<1 else .035)
-def mirror(offset,theta):
+def optical_axis():
+    # Use the same anchors as the signal shader's apparent-size aids.
+    lake=P[0,[1,3,2]]+up*1.70
+    summit=P[-1,[1,3,2]]+basis(P[-1])@v(-22.24,-37.21,3.45)
+    return unit(summit-lake)
+def mirror(offset):
     o=np.array(offset)
     for j in range(3):
         a=j*tau/3+.4;e=v(cos(a),sin(a),0)
@@ -98,20 +103,22 @@ def mirror(offset,theta):
     for h,r,col in [(.86,.112,gold),(.94,.145,navy),(1.02,.113,gold),(1.1,.076,iron)]:
         tube(col,o+up*h,o+up*(h+.08),r,n=20)
     center=o+up*1.58
-    normal=v(0,cos(theta),sin(theta));top=np.cross(right,normal)
+    normal=unit(M.T@optical_axis())
+    horizontal=unit(np.cross(normal,up))
+    top=np.cross(horizontal,normal)
     for k in (-1,1):
-        q=center+k*right*.496
+        q=center+k*horizontal*.496
         tube(gold,o+up*1.13,q-up*.23,.033)
         tube(gold,q-up*.23,q,.033)
-        tube(navy,q-right*.09,q+right*.09,.059,n=24)
-        tube(rim,q,q+k*right*.117,.038,n=14)
+        tube(navy,q-horizontal*.09,q+horizontal*.09,.059,n=24)
+        tube(rim,q,q+k*horizontal*.117,.038,n=14)
     tube(gold,center-.05*normal,center+.05*normal,.45,n=64)
     for k in (-1,1):
         for r,d,col in [(.437,.063,rim),(.417,.068,navy),(.401,.075,gold),(.388,.077,'A5F1FA')]:
             tube(col,center+normal*(k*.047),center+normal*(k*d),r,n=64)
         for i in range(16):
             a=tau*i/16
-            q=center+(right*cos(a)+top*sin(a))*.425
+            q=center+(horizontal*cos(a)+top*sin(a))*.425
             tube(gold,q,q+k*normal*.072,.011,n=6)
     tube(gold,o+up*1.15,o+up*1.15+right*.39,.024)
     tube(cedar,o+up*1.15+right*.29,o+up*1.15+right*.47,.045)
@@ -158,7 +165,7 @@ def camp():
     lodge(-8.5,8.5)
     tent(8.1,7.8);tent(10.2,2.1)
     banner((-4.4,3,0),3.8,-1);banner((6.4,11.5,0))
-    mirror((4.03,9.75,0),.55)
+    mirror((4.03,11.04,0))
     for s in [-1,1]:rail(s*13.4,-6,10,8)
     for i in range(-32,76):
         y=.24*i
@@ -251,7 +258,7 @@ def balcony():
         for z in [.45,.87]:beam(iron,(x,-37.94,z),(x+1.86,-37.94,z),.039)
     tube(navy,(-19.85,-35.86,.002),(-19.85,-35.86,.054),.68,.66,32)
     tube(gold,(-19.85,-35.86,.054),(-19.85,-35.86,.064),.66,.65,32)
-    mirror((-19.85,-35.86,0),-.555)
+    mirror((-19.85,-35.86,0))
     banner((-16.86,-32.56,0),3.28,-1)
     for a in range(40):
         angle=tau*a/40
@@ -344,20 +351,20 @@ def foothills():
     seeds=P[ix,2]-dist*.86
     h=gaussian_filter(maximum_filter(seeds,7),2)-26
     h=np.minimum(h+np.minimum(dist,165)*ripple,P[ix,2]+dist*.6-12)
-    h=np.minimum(h,3200-.32*np.abs(x))
+    h=np.minimum(h,P[-1,2]-.27*np.abs(x))
     # Protect every deck triangle even at the hairpins.
     h=np.minimum(h,np.where(dist<28,P[ix,2]-11,1e6))
     h-=np.clip((np.abs(x)-1130)/300,0,1)*760
-    h-=np.maximum(0,z-5140)*1.45
-    h-=np.maximum(0,-z-5100)*.73
+    h-=np.maximum(0,z-P[-1,3]-46)*1.45
+    h-=np.maximum(0,P[0,3]-z-10)*.73
     h+=np.clip((dist-110)/175,0,1)*(35*noise(8)+11*noise(1)+25*noise(3))
-    h=np.minimum(h,3160-abs(x)*.22)
+    h=np.minimum(h,P[-1,2]-28-abs(x)*.20)
     import atlas
     atlas.render(P,X,Z,h,OUT.with_name("Atlas.bytes"))
     n=len(X)
     slope=np.hypot(*np.gradient(h,step))
-    alt=h+5649+90*noise(4)
-    choice=np.where(alt<3320,0,np.where(alt<4170,1,np.where(alt<4980,2,np.where(slope>1.19,3,np.where(alt<5990,4,5)))))
+    alt=h+5649+58*noise(4)
+    choice=np.where(alt<3008,0,np.where(alt<3553,1,np.where(alt<4072,2,np.where(slope>1.19,3,np.where(alt<4720,4,5)))))
     for start in range(0,len(Z)-1,90):
         group='Ridge%02d'%(start//90);end=min(start+91,len(Z))
         pts=np.stack((x[start:end],z[start:end],h[start:end]),axis=-1).reshape(-1,3)
@@ -572,6 +579,8 @@ def strata():
         for i in range(n):
             southern=max(0,-sin(tau*i/n))**2
             hs[i]-=southern*(2990-200*j+360*cos(6*tau*i/n))
+            # Scale only remote relief about lake level. Equipment remains 1:1.
+            hs[i]=min(P[-1,2]-50,P[0,2]+(hs[i]-P[0,2])*4104.5/6400)
         for band in range(4):
             group='Horizon%d%d'%(j,band);pts=[];faces=[]
             for k in range(n//4*band,n//4*(band+1)+1):
@@ -627,7 +636,7 @@ def furniture():
         box(gold,(x,y,2.299),(.545,.19,.038))
         for s in [-1,1]:box(iron,(x+s*.269,y,2.195),(.04,.18,.204))
     frame(0,'Mount00')
-    frame_box(2.06,9.35,1.7,1.272,.98)
+    frame_box(2.06,10.64,1.7,1.272,.98)
     frame_box(2.94,3.17,3.08,1.32,.91)
     frame(1200,'Mount04')
     box(cedar,(2.72,-2.54,1.16),(2.22,.085,.41))

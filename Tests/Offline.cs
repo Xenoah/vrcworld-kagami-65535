@@ -98,8 +98,8 @@ namespace VRC.SDK3.Persistence
     {
         public static int saved,reads,writes;
         public static bool available=true;
-        public static bool TryGetInt(VRCPlayerApi p,string key,out int value){if(key!="kagami_route1_highest")throw new Exception("wrong progress key");reads++;value=saved;return available;}
-        public static void SetInt(string key,int value){if(key!="kagami_route1_highest")throw new Exception("wrong progress key");saved=value;writes++;}
+        public static bool TryGetInt(VRCPlayerApi p,string key,out int value){if(key!="kagami_route2_6553p5_highest")throw new Exception("wrong progress key");reads++;value=saved;return available;}
+        public static void SetInt(string key,int value){if(key!="kagami_route2_6553p5_highest")throw new Exception("wrong progress key");saved=value;writes++;}
     }
 }
 namespace VRC.SDK3.UdonNetworkCalling
@@ -175,7 +175,7 @@ public class Offline
         Check(PlayerData.saved==32,"all stations in order");
         var again=new KagamiLog{stations=log.stations};
         p.pos.y=-3200;again.OnPlayerRestored(p);Check(p.pos.y==-3200,"never auto-teleport");
-        again.Interact();Check(p.pos.y==3200,"summit after rejoin");
+        again.Interact();Check(p.pos.y==again.stations[32].position.y,"synthetic summit after rejoin");
         PlayerData.saved=33;var bad=new KagamiLog{stations=log.stations};bad.OnPlayerRestored(p);int warps=p.warps;
         bad.Interact();Check(p.warps==warps,"reject corrupt save");
         var hub=Link();Networking.now=100;hub.log=bad;hub.chime=new AudioSource();
@@ -239,11 +239,11 @@ public class Offline
         mix._Listen();
         Check(mix.radio.volume==0 && mix.chime.volume==0 && mix.beds.All(b=>b.volume==0),"local mute");
         var climate=new KagamiClimate{drift=new GameObject(),optional=Lights(4),notices=new[]{new TextMesh()}};
-        p.pos.y=1000; Networking.now=161;climate._Follow();
+        p.pos.y=-840; Networking.now=161;climate._Follow();
         Check(climate.drift.active,"mountain flurry");
         climate._Snow();climate._Follow();
         Check(!climate.drift.active,"snow off");
-        climate._Snow();p.pos.y=3200;climate._Follow();
+        climate._Snow();p.pos.y=904.5f;climate._Follow();
         Check(!climate.drift.active,"summit stays calm");
         climate._Vista();climate._Vista();Check(climate.optional.All(o=>o.active),"vista restoration");
         Console.WriteLine("PASS "+checks+" offline assertions. SDK, Udon VM, real time and network transport not exercised.");

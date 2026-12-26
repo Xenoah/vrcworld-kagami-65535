@@ -8,7 +8,7 @@ python=sys.executable
 
 def run(label,*command):
     print('Checking',label,flush=True)
-    result=subprocess.run(list(map(str,command)),cwd=root,capture_output=True)
+    result=subprocess.run(list(map(str,command)),cwd=root,env={**os.environ,'PWD':str(root)},capture_output=True)
     output=result.stdout+result.stderr
     (logs/(label+'.log')).write_bytes(output)
     if result.returncode:
@@ -45,10 +45,10 @@ def main():
     if args.sdk:run('sdk',python,'Tests/sdk_surface.py',*[p.resolve() for p in args.sdk])
     if args.study:
         run('blender',os.environ.get('BLENDER','blender'),'-b','--factory-startup','--disable-autoexec','-t','4',
-            args.study.resolve(),'--python-exit-code','1','-P','Tests/blender_entry.py','-P','Tests/visitors.py')
+            args.study.resolve(),'--python-exit-code','1','-P',root/'Tests/blender_entry.py','-P',root/'Tests/visitors.py')
     run('cost',python,'Tests/budget.py',*([args.reference.resolve()] if args.reference else []))
     run('scan',python,'Tools/traverse.py')
-    for name in ['visibility','volume','lookout','access','summit','approach','rests','atlas','forks','crossings','transitions','sightlines','optics','beacons']:
+    for name in ['elevation','visibility','volume','lookout','access','summit','approach','rests','atlas','forks','crossings','transitions','sightlines','optics','beacons']:
         run(name,python,'Tests/'+name+'.py')
     print('PASS offline checks. Import SHA-256',digest)
     print('Logs in work/review. Unity Editor, PhysX, Udon compilation, VRChat and network transport were not run.')

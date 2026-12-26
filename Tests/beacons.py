@@ -49,7 +49,7 @@ def check():
     axes=np.array([[row[6],0,-row[5]],[0,1,0],[row[5],0,row[6]]])
     lines={z:[] for z in [-37.10,-37.28,-37.44]}
     for name,v,t in scene('Park.bytes'):
-        if v[:,1].max()<3200.055:continue
+        if v[:,1].max()<row[2]+.055:continue
         f=((v-row[1:4])@axes.T)[t]
         f=f[(f[:,:,1].max(axis=1)>.055)&(f[:,:,1].min(axis=1)<1.92)]
         if not len(f):continue

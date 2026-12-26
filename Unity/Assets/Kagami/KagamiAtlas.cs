@@ -27,13 +27,18 @@ public class KagamiAtlas : UdonSharpBehaviour
     }
     private string Code(int cp) { return cp<10 ? "CP0"+cp : "CP"+cp; }
 
+    private string Altitude(float height)
+    {
+        int dm=Mathf.RoundToInt(height*10f);
+        return (dm/10)+"."+(dm%10);
+    }
     private void Sign(int i,int highest)
     {
         int cp=selected[i]*4;
         Vector3 point=log.stations[cp].position;
         bool canTravel=highest>=cp && cp!=i*4;
         string state=highest<0 ? "LOADING" : cp==i*4 ? "HERE" : canTravel ? "OPEN" : "LOCKED";
-        destination[i].text=Code(i*4)+"  >  "+Code(cp)+"   "+Mathf.RoundToInt(point.y+5648.88f)+" m   /   "+state;
+        destination[i].text=Code(i*4)+"  >  "+Code(cp)+"   "+Altitude(point.y+5648.88f)+" m   /   "+state;
         available[i].SetActive(canTravel);
         targetPins[i].localPosition=Pin(point,2.68f,-.043f);
         targetPins[i].gameObject.SetActive(cp!=i*4);
@@ -78,7 +83,7 @@ public class KagamiAtlas : UdonSharpBehaviour
             if (d<best) { cp=i; best=d; }
         }
         pointer.localPosition=Pin(p,1.08f,-.009f);
-        reading.text="NEAR "+Code(cp)+"    /    "+Mathf.RoundToInt(p.y+5649f)+" m    /    "+(seen<0?"LOADING":"BEST "+Code(seen));
+        reading.text="NEAR "+Code(cp)+"    /    "+Altitude(p.y+5649f)+" m    /    "+(seen<0?"LOADING":"BEST "+Code(seen));
     }
     public void _Toggle()
     {

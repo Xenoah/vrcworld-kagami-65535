@@ -126,8 +126,8 @@ public static partial class KagamiLayout
             var lod=band.root.gameObject.AddComponent<LODGroup>();
             // Conservative margins cover the tile boundary, even when looking backwards.
             float span=100f;
-            float near=(relief?720f:70f)+radius;
-            float medium=(relief?2900f:350f)+radius;
+            float near=(relief?460f:70f)+radius;
+            float medium=(relief?2180f:350f)+radius;
             var tiers=new List<LOD>();
             tiers.Add(new LOD(span/(2f*near),band.byLevel[0].ToArray()));
             if(band.byLevel[1].Count>0)tiers.Add(new LOD(span/(2f*medium),band.byLevel[1].ToArray()));

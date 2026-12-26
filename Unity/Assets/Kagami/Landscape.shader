@@ -36,15 +36,15 @@ Shader "Kagami/Landscape"
                 // At CP00 y = -3200, elevation = 2449 m. Keep altitude in
                 // float and reuse the three existing field reads at all tiers.
                 half upness=saturate(normalize(i.worldNormal).y);
-                float h=i.worldPos.y+5649.+(broad.r-.5)*1040.+(grain.g-.5)*430.;
+                float h=i.worldPos.y+5649.+(broad.r-.5)*666.+(grain.g-.5)*276.;
                 half3 fir=half3(.158,.31,.251);
                 half3 grass=half3(.574,.612,.302);
                 half3 shale=half3(.347,.358,.362);
                 half3 snow=half3(.854,.925,.961);
-                half3 biome=lerp(fir,grass,smoothstep(2960.,3690.,h));
-                biome=lerp(biome,shale,smoothstep(3720.,4350.,h));
-                biome=lerp(biome,half3(.486,.609,.681),smoothstep(4360.,4970.,h));
-                biome=lerp(biome,snow,smoothstep(4930.,5680.,h));
+                half3 biome=lerp(fir,grass,smoothstep(2777.,3245.,h));
+                biome=lerp(biome,shale,smoothstep(3264.,3668.,h));
+                biome=lerp(biome,half3(.486,.609,.681),smoothstep(3675.,4066.,h));
+                biome=lerp(biome,snow,smoothstep(4040.,4521.,h));
                 half wall=1.-smoothstep(.39,.81,upness+.113*(grain.r-.5));
                 biome=lerp(biome,half3(.284,.318,.372),wall*.94);
                 #ifndef UNITY_COLORSPACE_GAMMA

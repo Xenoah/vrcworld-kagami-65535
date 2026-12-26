@@ -3,7 +3,10 @@ from pathlib import Path
 os.chdir(Path(__file__).resolve().parent)
 sin,cos,pi=m.sin,m.cos,m.pi
 D=2.5
-G=[480,640,780,860,920,960,940,820]
+# Revision 2. Preserve the surface step, turning programme and 33 gates.
+# Select gains close to the original proportions, with whole-metre camps.
+G=[308,410,500,552,590,616,603,525.5]
+assert sum(G)==4104.5
 alts=[2449+sum(G[:i]) for i in range(9)]
 turn=[0,1160,2460,3390,4670,6020,7040,8080,9090,10180,11440,12380,13770,15120,16240,17170,18300,19720,21150,22030,23070,24000]
 def bearing(s):
@@ -19,13 +22,14 @@ def delta(s):
  w=(1-cos(pi*max(0,min(1,(q-19)/46))))*.5
  offset=(.05,-.045,.02,-.025)[(k+j)%4]
  return w*(1+offset)*G[j]/(4*(750-38-46))
-gainFactor=480/sum(D*delta((i+.5)*D) for i in range(1200))
+gainFactor=G[0]/sum(D*delta((i+.5)*D) for i in range(1200))
 x,y,z=0,-3200,0
 P=[(x,y,z)]
 for i in range(9600):
  s=(i+.5)*D
  b=bearing(s)
  a=delta(s)*gainFactor
+ # Reintegrate horizontal travel after setting the rise for each step.
  h=D*m.sqrt(1-a*a)
  x+=h*sin(b);z+=h*cos(b);y+=a*D
  P.append((x,y,z))
@@ -52,7 +56,8 @@ nrm=[]
 for p,q in zip(data,data[1:]):
  a,b,c,d=vec(p,-1),vec(p,1),vec(q,-1),vec(q,1)
  nrm.extend([norm(a,c,b),norm(b,c,d)])
-assert max(nrm)<25
+assert max(nrm)<=22.4
+assert abs(data[-1][4]-6553.5)<1.e-6
 def dist(p,q):return m.dist(p[1:4],q[1:4])
 stats={'surface_m':sum(dist(p,q) for p,q in zip(data,data[1:])), 'plan_m':sum(m.hypot(p[1]-q[1],p[3]-q[3])for p,q in zip(data,data[1:])), 'gain_m':sum(max(0,q[2]-p[2])for p,q in zip(data,data[1:])), 'lateral_m':[min(p[1] for p in data),max(p[1]for p in data)],'longitudinal_m':[-dz,dz],'width_min_m':min(p[7]*2 for p in data),'max_grade_deg':max(ang(p[1:4],q[1:4]) for p,q in zip(data,data[1:])),'max_surface_deg':max(nrm),'straight_m':dist(data[0],data[-1]),'triangles':len(nrm)}
 print(stats)

@@ -17,7 +17,9 @@ public class KagamiLog : UdonSharpBehaviour
     private int current;
     private float groundedY;
     private bool hasGround;
-    private const string Key = "kagami_route1_highest";
+    // Route 2 has different physical gates and elevations. Leave the previous
+    // record intact and start this route with an independent CP sequence.
+    private const string Key = "kagami_route2_6553p5_highest";
 
     public override void OnPlayerRestored(VRCPlayerApi player)
     {

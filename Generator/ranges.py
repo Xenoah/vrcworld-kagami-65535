@@ -31,11 +31,11 @@ def ranges(route,out):
             level=np.interp(s,route[:,3],route[:,2])
             # Each ridge rises from below the massif and turns down towards
             # the lake and the pass. No repeated towers or open ridge ends.
-            rise=1260+band*518+profile(s,seed)
-            cap=2710+band*127+profile(s,seed+2)*.38
-            summit=np.minimum(level+rise,np.minimum(3080,cap))
+            rise=898+band*351+profile(s,seed)*.79
+            cap=route[-1,2]-391+band*87+profile(s,seed+2)*.32
+            summit=np.minimum(level+rise,np.minimum(route[-1,2]-91,cap))
             shoulder=190*np.cos(s/130+seed+u*4)+106*np.sin(s/56-u*4.2)
-            tip=summit-(1370+218*band)*cut**.81+shoulder*np.minimum(1,cut*4)
+            tip=summit-(1050+201*band)*cut**.81+shoulder*np.minimum(1,cut*4)
             tip-=1280*cut**4+np.maximum(0,abs(y-260)-4840)*1.25
             z=tip-202*np.exp(-((u*sign+.37)/.097)**2)
             assert np.min(abs(x))>950
@@ -65,5 +65,5 @@ def ranges(route,out):
             d=145*np.sin(a+bank)+114*np.cos(x/421-y/392)
             d+=64*np.sin(2.14*a+side)+46*np.sin(y/84+np.sin(x/147)+side)
             d+=29*np.cos(y/47+x/37+np.sin(a))
-            h=-1510+157*bank+d-529*s**8-900*t**8
+            h=-1930+116*bank+d-529*s**8-900*t**8
             emit(out,'Cloud%d%d'%(side+1,bank),'DFEAF2',x,y,h)

@@ -55,7 +55,7 @@ def setup():
         assert (cam.location-position).length<.001
         result[key]=(cam,p)
     for name,cp,j,yaw in [('spur11',11,65,12),('spur14',14,119,-14),('spur25',25,123,156)]:
-        # Branches exist in M6 only. Read the exported vertices from the
+        # Read the current routes only. Read the exported vertices from the
         # actual open file. The eye sits over the middle of a cross-edge.
         meshes=[o.data for o in scene.objects if o.name.startswith('Byway%02d_'%cp)]
         if not meshes:continue
@@ -92,7 +92,7 @@ def shoot():
     scene.cycles.seed=2026
     cams=setup()
     names=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else list(cams)
-    prefix=os.getenv('SERIES','M6')
+    prefix=os.getenv('SERIES','M9')
     for key in names:
         cam,p=cams[key]
         path=dest/('Kagami-'+prefix+'-'+key+'.png')

@@ -43,7 +43,7 @@ Shader "Kagami/AlpineWater"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float tim=_Time.y;
-                float3 delta=i.world-float3(10.67,-3200,-5090.015);
+                float3 delta=i.world-float3(8.411914,-3200,-5225.016634);
                 float2 p=delta.xz;
                 half3 viewDir=normalize(_WorldSpaceCameraPos-i.world);
                 float2 flow=float2(sin(dot(p,float2(.76,1.41))+tim*.73),

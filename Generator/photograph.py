@@ -4,11 +4,11 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','field06')
+out=root/'work'/os.getenv('SHOOT','study9')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
-s.name='KAGAMI 8849'
+s.name='鏡岳  /  Summit 6553.5 m'
 s.unit_settings.system='METRIC'
 s.render.engine='CYCLES'
 s.cycles.samples=int(os.getenv('SAMPLES','8'))
@@ -88,14 +88,14 @@ def mountain(bs,add,wire,c):
             else:m.inputs[i].default_value=v
         return m,0
     broad=grain(.0047,5);middle=grain(.090,4);fine=grain(1.54,3)
-    height=op('ADD',channel('Position'),2465)
-    height=op('ADD',height,op('MULTIPLY',broad,1040))
-    height=op('ADD',height,op('MULTIPLY',middle,430))
-    height=op('DIVIDE',height,6400.)
-    vegetation=color(height,[((h-2449)/6400,c) for h,c in (
-        (2560,'173D35'),(2960,'254F42'),(3420,'637644'),(3650,'989D50'),
-        (3940,'847445'),(4240,'645B4E'),(4600,'545C63'),(4920,'73949F'),
-        (5130,'A4C5D2'),(5510,'DFEBF0'),(7200,'EFF8FD'))])
+    height=op('ADD',channel('Position'),2729)
+    height=op('ADD',height,op('MULTIPLY',broad,666))
+    height=op('ADD',height,op('MULTIPLY',middle,276))
+    height=op('DIVIDE',height,4104.5)
+    vegetation=color(height,[((h-2449)/4104.5,c) for h,c in (
+        (2520,'173D35'),(2777,'254F42'),(3072,'637644'),(3219,'989D50'),
+        (3405,'847445'),(3598,'645B4E'),(3828,'545C63'),(4034,'73949F'),
+        (4168,'A4C5D2'),(4412,'DFEBF0'),(5496,'EFF8FD'))])
     grade=op('ADD',channel('Normal'),op('MULTIPLY',middle,.113))
     cover=color(grade,[(.444,'282828'),(.84,'FFFFFF')])
     base=mix(cover,rgb('3D4A5B'),vegetation)
@@ -221,7 +221,7 @@ def camera(name,index,pos,target,lens):
 views={'base':camera('00 • Mirror camp',0,(.2,-6.9,2.8),(-.8,14,7.75),18.5),
        'optics':camera('00 • Receiver',0,(3.42,6.5,1.62),(.66,13.8,1.85),28),
        'summit':camera('32 • Return',32,(-22.52,-33.23,2.11),(-21.25,-40.5,.31),22),
-       'ledge':camera('32 • True sightline',32,(-22.25,-37.19,1.64),(-22.0,-57,-10.74),31),
+       'ledge':camera('32 • True sightline',32,(-22.25,-37.19,1.64),(-22.0,-57,-6.28),31),
        'access':camera('32 • Walk to the beacon',32,(-22.12,-16,1.72),(-22.2,-32,.43),23),
        'route':camera('29 • Wayfinding',29,(0,-2.0,1.58),(0,18,2.2),24),
        'water':camera('00 • Lake level',0,(18,-19,2.45),(-3,7,5.26),27),
@@ -239,7 +239,7 @@ views['begin']=camera('00 • First waypoint',0,(-.58,-1.45,1.6),(-1.55,5.6,2.67
 views['cloud']=camera('12 • Cloud shelf',12,(.33,-4.07,1.58),(3.72,.79,1.9),27)
 views['stars']=camera('20 • Stars',20,(2.11,-2.7,1.43),(3.65,.96,1.82),32)
 for cp,eye,target,lens in [
-    (0,(2.95,5.73,1.59),(2.85,9.56,1.45),26),
+    (0,(2.95,7.02,1.59),(2.85,10.85,1.45),26),
     (4,(.61,-5.82,1.62),(3.74,-1.95,1.56),23),
     (8,(1.02,-3.82,1.51),(2.31,1,1.76),25),
     (12,(2.49,-3.41,1.55),(3.63,.97,1.59),29),
@@ -327,7 +327,7 @@ t.links.new(rl.outputs['Mist'],curve.inputs[0])
 t.links.new(curve.outputs[0],mix.inputs[0]);t.links.new(rl.outputs[0],mix.inputs[1])
 comp=t.nodes.new('CompositorNodeComposite');t.links.new(mix.outputs[0],comp.inputs[0])
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'Kagami-8849.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'Kagami-6553p5.blend'),compress=True)
 for name in (sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else views):
     s.camera=views[name];
     obj.rotation_euler=Vector((-.2,1,-.75) if name=='falls' else (.35,.56,-.98)).to_track_quat('-Z','Y').to_euler()

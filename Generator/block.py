@@ -39,7 +39,7 @@ yh=np.interp(zz,P[:,3],P[:,2]); xt=np.interp(zz,P[:,3],P[:,1])
 val=abs(xx-xt)
 side=sat((abs(xx+warp)-900)/1900)
 y=yh-190-0.43*val+side*(ridge+0.27*val+500)+(1-side)*(ridge-1350)*sat(val/1500)*.62
-y=np.minimum(y,3000-abs(xx)*.04+noise(570)*100)
+y=np.minimum(y,P[-1,2]-165-abs(xx)*.04+noise(570)*82)
 y-=sat((zz-5220)/1580)*1390
 y-=sat((-zz-4900)/1200)*300
 near=np.full_like(xx,1e5,dtype=float)
@@ -55,8 +55,8 @@ for k in range(10):
  tris=grid(v-u,len(x))
  a,b,c=pts[tris].transpose(1,0,2)
  no=np.cross(b-a,c-a);steep=no[:,1]/np.linalg.norm(no,axis=1)
- alt=(a[:,1]+b[:,1]+c[:,1])/3+5649+noise(225)[u:v].ravel()[tris[:,0]]*185
- mat=np.where(alt<3290,0,np.where(alt<4010,1,np.where(alt<4990,2,np.where(steep<.59,3,np.where(alt<6210,4,5)))))
+ alt=(a[:,1]+b[:,1]+c[:,1])/3+5649+noise(225)[u:v].ravel()[tris[:,0]]*119
+ mat=np.where(alt<2988,0,np.where(alt<3450,1,np.where(alt<4079,2,np.where(steep<.59,3,np.where(alt<4860,4,5)))))
  for j,col in enumerate(['234B44','577163','616E72','586779','A6BBC5','E4F0F5']):
   mask=tris[mat==j]
   if not len(mask):continue
@@ -99,4 +99,3 @@ for p in [P[4],P[-1]]:
 for (label,col),(v,t) in items.items():obj(label,col,v,t)
 f.close()
 print('Generated',Path('Park.bin').stat().st_size)
-

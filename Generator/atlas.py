@@ -55,7 +55,7 @@ def render(route,xs,zs,h,output):
     world_x=(.57-yy/H)*5800
     world_z=(xx/W-.5)*11600
     height=map_coordinates(h,[(world_z-zs[0])/10,(world_x-xs[0])/10],order=1,mode='nearest')
-    level=np.clip((height+3200)/6400,0,1)
+    level=np.clip((height+3200)/4104.5,0,1)
     palette=np.array([rgb(c) for c in ['1A4948','366555','7B845B','847459','7B8689','87AFBB','BDD7DF','DFEDF1']])
     color=np.stack([np.interp(level,np.linspace(0,1,len(palette)),c) for c in palette.T],axis=-1)
     dy,dx=np.gradient(height,11600/W)
@@ -135,7 +135,7 @@ def render(route,xs,zs,h,output):
             a,b=callout(x,y,1 if cp%2 else -1,False)
             rect(a-15,b-12,30,24,INK)
             label('%02d'%cp,a,b-9,18)
-    label('KAGAMI  /  8849',295,933,42,anchor='center')
+    label('KAGAMI  /  R2',295,933,42,anchor='center')
     label('CP  CAMP PORTAL',896,935,28,GOLD)
     label('A B C  SIDE TRAILS',1472,935,28,GOLD)
     label('N',1861,928,36,FROST)
@@ -143,7 +143,7 @@ def render(route,xs,zs,h,output):
     for d in (-1,1):stroke(1989,948,1964,948+d*14,3,FROST)
     rect(34,896,1980,2,'728A81')
     # Profile uses true surface distance, independent of the plan view.
-    def profile(p):return np.stack([96+p[:,0]*1856/24000,91+(p[:,4]-2449)/6400*158],axis=1)
+    def profile(p):return np.stack([96+p[:,0]*1856/24000,91+(p[:,4]-2449)/4104.5*158],axis=1)
     q=profile(route[::8])
     for a,b in zip(q,q[1:]):
         rect(a[0],89,b[0]-a[0]+1,a[1]-89,'285459')
@@ -152,7 +152,7 @@ def render(route,xs,zs,h,output):
         stroke(x,81,x,y,1,GOLD);disc(x,y,7,GOLD)
         label('%02d KM'%(3*i),x,32,24)
     label('2449 M',148,150,27,FROST)
-    label('8849 M',1863,259,27,FROST)
+    label('6553.5 M',1863,259,27,FROST)
     # Both the camp panels and the hand map include the shortcuts.
     rect(79,232,25,25,'FF691D')
     label('HERE',169,231,26,LIGHT)

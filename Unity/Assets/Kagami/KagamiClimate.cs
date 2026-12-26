@@ -39,7 +39,7 @@ public class KagamiClimate : UdonSharpBehaviour
             Vector3 q=p.GetPosition();
             // Cloud shadows and flurries are local visual cues only. Leave the top and stalls calm.
             float altitude=q.y+5649f;
-            bool active=snow && altitude>5160 && altitude<8610;
+            bool active=snow && altitude>4188 && altitude<6400;
             if(active)
             {
                 double phase=Networking.GetServerTimeInSeconds()%160.0;

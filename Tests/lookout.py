@@ -51,7 +51,7 @@ obstacles=[]
 for name,pts,faces in scene('Park.bytes'):
     if (pts.min(axis=0)>starts.max(axis=0)+[0,2.05,0]).any() or (pts.max(axis=0)<starts.min(axis=0)).any():continue
     tri=pts[faces]
-    mask=(tri[:,:,1].max(axis=1)>3200.055)&(tri[:,:,1].min(axis=1)<3202.1)
+    mask=(tri[:,:,1].max(axis=1)>stations[32,2]+.055)&(tri[:,:,1].min(axis=1)<stations[32,2]+2.1)
     if not mask.any():continue
     faces=faces[mask]
     bounds=pts[faces]

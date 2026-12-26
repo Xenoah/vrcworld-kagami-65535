@@ -439,6 +439,7 @@ public class SceneTest
                     string state=k==camp*4?"HERE":can?"OPEN":"LOCKED";
                     Assert(atlas.destination[camp].text.EndsWith(state) && atlas.available[camp].activeSelf==can,"travel display");
                     Assert(atlas.destination[camp].text.Contains(">  CP"+(k<10?"0":"")+k+" "),"target CP");
+                    if(k==32)Assert(atlas.destination[camp].text.Contains("6553.5 m"),"portal summit decimetres");
                     Vector3 pin=atlas.targetPins[camp].localPosition;
                     Assert(Mathf.Abs(pin.x-p[k].position.z*2.68f/11600)<.0001f &&
                            Mathf.Abs(pin.y-(.035f-p[k].position.x/11600)*2.68f)<.0001f,"portal map projection");
@@ -474,7 +475,10 @@ public class SceneTest
             player.facing=p[k].rotation;
             var update=typeof(KagamiAtlas).GetMethod("Update",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
             Input.pressed=true;update.Invoke(atlas,null);Input.pressed=false;
-            Assert(atlas.pocket.activeSelf && atlas.reading.text.StartsWith("NEAR CP"+(k<10?"0":"")+k+"    /    "+Mathf.RoundToInt(player.pos.y+5649)+" m"),"personal CP and altitude");
+            var value=atlas.reading.text.Split('/')[1].Trim().Split(' ')[0];
+            Assert(atlas.pocket.activeSelf && atlas.reading.text.StartsWith("NEAR CP"+(k<10?"0":"")+k+"    /") &&
+                   Math.Abs(double.Parse(value,System.Globalization.CultureInfo.InvariantCulture)-(player.pos.y+5649))<.051,"personal CP and altitude");
+            if(k==32)Assert(value=="6553.5","summit decimetres");
             Vector3 pin=atlas.pointer.localPosition;
             Assert(Mathf.Abs(pin.x-player.pos.z*1.08f/11600)<.0001f && Mathf.Abs(pin.y-(.035f-player.pos.x/11600)*1.08f)<.0001f,"personal projection");
             if(k==14) Export(chartFile,atlas.pocket.transform);
@@ -654,6 +658,8 @@ public class SceneTest
         var local=Networking.LocalPlayer;
         var labs=All<KagamiInstrument>().OrderBy(l=>l.checkpoint).ToArray();
         var start=All<VRCSceneDescriptor>().Single().spawns.Single();
+        Assert(Mathf.Abs(log.stations[32].position.y-904.62f)<.001f &&
+               Mathf.Abs(log.stations[0].position.y+3199.88f)<.001f,"new physical altitude anchors");
         Assert(start.name=="CP00" && log.stations.Length==33 && gates.Length==33,"entrance");
         var floors=All<MeshCollider>();
         Assert(floors.Count(m=>m.sharedMesh.name.StartsWith("Deck_"))==32,"solid decks");

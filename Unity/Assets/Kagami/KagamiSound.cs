@@ -43,11 +43,11 @@ public class KagamiSound : UdonSharpBehaviour
             float mix=nearest<225f ? .5f:1f;
             float y=q.y+5649f;
             float waterfall=Mathf.Clamp01(1f-Vector3.Distance(q,stations[4].position)/135f);
-            targets[0]=mix*.13f*(1f-Mathf.InverseLerp(2455f,2690f,y));
+            targets[0]=mix*.13f*(1f-Mathf.InverseLerp(2453f,2604f,y));
             targets[1]=mix*.17f*waterfall;
-            targets[2]=mix*.085f*Mathf.InverseLerp(2590f,2980f,y)*(1f-Mathf.InverseLerp(3610f,4350f,y));
-            targets[3]=mix*.105f*Mathf.InverseLerp(4730f,5110f,y)*(1f-Mathf.InverseLerp(5280f,5670f,y));
-            targets[4]=mix*.075f*Mathf.InverseLerp(3370f,4260f,y)*(1f-.78f*Mathf.InverseLerp(8660f,8849f,y));
+            targets[2]=mix*.085f*Mathf.InverseLerp(2539f,2789f,y)*(1f-Mathf.InverseLerp(3194f,3668f,y));
+            targets[3]=mix*.105f*Mathf.InverseLerp(3912f,4156f,y)*(1f-Mathf.InverseLerp(4265f,4515f,y));
+            targets[4]=mix*.075f*Mathf.InverseLerp(3040f,3611f,y)*(1f-.78f*Mathf.InverseLerp(6432f,6553.5f,y));
             for(int i=0;i<beds.Length;i++) beds[i].volume=Mathf.MoveTowards(beds[i].volume,gain*targets[i],.012f);
         }
         SendCustomEventDelayedSeconds(nameof(_Listen),.45f);

@@ -34,7 +34,7 @@ while h:=f.read(54):
 f.close()
 P=[list(map(float,row))for row in list(csv.reader(open('Route.csv')))[1:]]
 for i,p in enumerate(P[::300]):
- o=bpy.data.objects.new('CP%02d   %04d m   %.2f km'%(i,round(p[4]),p[0]*.001),None)
+ o=bpy.data.objects.new('CP%02d   %.1f m   %.2f km'%(i,p[4],p[0]*.001),None)
  groups[5].objects.link(o);o.location=(p[1],p[3],p[2]);o.empty_display_size=4;o.empty_display_type='ARROWS'
  o.rotation_euler[2]=-math.atan2(p[5],p[6]);o['altitude']=p[4];o['chainage']=p[0]
 curve=bpy.data.curves.new("Plan trace","CURVE");curve.dimensions='3D';curve.bevel_depth=17;curve.bevel_resolution=2
@@ -54,8 +54,8 @@ def cam(name,loc,target,ortho=None):
  else:data.lens=21
  return o
 scene.camera=cam('01 | Side overview',(15400,-5800,9200),(0,0,0),18800)
-cam('02 | Base',(10.67,-5088,-3198.35),(-5,-5040,-3187))
-cam('03 | Summit',(-10.65,5088,3201.65),(-5,5050,3184))
+cam('02 | Base',(P[0][1],P[0][3]+2,P[0][2]+1.65),(P[0][1]-15,P[0][3]+50,P[0][2]+9))
+cam('03 | Summit',(P[-1][1],P[-1][3]-2,P[-1][2]+1.65),(P[-1][1]+5,P[-1][3]-40,P[-1][2]-11))
 for a in bpy.context.screen.areas:
  if a.type=='VIEW_3D':
   s=a.spaces.active;s.clip_start=.20;s.clip_end=70000;s.overlay.show_floor=False;s.overlay.show_axis_x=False;s.overlay.show_axis_y=False
@@ -63,4 +63,4 @@ for a in bpy.context.screen.areas:
   s.region_3d.view_distance=11400;s.region_3d.view_rotation=scene.camera.rotation_euler.to_quaternion();s.region_3d.view_perspective='ORTHO'
 scene['datum']='Altitude = Blender Z + 5649 m. Unity X,Y,Z = Blender X,Z,Y.'
 scene['overlay']='Disable collection 06 to hide enlarged route trace. Trail widths in 01 are actual size.'
-bpy.ops.wm.save_as_mainfile(filepath=str(Path.cwd()/'Kagami-8849.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(Path.cwd()/'Kagami-6553p5.blend'),compress=True)

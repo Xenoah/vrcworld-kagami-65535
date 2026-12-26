@@ -131,7 +131,7 @@ public static partial class KagamiLayout
         foreach(float x in new[]{-9.85f,-8.15f})
             LocalBox(t,"Mirror walk support",new Vector3(x,.43f,3.54f),new Vector3(.085f,1.13f,.07f),Paint("54422B"));
         var welcome=LocalBox(t,"Summit",new Vector3(-4f,1.56f,1.72f),new Vector3(1.72f,.69f,.12f),Paint("173545"));
-        Label(welcome.transform,"KAGAMI   8849 m\n<   RETURN SIGNAL",Vector3.back*.074f,.021f);
+        Label(welcome.transform,"SUMMIT   6553.5 m\n<   RETURN SIGNAL",Vector3.back*.074f,.019f);
     }
 
     static GameObject Disc(Transform root,string key,Vector3 viewer,Vector3 point,bool blue)
@@ -170,7 +170,7 @@ public static partial class KagamiLayout
         for(int i=0;i<9;i++)
         {
             var t=pts[32-4*i];
-            var offset=i==0?new Vector3(-22.24f,3.33f,-37.21f):i==8?new Vector3(4.03f,1.406f,9.655f):new Vector3(-3f,18f,0f);
+            var offset=i==0?new Vector3(-22.24f,3.33f,-37.21f):i==8?new Vector3(4.03f,1.406f,10.945f):new Vector3(-3f,18f,0f);
             var beacon=LocalBox(t,"Ridge beacon",offset,Vector3.one*(i==8?.103f:.36f),Paint("FFD69B",true));
             beacon.SetActive(false);signal.distant[i]=beacon;
         }
@@ -192,8 +192,8 @@ public static partial class KagamiLayout
         signal.ack=LocalBox(guide,"Blue return",new Vector3(-.51f,0,0),new Vector3(.12f,.24f,.04f),Paint("52BFFF",true));
         signal.ack.SetActive(false);
         for(int i=0;i<3;i++) Button(guide,new Vector3((i-1)*.55f,-.54f,0),i==0?"X":i==1?"Y":"ASSIST",i,signal,null);
-        Button(start,new Vector3(2.06f,.853f,9.13f),"OPEN",3,signal,null);
-        var panel=LocalBox(start,"Receiver",new Vector3(2.06f,1.381f,9.24f),new Vector3(1.58f,.64f,.11f),Paint("173545"));
+        Button(start,new Vector3(2.06f,.853f,10.42f),"OPEN",3,signal,null);
+        var panel=LocalBox(start,"Receiver",new Vector3(2.06f,1.381f,10.53f),new Vector3(1.58f,.64f,.11f),Paint("173545"));
         signal.receiver=Label(panel.transform,"OPEN RECEIVER",Vector3.back*.066f,.019f);
         Museum(pts,signal);
     }
