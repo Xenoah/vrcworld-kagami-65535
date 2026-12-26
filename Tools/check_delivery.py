@@ -77,7 +77,7 @@ def check(source, expected=None):
     assert b'PASS 39 walking surfaces' in data['QA/blender.txt']
     assert b'PASS 268375 tread samples' in data['QA/treads.txt']
     assert b'PASS 9601 ambient poses' in data['QA/entry.txt']
-    assert b'PASS 1270 distinct 16-bit meshes' in data['QA/entry.txt']
+    assert b'PASS 1275 distinct 16-bit meshes' in data['QA/entry.txt']
     assert b'PASS 117 hill meshes' in data['QA/entry.txt']
     assert b'PASS 4 broad returns' in data['QA/alignment.txt']
     assert b'PASS 39 hillside tiles' in data['QA/hillside.txt']
