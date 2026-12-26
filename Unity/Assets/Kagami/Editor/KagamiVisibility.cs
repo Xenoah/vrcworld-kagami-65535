@@ -119,8 +119,14 @@ public static partial class KagamiLayout
         palette[key]=mat;
         return mat;
     }
+    static bool Lakeshore(string name,string hex)
+    {
+        return (name.StartsWith("BC_") && (hex=="364C44" || hex=="45584B" ||
+            hex=="4D6150" || hex=="3F5148")) || (name.StartsWith("Foreshore") && hex=="405A4E");
+    }
     static Material Ground(string name,string hex)
     {
+        bool shore=Lakeshore(name,hex);
         bool flora=name.StartsWith("Flora");
         bool stone=flora && (hex=="435450" || hex=="545B54" || hex=="625D50" ||
             hex=="7493AE" || hex=="BBD1DF" || hex=="DAECF4");
@@ -129,7 +135,7 @@ public static partial class KagamiLayout
         bool ice=iceBank || name.StartsWith("IceCut") || name.StartsWith("Glacier") || name.StartsWith("Lab16");
         bool path=Trail(name);
         bool slope=path||Alpine(name,hex);
-        string key=path?"Footpath":(stone?"Scree":iceBank?"IceBank":leaves?"Grass":ice?"Serac":slope?"Relief":"Track")+hex;
+        string key=path?"Footpath":(shore?"Shore":stone?"Scree":iceBank?"IceBank":leaves?"Grass":ice?"Serac":slope?"Relief":"Track")+hex;
         if(palette.TryGetValue(key,out var existing))return existing;
         EnsureTerrainField();
         var shader=Shader.Find("Kagami/Landscape");
@@ -161,10 +167,11 @@ public static partial class KagamiLayout
             mat.SetTexture("_Gravel",grit);
             mat.EnableKeyword("KAGAMI_PATH");
         }
+        if(shore)mat.EnableKeyword("KAGAMI_SHORE");
         mat.SetFloat("_Ice",ice?1:0);
         mat.SetFloat("_Alpine",slope?1:0);
         mat.SetFloat("_Stone",stone?1:0);
-        mat.SetFloat("_Scale",slope ? .073f : stone ? 2.14f : iceBank ? 1.31f : leaves ? .71f : ice ? .45f : 1.34f);
+        mat.SetFloat("_Scale",shore ? (name.StartsWith("BC_")?1.72f:.096f) : slope ? .073f : stone ? 2.14f : iceBank ? 1.31f : leaves ? .71f : ice ? .45f : 1.34f);
         mat.SetFloat("_CullMode",leaves?0:2);
         AssetDatabase.CreateAsset(mat,dest+"/"+key+".mat");
         palette[key]=mat;
@@ -175,7 +182,7 @@ public static partial class KagamiLayout
     {
         if(name.StartsWith("Cloud"))return Cloud();
         if(Needles(name,hex))return Foliage(hex);
-        if(name.StartsWith("Deck_") || name.StartsWith("Meadow") || name.StartsWith("IceCut") || name.StartsWith("Glacier") ||
+        if(Lakeshore(name,hex) || name.StartsWith("Deck_") || name.StartsWith("Meadow") || name.StartsWith("IceCut") || name.StartsWith("Glacier") ||
            Alpine(name,hex) || name.Contains("Flora") ||
            (name.StartsWith("Lab16") && (hex=="2C627C"||hex=="5CABC5"||hex=="438AA9"||hex=="6EC5D9"||
              hex=="ACECF0"||hex=="84CDD9"||hex=="9AD5E3"||hex=="BEE5EF"||hex=="E7F6FC")))

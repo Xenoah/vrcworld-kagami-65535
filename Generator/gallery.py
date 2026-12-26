@@ -1,5 +1,5 @@
 """Render real, named camera views from the reopened, dual-state study.
-Example: blender -b work/study25/Kagami-6553p5.blend -P Generator/gallery.py -- relay lab24
+Example: blender -b work/study26/Kagami-6553p5.blend -P Generator/gallery.py -- relay lab24
 """
 import bpy,os,sys
 from pathlib import Path
@@ -30,7 +30,7 @@ for cp in range(0,33,4):views['lab%02d'%cp]='%02d • Visitor'%cp
 default=['relay','lab24','flume','cedar','lab32','spray','begin','direct','terrace',
          'lab00','lab04','lab08','lab12','lab16','lab20','lab28','moraine','wildflower']
 assert len(set(default))==len(views)==len(default)
-views.update({'lake':'00 • Mirror camp','windsock':'08 • windsock','blueice':'16 • blueice',
+views.update({'cove':'00 • cove','banks':'00 • banks','lake':'00 • Mirror camp','windsock':'08 • windsock','blueice':'16 • blueice',
               'grass':'08 • grasspath','signal':'32 • True sightline','stars':'20 • Stars'})
 for cp in range(0,33,4):views['map%02d'%cp]='%02d • Camp map'%cp
 views['pocket']='14 • Field chart'
@@ -50,7 +50,7 @@ scene.render.use_persistent_data=True
 scene.render.resolution_x=int(os.getenv('WIDTH','1280'))
 scene.render.resolution_y=scene.render.resolution_x*9//16
 for key in names:
-    output=target/('Kagami-M25-'+key+'.png')
+    output=target/('Kagami-M26-'+key+'.png')
     if output.exists():raise FileExistsError(output.name)
     initial=key in ('begin','direct','register32','register00','icefall','crest','meadow','peak','saddle','timber','snowline','junction') or key.startswith('map')
     for title,show in [('04 Rung 12',key in ('rung','rungmap','rungout')),('05 Rung chart',key=='rungmap'),
@@ -64,7 +64,7 @@ for key in names:
         layer.hide_viewport=layer.hide_render=hide
     scene.camera=scene.objects[views[key]]
     scene.render.filepath=str(output)
-    scene.view_settings.exposure=.08 if key in ('flume','spray','cedar','lab04') else -.25
+    scene.view_settings.exposure=.08 if key in ('flume','spray','cedar','lab04','cove','banks') else -.25
     print('VIEW',key,scene.camera.name,'arrival' if initial else 'experiment',flush=True)
     bpy.ops.render.render(write_still=True)
     assert output.stat().st_size>65536

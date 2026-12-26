@@ -18,7 +18,7 @@ Shader "Kagami/Landscape"
         CGPROGRAM
         #pragma target 3.0
         #pragma surface surf Lambert noforwardadd
-        #pragma shader_feature_local _ KAGAMI_PATH
+        #pragma shader_feature_local _ KAGAMI_PATH KAGAMI_SHORE
         sampler2D _Field;
         #if defined(KAGAMI_PATH)
             sampler2D _Gravel;
@@ -72,6 +72,21 @@ Shader "Kagami/Landscape"
                 v=.41+.56*broad.r+.47*grain.g+.25*grain.a;
             }
             o.Albedo=saturate(tint*v);
+            #if defined(KAGAMI_SHORE)
+                // The lake triangle is at -3201.45 m. Measure the margin in
+                // metres before reducing to half precision for the colours.
+                float above=i.worldPos.y+3201.45+.32*(grain.r-.5)+.21*(broad.r-.5);
+                half dry=smoothstep(.06,.76,above);
+                half flat=smoothstep(.39,.87,normalize(i.worldNormal).y);
+                half growth=smoothstep(.40,.67,.62*broad.a+.29*grain.a+.09*grain.g);
+                half3 lichen=half3(.429,.494,.218);
+                #ifndef UNITY_COLORSPACE_GAMMA
+                    lichen=GammaToLinearSpace(lichen);
+                #endif
+                half3 cover=lerp(tint,lichen,.84*dry*growth*flat);
+                half bed=.37+.53*broad.r+.47*grain.g+.48*split+.18*chipsInRock;
+                o.Albedo=saturate(cover*(.41+.59*dry)*bed);
+            #endif
             #if defined(KAGAMI_PATH)
                 // Continue the elevation bands from the banks onto the tread.
                 // One extra sample for paths. R and A still match Strata.

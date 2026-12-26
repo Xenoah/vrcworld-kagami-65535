@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study25')
+out=root/'work'/os.getenv('SHOOT','study26')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -294,6 +294,59 @@ def cloud_surface(tree,bs,add,wire):
     wire(mix,0,tree.nodes.get('Material Output'),'Surface')
     tree.nodes.remove(bs)
 
+def island(bs,add,wire,tone,scale):
+    """Bank stone and lichen. Match the three shore reads in Landscape."""
+    geom=add('NewGeometry')
+    coord=add('SeparateXYZ');wire(geom,'Position',coord,0)
+    norm=add('SeparateXYZ');wire(geom,'True Normal',norm,0)
+    field=bpy.data.images['KAGAMI • trail field']
+    def assign(node,*args):
+        for i,arg in enumerate(args):
+            if isinstance(arg,tuple):wire(*arg,node,i)
+            else:node.inputs[i].default_value=arg
+        return node,0
+    def mul(a,b):return assign(add('Math',operation='MULTIPLY'),a,b)
+    def plus(a,b):return assign(add('Math',operation='ADD'),a,b)
+    def offset(a,strength):return mul(plus(a,-.5),strength)
+    def ease(lo,hi,value):
+        node=add('MapRange')
+        node.interpolation_type='SMOOTHSTEP';node.clamp=True
+        assign(node,value,lo,hi)
+        return node,'Result'
+    def sample(a,b):
+        pos=add('CombineXYZ')
+        assign(pos,a,b)
+        tex=add('TexImage')
+        tex.image=field;tex.extension='REPEAT';tex.interpolation='Linear'
+        wire(pos,0,tex,0)
+        ch=add('SeparateXYZ');wire(tex,0,ch,0)
+        return [(ch,i) for i in range(3)]+[(tex,'Alpha')]
+    x,z,y=[mul((coord,i),scale) for i in range(3)]
+    a=plus(x,mul(.191,y));b=plus(z,mul(-.294,y))
+    broad=sample(mul(.039,a),mul(.039,b))
+    grain=sample(mul(.226,plus(mul(.72,a),mul(-.69,b))),mul(.226,plus(mul(.69,a),mul(.72,b))))
+    vein=sample(mul(.062,plus(x,z)),plus(mul(.147,y),mul(.03,broad[0])))[2]
+    split=ease(.56,.66,plus(vein,offset(grain[0],.16)))
+    chips=ease(.72,.96,grain[1])
+    above=plus(plus((coord,2),3201.45),plus(offset(grain[0],.32),offset(broad[0],.21)))
+    dry=ease(.06,.76,above)
+    flat=ease(.39,.87,(norm,2))
+    growth=ease(.40,.67,plus(mul(.62,broad[3]),plus(mul(.29,grain[3]),mul(.09,grain[1]))))
+    cover=add('MixRGB')
+    wire(*mul(mul(.84,dry),mul(flat,growth)),cover,0)
+    cover.inputs[1].default_value=tone
+    cover.inputs[2].default_value=(.429**2.2,.494**2.2,.218**2.2,1.)
+    bed=plus(.37,plus(plus(mul(.53,broad[0]),mul(.47,grain[1])),plus(mul(.48,split),mul(.18,chips))))
+    shade=add('VectorMath',operation='SCALE')
+    wire(cover,0,shade,0);wire(*mul(plus(.41,mul(.59,dry)),bed),shade,'Scale')
+    wire(shade,0,bs,'Base Color')
+    # Extra microrelief and roughness are Cycles-only. No displacement.
+    bump=add('Bump')
+    bump.inputs['Strength'].default_value=.53
+    bump.inputs['Distance'].default_value=.042 if scale>1 else .74
+    wire(*bed,bump,'Height');wire(bump,'Normal',bs,'Normal')
+    wire(*plus(.24,mul(.59,dry)),bs,'Roughness')
+
 materials={}
 def shader(col,name):
     kind='gravel' if name.startswith('Deck_') else 'meadow' if name.startswith('Meadow') else 'ice' if name.startswith(('Glacier','Lab16','IceCut')) and col not in ['CA873D','193643','884932','384853','FFCC7B','FF691D','F2F6F8'] else 'water' if name=='Lake' else 'wood' if col in ['9B6245','AC7953','A26B48','B27D55','955B3D','884932'] else 'relief' if name.startswith(('Massif','Skirt','Flora','Ridge')) else 'solid'
@@ -306,6 +359,8 @@ def shader(col,name):
     if name.startswith(('Deck_','Byway','Pass')):kind,col='tread','93603B'
     if name.startswith('Falls_') and col in ('87CEDE','9CCFDE','C3EBF5','DAF5FF'):kind='cascade'
     if name.startswith('Falls_') and col in ('354841','364143','2A4840','505C52','567643'):kind='relief'
+    if name.startswith('BC_') and col in ('364C44','45584B','4D6150','3F5148'):kind='shore'
+    if name.startswith('Foreshore') and col=='405A4E':kind='shore'
     if name=='Locator':kind='locator'
     if (kind,col) in materials:return materials[(kind,col)]
     c=rgb(col)
@@ -336,6 +391,7 @@ def shader(col,name):
     if kind=='ice':
         inp['Roughness'].default_value=.32;inp['Metallic'].default_value=.085
         inp['Subsurface Weight'].default_value=.085
+    if kind=='shore':island(bs,add,wire,c,.096 if name.startswith('Foreshore') else 1.72)
     if kind=='fir':fir_surface(bs,add,wire,c)
     if kind in ('alpine','tread'):
         mountain(bs,add,wire,c,kind=='tread')
@@ -527,6 +583,8 @@ for key,cp,eye,target,lens in [
     ('relay',24,(5.71,-1.55,1.54),(6.05,.58,1.71),20),
     ('spray',4,(2.34,5.03,1.62),(8.54,.62,3.75),19),
     ('flume',4,(.59,-6.53,1.6),(4.28,-.48,1.79),22),
+    ('cove',0,(-11.86,-6.35,1.60),(-21.26,-6.84,.34),24),
+    ('banks',0,(11.84,-6.22,1.60),(22.04,-8.44,.08),23),
     ('cedar',0,(-11.18,13.39,1.62),(-26.3,8.8,4.87),22),
     ('terrace',32,(-23.48,-32.92,1.63),(-19.27,-35.88,1.28),23),
     ('breeze',8,(-4.92,1.03,1.48),(-8.77,8.95,2.88),24),

@@ -1221,6 +1221,21 @@ public class SceneTest
         }
         Assert(outcrops.Length==115 && blue==9 && outcrops.Select(x=>x.sharedMaterial).Distinct().Count()==9,"rock inventory");
         Console.WriteLine("PASS 106 scree and 9 layered ice meshes, 9 shared materials and no colliders.");
+        var shoreRocks=All<MeshRenderer>().Where(r=>r.name.StartsWith("Foreshore") ||
+            new[]{"BC_364C44","BC_45584B","BC_4D6150","BC_3F5148"}.Contains(r.name)).ToArray();
+        Assert(shoreRocks.Length==6 && shoreRocks.Select(x=>x.sharedMaterial).Distinct().Count()==5,"shoreline inventory");
+        foreach(var island in shoreRocks)
+        {
+            var mat=island.sharedMaterial;
+            Assert(mat.maps.Count==1 && mat.maps["_Field"]==outcrops[0].sharedMaterial.maps["_Field"],"reuse terrain texture");
+            Assert(mat.shader.name=="Kagami/Landscape" && mat.IsKeywordEnabled("KAGAMI_SHORE") &&
+                !mat.IsKeywordEnabled("KAGAMI_PATH") && mat.GetFloat("_Ice")==0 &&
+                mat.GetFloat("_Alpine")==0 && mat.GetFloat("_Stone")==0 && mat.GetFloat("_CullMode")==2,"shoreline material");
+            Assert(mat.GetFloat("_Scale")== (island.name.StartsWith("BC_")?1.72f:.096f) &&
+                !island.GetComponent<MeshCollider>(),"shoreline detail scale");
+        }
+        Assert(All<MeshRenderer>().Count(r=>r.sharedMaterial && r.sharedMaterial.IsKeywordEnabled("KAGAMI_SHORE"))==6,"shoreline scope");
+        Console.WriteLine("PASS 6 shore meshes in 5 materials, no additional colliders or path keyword.");
         var foliage=All<MeshRenderer>().Where(r=>(r.name.StartsWith("Flora") || r.name.StartsWith("BC_")) &&
             r.sharedMaterial.shader.name=="Kagami/Bough").ToArray();
         int shoots=0,shore=0,islands=0;

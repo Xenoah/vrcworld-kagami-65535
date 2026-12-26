@@ -175,3 +175,39 @@ assert under and min(under)>3.
 print('PASS 512 lakeside roots, %.3f to %.3f m embedded, %d overlapping in plan with %.3f m minimum vertical space.'%(
     min(cover),max(cover),len(under),min(under)))
 print('PASS 21888 lakeside boughs, maximum axis error %.3f mm.'%(best.max()*1000))
+
+# Independent base-mip reference for the shoreline shader. Use real
+# centroids on the same island rocks whose tops support the trees.
+lake,=[v for name,v,f in scene('Park.bytes') if name=='Lake']
+assert abs(lake[:,1]+3201.45).max()<.0002
+image=np.fromfile(folder/'Strata.bytes',dtype=np.uint8).reshape(512,512,4)/255.
+def field(u,v):
+    from scipy.ndimage import map_coordinates
+    return [map_coordinates(s,(512*v-.5,512*u-.5),order=1,mode='grid-wrap') for s in image.transpose(2,0,1)]
+def roll(low,high,x):
+    t=np.clip((x-low)/(high-low),0,1)
+    return t*t*(3-2*t)
+centres=faces.mean(axis=1)
+x,y,z=centres.T*1.72
+a=x+y*.191;b=z-y*.294
+broad=field(a*.039,b*.039)
+grain=field((.72*a-.69*b)*.226,(.69*a+.72*b)*.226)
+vein=field(.062*(x+z),.147*y+.03*broad[0])[2]
+split=roll(.56,.66,vein+.16*(grain[0]-.5))
+chips=roll(.72,.96,grain[1])
+above=centres[:,1]-lake[0,1]
+dry=roll(.06,.76,above+.32*(grain[0]-.5)+.21*(broad[0]-.5))
+normal=np.cross(faces[:,1]-faces[:,0],faces[:,2]-faces[:,0])
+facing=normal[:,1]/np.linalg.norm(normal,axis=1)
+admit=roll(.39,.87,facing)
+growth=roll(.40,.67,.62*broad[3]+.29*grain[3]+.09*grain[1])
+lichen=.84*dry*growth*admit
+bed=.37+.53*broad[0]+.47*grain[1]+.48*split+.18*chips
+wet=(above>=0)&(above<.12)
+dryland=above>1.03
+assert len(centres)==7296 and wet.sum()>30 and dryland.sum()>600
+assert dry[wet].max()<.47 and dry[dryland].min()==1
+assert np.all(lichen[facing<.39]==0) and (lichen[dryland]>.35).sum()>50
+assert np.ptp(bed[dryland])>1. and np.isfinite(lichen).all()
+print('PASS 7296 island faces, %d near the waterline, %d on upper rock and %d with high lichen weight. CPU reference only.'%(
+    wet.sum(),dryland.sum(),(lichen[dryland]>.35).sum()))

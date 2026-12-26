@@ -142,3 +142,16 @@ for group,part,key,minimum in [('04 Rung 12','Rung gauge','rung',125),('05 Rung 
     print(part,'%.1f px'%size)
     assert size>minimum
 print('PASS approach and three visitor views at rung 12, 1.60 m eye and chart framing.')
+
+# Both lake views are on the real, flat apron in front of the rail.
+with Path('work/layout.tsv').open() as h:
+    apron,=[line for line in csv.reader(h,delimiter='\t') if line[1]=='Apron' and float(line[3])<-3000]
+u,v,w=map(float,apron[2:5])
+right,up,ahead=[float(x)*.5 for x in apron[14:17]]
+for key in ('cove','banks'):
+    cam=s.objects['00 • '+key]
+    x,y,z=cam.location
+    assert abs(z-v-up-1.6)<.002
+    assert abs(x-u)<right-.5 and abs(y-w)<ahead-.5
+    assert abs(local(cam.location,0).x)<12.3 and -6.65<local(cam.location,0).y<-5.8
+print('PASS both lake cameras 1.60 m above the camp apron with 0.5 m edge reserve.')

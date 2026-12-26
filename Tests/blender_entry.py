@@ -105,6 +105,18 @@ for mat in banks:
     assert np.allclose([width.inputs[j].default_value for j in (1,2)],[.92,.08])
 print('PASS 8 fir materials with matched deprojection and one shared packed texture.')
 print('PASS 21612 drooping boughs, UV matches on all corners, texture channels intact.')
+shore=[o for o in meshes.values() if o.data.materials[0].name.startswith('shore ')]
+assert len(shore)==6 and len({o.data.materials[0] for o in shore})==5
+for o in shore:
+    assert o.name.startswith(('BC_','Foreshore'))
+    mat=o.data.materials[0]
+    nodes=mat.node_tree.nodes
+    reads=[n.image for n in nodes if n.type=='TEX_IMAGE']
+    assert reads==[bpy.data.images['KAGAMI • trail field']]*3
+    assert sum(n.type=='BUMP' for n in nodes)==1
+    assert sum(n.type=='MATH' and n.operation=='ADD' and abs(n.inputs[1].default_value-3201.45)<.001 for n in nodes)==1
+    assert len([x for x in nodes if x.type=='MAP_RANGE' and x.interpolation_type=='SMOOTHSTEP'])==5
+print('PASS 6 island and foreshore meshes with three shared field reads and the actual lake elevation.')
 bedrock=[]
 for name,obj in meshes.items():
     if not name.startswith('Flora'):continue
