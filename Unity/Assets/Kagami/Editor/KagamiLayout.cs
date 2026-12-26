@@ -24,7 +24,12 @@ public static class KagamiLayout
             ColorUtility.TryParseHtmlString("#"+hex, out Color c);
             m = new Material(Shader.Find(glow ? "Unlit/Color" : "Standard"));
             m.color = c;
-            if (!glow) m.SetFloat("_Glossiness",.12f);
+            if (!glow)
+            {
+                bool brass=hex=="CA873D"||hex=="FFCC7B"||hex=="A5F1FA";
+                m.SetFloat("_Glossiness",brass ? .78f:hex=="2A8089" ? .89f:.15f);
+                m.SetFloat("_Metallic",brass ? .76f:.02f);
+            }
             AssetDatabase.CreateAsset(m, dest + "/" + key + ".mat");
             palette[key] = m;
         }
@@ -56,6 +61,107 @@ public static class KagamiLayout
         txt.alignment=TextAlignment.Center;txt.text=words;return txt;
     }
 
+    static GameObject LocalBox(Transform reference, string name, Vector3 at, Vector3 size, Material material, bool solid=false)
+    {
+        return Block(name,reference,reference.TransformPoint(at),reference.rotation,size,material,solid);
+    }
+
+    static void Button(Transform station, Vector3 at, string label, int action, KagamiSignal signal, KagamiHydro hydro)
+    {
+        var go=LocalBox(station,label,at,new Vector3(.54f,.24f,.13f),Paint("92552B"),true);
+        Label(go.transform,label,Vector3.back*.074f,.017f);
+        var control=go.AddUdonSharpComponent<KagamiControl>();
+        control.signal=signal;control.hydro=hydro;control.mode=action;
+        UdonSharpEditorUtility.CopyProxyToUdon(control);
+    }
+
+    static void BuildHydro(Transform t, List<Transform> blades)
+    {
+        var panel=LocalBox(t,"Open sluice",new Vector3(2.25f,1.05f,-2.65f),new Vector3(1.4f,.94f,.12f),Paint("183744"),true);
+        var hydro=panel.AddUdonSharpComponent<KagamiHydro>();
+        hydro.meter=Label(panel.transform,"0 L/s",Vector3.back*.07f,.018f);
+        var rotor=Node("Waterwheel shaft",t,t.TransformPoint(4.8f,1.39f,0f)).transform;
+        rotor.rotation=t.rotation;
+        foreach(var blade in blades) blade.SetParent(rotor,true);
+        if (blades.Count==0) throw new InvalidDataException("Missing turbine geometry");
+        hydro.rotor=rotor;
+        hydro.lamps=new GameObject[3];
+        for(int i=0;i<3;i++)
+        {
+            var lamp=LocalBox(t,"25 W / "+i,new Vector3(-5.28f,2.61f,-7+7*i),new Vector3(.34f,.39f,.34f),Paint("FFE794",true));
+            lamp.SetActive(false);hydro.lamps[i]=lamp;
+        }
+        var slide=Node("Gate guide",t,t.TransformPoint(5.96f,.09f,-.15f)).transform;
+        hydro.gate=LocalBox(slide,"Sluice",Vector3.zero,new Vector3(.13f,.86f,2.3f),Paint("9B6847")).transform;
+        var axle=Node("Power delta",t,t.TransformPoint(2.25f,1.61f,-2.75f)).transform;
+        hydro.needle=Node("Needle",axle,axle.position).transform;
+        LocalBox(hydro.needle,"Pointer",Vector3.up*.115f,new Vector3(.027f,.23f,.04f),Paint("FD9B27",true));
+        LocalBox(t,"Console base",new Vector3(2.25f,.27f,-2.65f),new Vector3(.22f,.78f,.22f),Paint("4A5555"));
+        Button(t,new Vector3(3.29f,1.0f,-2.65f),"LOAD",4,null,hydro);
+        UdonSharpEditorUtility.CopyProxyToUdon(hydro);
+    }
+
+    static void BuildLink(Transform[] pts,GameObject[] lamps,Transform misc)
+    {
+        var start=pts[0];var end=pts[32];
+        var trigger=Node("Summit | transmit",end,end.TransformPoint(10.4f,1.46f,-8f));
+        trigger.AddComponent<BoxCollider>().size=new Vector3(1f,1f,.64f);
+        var signal=trigger.AddUdonSharpComponent<KagamiSignal>();
+        signal.lamps=lamps;
+        signal.distant=new GameObject[9];
+        for(int i=0;i<9;i++)
+        {
+            var t=pts[32-4*i];
+            var beacon=LocalBox(t,"Ridge beacon",new Vector3(-3f,18f,0f),Vector3.one*4f,Paint("FFD69B",true));
+            beacon.SetActive(false);signal.distant[i]=beacon;
+        }
+        var test=LocalBox(end,"Calibration",new Vector3(-3f,18f,0f),Vector3.one*4f,Paint("FFEDC5",true));
+        test.SetActive(false);signal.test=test;
+        var desk=LocalBox(end,"Alignment",new Vector3(8.96f,1.18f,-8.22f),new Vector3(1.61f,.86f,.12f),Paint("173545"));
+        desk.transform.Rotate(0,180,0);
+        signal.summit=Label(desk.transform,"AIM",new Vector3(0,.22f,-.07f),.015f);
+        var guide=Node("Reticle",end,desk.transform.position+desk.transform.rotation*new Vector3(0,-.115f,-.07f)).transform;
+        guide.rotation=desk.transform.rotation;
+        LocalBox(guide,"Lake target",Vector3.zero,new Vector3(.24f,.018f,.012f),Paint("EDF7FF",true));
+        LocalBox(guide,"Lake target vertical",Vector3.zero,new Vector3(.018f,.24f,.012f),Paint("EDF7FF",true));
+        signal.sight=LocalBox(guide,"Pointer",Vector3.zero,new Vector3(.061f,.061f,.016f),Paint("FF851B",true)).transform;
+        signal.ack=LocalBox(guide,"Blue return",new Vector3(-.51f,0,0),new Vector3(.12f,.24f,.04f),Paint("52BFFF",true));
+        signal.ack.SetActive(false);
+        for(int i=0;i<3;i++) Button(guide,new Vector3((i-1)*.58f,-.54f,0),i==0?"X":i==1?"Y":"ASSIST",i,signal,null);
+        Button(start,new Vector3(2.8f,.91f,9.13f),"OPEN",3,signal,null);
+        var panel=LocalBox(start,"Receiver",new Vector3(1.58f,1.13f,9.24f),new Vector3(1.58f,.64f,.11f),Paint("173545"));
+        signal.receiver=Label(panel.transform,"OPEN RECEIVER",Vector3.back*.066f,.019f);
+        UdonSharpEditorUtility.CopyProxyToUdon(signal);
+    }
+
+    static void GuardFurniture(Transform[] pts)
+    {
+        foreach(var p in new[]{new Vector3(-8.5f,1.45f,8.5f),new Vector3(8.1f,.72f,7.8f),new Vector3(10.2f,.72f,2.1f)})
+        {
+            var b=Node("Camp boundary",pts[0],pts[0].TransformPoint(p)).AddComponent<BoxCollider>();
+            b.size=p.x<0?new Vector3(6.3f,3.28f,5.5f):new Vector3(3.4f,1.7f,3.9f);
+        }
+        var stop=Node("Turbine boundary",pts[4],pts[4].TransformPoint(4.8f,1.37f,0)).AddComponent<BoxCollider>();
+        stop.size=new Vector3(3f,3f,4.93f);
+    }
+
+    static void ConfigureVisibility(GameObject go,string name)
+    {
+        // Keep collision, checkpoint functions and the terrain independent of visual culling.
+        var renderer=go.GetComponent<MeshRenderer>();
+        if(name.StartsWith("Massif")||name.StartsWith("Ridge")||name.StartsWith("Skirt"))
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+        if(name.StartsWith("Flora")||name.StartsWith("Rest")||name.StartsWith("BC_")||name.StartsWith("Falls_")||name.StartsWith("Peak_"))
+        {
+            var level=go.AddComponent<LODGroup>();
+            float reach=name.StartsWith("Rest")?90f:350f;
+            var b=renderer.bounds;
+            level.localReferencePoint=go.transform.InverseTransformPoint(b.center);
+            level.size=2f;
+            level.SetLODs(new[]{new LOD(1f/(reach+b.extents.magnitude),new Renderer[]{renderer})});
+        }
+    }
+
     [MenuItem("Tools/Kagami/Create new trail study")]
     public static void Create()
     {
@@ -63,19 +169,22 @@ public static class KagamiLayout
             throw new InvalidOperationException("Wait until edit mode and compilation are complete.");
         if(!File.Exists(Source+"Park.bytes") || !File.Exists(Source+"Stations.csv"))
             throw new FileNotFoundException("Place Kagami directly inside Assets before running.");
-        if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         dest=AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets","KagamiStudy"));
         palette.Clear();
         var geo=Node("01   Relief + walkway",null,Vector3.zero).transform;
         var cp=Node("02   Stations",null,Vector3.zero).transform;
         var misc=Node("03   Signals",null,Vector3.zero).transform;
+        var blades=new List<Transform>();
+        var names=new HashSet<string>();
         using(var r=new BinaryReader(File.OpenRead(Source+"Park.bytes")))
         {
             if (Encoding.ASCII.GetString(r.ReadBytes(4))!="KAG1") throw new InvalidDataException();
             while(r.BaseStream.Position < r.BaseStream.Length)
             {
                 var name=Encoding.ASCII.GetString(r.ReadBytes(40)).TrimEnd('\0');
+                if (!names.Add(name)) throw new InvalidDataException("Duplicate asset name: "+name);
                 var color=Encoding.ASCII.GetString(r.ReadBytes(6));
                 int n=r.ReadInt32(), nt=r.ReadInt32();
                 if(n<1||n>200000||nt<1||nt>400000) throw new InvalidDataException();
@@ -88,7 +197,9 @@ public static class KagamiLayout
                 AssetDatabase.CreateAsset(mesh,dest+"/"+name+".asset");
                 var go=Node(name,geo,Vector3.zero);
                 go.AddComponent<MeshFilter>().sharedMesh=mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterial=Paint(color);
+                go.AddComponent<MeshRenderer>().sharedMaterial=Paint(color,color=="FFDB88"||color=="FB6929");
+                if(name.StartsWith("Rotor_")) blades.Add(go.transform);
+                ConfigureVisibility(go,name);
                 if(name.StartsWith("Deck_")) go.AddComponent<MeshCollider>().sharedMesh=mesh;
             }
         }
@@ -104,7 +215,7 @@ public static class KagamiLayout
             var t=Node("CP"+i.ToString("00"),cp,p+Vector3.up*.12f).transform;
             t.rotation=Quaternion.LookRotation(dir);pts[i]=t;
             if(i==0||i==32)
-                Block("Apron",geo,p+(i==0?-1:1)*dir*4f-Vector3.up*.11f,t.rotation,new Vector3(28,.22f,8.02f),Paint("9D7047"),true);
+                Block("Apron",geo,p+(i==0?-1:1)*dir*4f-Vector3.up*.11f,t.rotation,new Vector3(28,.22f,8.02f),Paint("9D7047"),true).GetComponent<MeshRenderer>().enabled=false;
             var sign=Block("Progress",t,p+Vector3.up*1.45f-t.right*3f,t.rotation,new Vector3(1.65f,.77f,.09f),navy,false);
             Label(sign.transform,string.Format("CP {0:00}   /   {1:0} m\n{2:0.00} km",i,a[4],a[0]/1000f),Vector3.back*.058f,.022f).transform.SetParent(t,true);
             if(i%4==0)
@@ -138,11 +249,9 @@ public static class KagamiLayout
             var gate=go.AddUdonSharpComponent<KagamiGate>();gate.log=log;gate.number=i;
             UdonSharpEditorUtility.CopyProxyToUdon(gate);
         }
-        var end=pts[32];
-        var trigger=Node("Summit | send to lake",misc,end.position+new Vector3(2.8f,1.22f,-.03f));
-        trigger.AddComponent<BoxCollider>().size=Vector3.one*1.1f;
-        var signal=trigger.AddUdonSharpComponent<KagamiSignal>();signal.lamps=lamps;
-        UdonSharpEditorUtility.CopyProxyToUdon(signal);
+        BuildHydro(pts[4],blades);
+        BuildLink(pts,lamps,misc);
+        GuardFurniture(pts);
         AssetDatabase.SaveAssets();
         if (!EditorSceneManager.SaveScene(scene,dest+"/Kagami.unity")) throw new IOException("Scene save failed.");
         Selection.activeTransform=start;
@@ -150,5 +259,3 @@ public static class KagamiLayout
         Debug.Log("Kagami: saved "+dest+"/Kagami.unity. Verify with ClientSim and Build & Test.");
     }
 }
-
-

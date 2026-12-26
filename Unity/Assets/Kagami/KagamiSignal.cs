@@ -8,23 +8,83 @@ using VRC.SDK3.UdonNetworkCalling;
 public class KagamiSignal : UdonSharpBehaviour
 {
     public GameObject[] lamps;
+    public GameObject[] distant;
+    public GameObject test;
+    public GameObject ack;
+    public Transform sight;
+    public TextMesh summit;
+    public TextMesh receiver;
     [UdonSynced] private double sent;
     [UdonSynced] private int serial;
-    private int shown;
+    [UdonSynced] private int reply;
+    private int yaw = -1;
+    private int pitch = 1;
+    private bool running;
+    private bool opened;
+    private bool demo;
 
-    public override void Interact()
+    private void Start()
     {
-        SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(Transmit));
+        Aim();
+        SendCustomEventDelayedSeconds(nameof(_Test), 3.0f);
     }
 
-    [NetworkCallable]
+    public void _Test()
+    {
+        if (serial!=0) return;
+        demo = true;
+        test.SetActive(true);
+        receiver.text = "TEST LIGHT\nOPEN RECEIVER";
+        SendCustomEventDelayedSeconds(nameof(_TestOff), 2f);
+    }
+
+    public void _TestOff()
+    {
+        test.SetActive(false);
+        if (demo && serial==0) receiver.text = opened ? "READY    12.025 km" : "OPEN RECEIVER";
+        demo = false;
+    }
+
+    public void _Horizontal() { yaw = yaw==2 ? -2 : yaw+1; Aim(); }
+    public void _Vertical() { pitch = pitch==2 ? -2 : pitch+1; Aim(); }
+    public void _Assist() { yaw=0; pitch=0; Aim(); }
+    private void Aim()
+    {
+        sight.localPosition = new Vector3(.105f*yaw, .105f*pitch, -.028f);
+        summit.text = (yaw==0 && pitch==0) ? "LAKE LOCKED\nTOUCH MIRROR" : "ALIGN   X " + yaw + "   Y " + pitch;
+    }
+    public override void Interact()
+    {
+        if (yaw!=0 || pitch!=0) { Aim(); return; }
+        SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(Transmit));
+    }
+    public void _Receive()
+    {
+        opened=true;
+        double dt=Networking.GetServerTimeInSeconds()-sent;
+        if (serial>0 && dt>=6.4 && dt<15.0 && reply!=serial)
+            SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(Acknowledge));
+        else receiver.text = "OPEN   12.025 km\nREPLY AFTER LIGHT";
+    }
+
+    [NetworkCallable(maxEventsPerSecond: 3)]
     public void Transmit()
     {
         if (!Networking.IsOwner(gameObject)) return;
-        double now = Networking.GetServerTimeInSeconds();
-        if (serial > 0 && now >= sent && now - sent < 15.0) return;
-        serial++;
-        sent = now;
+        double now=Networking.GetServerTimeInSeconds();
+        if (serial>0 && now-sent<15.0 && now-sent>=-1.0) return;
+        serial++; sent=now;
+        RequestSerialization();
+        Begin();
+    }
+
+    [NetworkCallable(maxEventsPerSecond: 3)]
+    public void Acknowledge()
+    {
+        if (!Networking.IsOwner(gameObject) || serial<=0 || serial==reply) return;
+        double dt=Networking.GetServerTimeInSeconds()-sent;
+        if (dt<6.4 || dt>=15.0) return;
+        reply=serial;
         RequestSerialization();
         Begin();
     }
@@ -32,20 +92,32 @@ public class KagamiSignal : UdonSharpBehaviour
     public override void OnDeserialization() { Begin(); }
     private void Begin()
     {
-        if (serial == 0 || shown == serial) return;
-        shown = serial;
-        Sample();
+        if (serial==0) return;
+        _TestOff();
+        if (!running) _Sample();
     }
-
-    public void Sample()
+    public void _Sample()
     {
-        double elapsed = Networking.GetServerTimeInSeconds() - sent;
-        for (int i = 0; i < lamps.Length; i++)
+        double dt=Networking.GetServerTimeInSeconds()-sent;
+        for(int i=0; i<lamps.Length; i++)
         {
-            double dt = elapsed - i * 0.8;
-            lamps[i].SetActive(dt >= 0 && dt < 2.4);
+            bool lit=dt>=i*.8 && dt<i*.8+2.4;
+            lamps[i].SetActive(lit);
+            distant[i].SetActive(lit);
         }
-        if (elapsed >= -2 && elapsed < lamps.Length * 0.8 + 2.5)
-            SendCustomEventDelayedSeconds(nameof(Sample), 0.1f);
+        bool live=dt>=-1 && dt<15.0;
+        ack.SetActive(live && serial==reply);
+        if (!live)
+        {
+            receiver.text=opened ? "READY   12.025 km" : "OPEN RECEIVER";
+            Aim();
+        }
+        else
+        {
+            summit.text=serial==reply ? "BLUE  /  HUMAN REPLY" : dt>=8.8 ? "WHITE  /  AUTO RECEIVE" : "TRANSMITTING";
+            receiver.text=serial==reply ? "REPLY SENT" : dt>=6.4 ? "SIGNAL   /   REPLY" : "INCOMING";
+        }
+        running=live;
+        if (running) SendCustomEventDelayedSeconds(nameof(_Sample), .10f);
     }
 }
