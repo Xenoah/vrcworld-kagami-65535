@@ -15,7 +15,16 @@ public class KagamiInstrument : UdonSharpBehaviour
     public AudioClip relay;
     private int phase;
 
-    private void Start() { Apply(false); }
+    private void Start()
+    {
+        if (checkpoint==8) InteractionText="風向計を回して風上を探す";
+        if (checkpoint==12) InteractionText="雲の高さを変えて峰を数える";
+        if (checkpoint==16) InteractionText="光を滑らせて氷の層を調べる";
+        if (checkpoint==20) InteractionText="遮光板を開閉して星を探す";
+        if (checkpoint==24) InteractionText="直接受信と中継を切り替える";
+        if (checkpoint==28) InteractionText="測量器の照準を合わせる";
+        Apply(false);
+    }
     public override void Interact() { phase=(phase+1)%6; Apply(true); }
 
     private void Apply(bool sound)

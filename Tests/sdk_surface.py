@@ -26,6 +26,8 @@ for name,methods in {
 }.items():
     src=archives['worlds']
     raw=src.read(next(k for k in src.namelist() if k.endswith('/'+name))).decode('utf-8-sig')
+    if name=='UdonSharpBehaviour.cs':
+        assert 'public string InteractionText { get; set; }' in raw
     for method in methods:
         assert re.search(r'public [^\n{]*?\b'+method+r'(?:<T>)?\(',raw),method
     print(name,len(methods),'public API names present')
@@ -54,4 +56,3 @@ for key,methods,fields in [
     assert set(methods)<=actual and set(fields)<=public_fields,key
     print(key,'member names and arities present')
 print('Static SDK preflight passed. No Unity import, type resolution, Udon translation, network or client run.')
-

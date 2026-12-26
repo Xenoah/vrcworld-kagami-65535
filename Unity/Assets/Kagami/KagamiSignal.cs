@@ -59,6 +59,7 @@ public class KagamiSignal : UdonSharpBehaviour
         bool locked = yaw==0 && pitch==0;
         if (locked && !aligned && chime!=null && !chime.isPlaying) chime.Play();
         aligned=locked;
+        InteractionText=locked ? "鏡湖へ信号を送る" : "X・Y または ASSIST で照準を調整";
         sight.localPosition = new Vector3(.105f*yaw, .105f*pitch, -.028f);
         summit.text = (yaw==0 && pitch==0) ? "LAKE LOCKED\nTOUCH MIRROR" : "ALIGN   X " + yaw + "   Y " + pitch;
     }

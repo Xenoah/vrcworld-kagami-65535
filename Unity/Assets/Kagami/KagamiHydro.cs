@@ -46,7 +46,7 @@ public class KagamiHydro : UdonSharpBehaviour
     }
 
     public override void OnDeserialization() { Apply(); }
-    private void Start() { Apply(); _Distance(); }
+    private void Start() { InteractionText="水門を動かして流量を変える"; Apply(); _Distance(); }
 
     public void _Distance()
     {

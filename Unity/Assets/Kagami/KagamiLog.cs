@@ -31,6 +31,7 @@ public class KagamiLog : UdonSharpBehaviour
     private void RefreshBoard()
     {
         if (!ready) return;
+        InteractionText=unlocked>0 ? "CP "+unlocked+" から再開する" : "橙の道標に沿って登山を開始";
         if (board != null)
             board.text = unlocked > 0 ? "RESUME  /  CP " + unlocked + "\n" + (unlocked * 750) + " m" : "START  /  24 km\nFOLLOW ORANGE";
         if (resumeLamp != null) resumeLamp.SetActive(unlocked > 0);
@@ -68,7 +69,7 @@ public class KagamiLog : UdonSharpBehaviour
         if (player.isLocal) { current = 0; hasGround = false; }
     }
 
-    private void Start() { CheckFooting(); }
+    private void Start() { if (!ready) InteractionText="登山記録を読み込み中"; CheckFooting(); }
 
     public void CheckFooting()
     {

@@ -17,6 +17,7 @@ public class KagamiSound : UdonSharpBehaviour
 
     private void Start()
     {
+        InteractionText="自分の環境音を小さくする";
         for (int i=0;i<beds.Length;i++) { beds[i].volume=0f; beds[i].Play(); }
         _Listen();
     }
@@ -25,6 +26,8 @@ public class KagamiSound : UdonSharpBehaviour
         mode=(mode+1)%3;
         gain=mode==0?1f:mode==1 ? .4f:0f;
         display.text=mode==0?"AUDIO   /   ON":mode==1?"AUDIO   /   LOW":"AUDIO   /   OFF";
+        InteractionText=mode==0?"自分の環境音を小さくする":mode==1?"自分の環境音を消す":"自分の環境音を戻す";
+        if(mode==2) for(int i=0;i<beds.Length;i++) beds[i].volume=0f;
         radio.volume=.16f*gain;
         chime.volume=.14f*gain;
     }

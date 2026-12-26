@@ -409,6 +409,11 @@ public class SceneTest
             if(init!=null)init.Invoke(behaviour,null);
         }
         log.OnPlayerRestored(local);
+        var actions=All<UdonSharpBehaviour>().Where(b=>b.GetComponent<BoxCollider>() &&
+            !b.GetComponent<BoxCollider>().isTrigger).ToArray();
+        Assert(actions.Length==33 && actions.All(b=>!string.IsNullOrEmpty(b.InteractionText) &&
+            b.InteractionText.Any(c=>c>0x3000)),"Japanese interaction hints");
+        Console.WriteLine("PASS 33 local interaction hints");
         Export(args[0]+"/layout.tsv");
         Budget(args[0]+"/budget.tsv");
         for(int j=0;j<gates.Length;j++)

@@ -102,6 +102,7 @@ namespace UdonSharp
         public Transform transform=new Transform();
         public GameObject gameObject=new GameObject();
         #endif
+        public string InteractionText {get;set;}
         public virtual void OnPlayerRestored(VRCPlayerApi p){}
         public virtual void OnPlayerRespawn(VRCPlayerApi p){}
         public virtual void OnPlayerTriggerEnter(VRCPlayerApi p){}
@@ -192,8 +193,21 @@ public class Offline
             for(int j=0;j<3;j++) lab.Interact();
             Check(cp==12?lab.display.text.Contains("2 PEAKS"):lab.reveal.active,"instrument "+cp);
         }
+        var visitor=new KagamiHydro{lamps=Lights(3),rotor=new Transform(),gate=new Transform(),needle=new Transform(),meter=new TextMesh()};
+        Transfer(hydro,visitor);visitor.OnDeserialization();
+        Check(visitor.meter.text==hydro.meter.text && visitor.lamps.Count(l=>l.active)==1,"turbine late join");
+        Networking.owner=false;
+        visitor.Advance();visitor.Load();
+        Check(visitor.meter.text==hydro.meter.text && visitor.serializations==0,"hydrate without writes");
+        Networking.owner=true;visitor.Advance();
+        Check(visitor.meter.text.Contains("88.3 W") && visitor.serializations==1,"turbine owner change");
         var mix=new KagamiSound{stations=log.stations,radio=new AudioSource(),chime=new AudioSource(),display=new TextMesh(),beds=Enumerable.Range(0,5).Select(i=>new AudioSource()).ToArray()};
-        mix.Interact();mix.Interact();mix._Listen();
+        p.pos=new Vector3(0,-3200,0);
+        for(int i=0;i<15;i++)mix._Listen();
+        Check(mix.beds[0].volume>.11f,"lake ambience in motion");
+        mix.Interact();mix.Interact();
+        Check(mix.beds.All(b=>b.volume==0),"immediate silence while playing");
+        mix._Listen();
         Check(mix.radio.volume==0 && mix.chime.volume==0 && mix.beds.All(b=>b.volume==0),"local mute");
         var climate=new KagamiClimate{drift=new GameObject(),optional=Lights(4),notices=new[]{new TextMesh()}};
         p.pos.y=1000; Networking.now=161;climate._Follow();
