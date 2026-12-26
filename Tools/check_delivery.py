@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 8849 M7 archive using the Python standard library.
+"""Read-only check of a KAGAMI 8849 M8 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-8849-M7.zip
+python Tools/check_delivery.py /path/to/Kagami-8849-M8.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -27,7 +27,7 @@ def read_checked(source, inner=False):
         assert 'SHA256.json' not in hashes
         expected = set(hashes) | {'SHA256.json'}
         if inner:
-            assert len(hashes) == 32
+            assert len(hashes) == 33
             expected.add('README.md')
             assert all(name.startswith('Assets/Kagami/') for name in hashes)
         assert expected == set(names)
@@ -53,7 +53,7 @@ def check(source, expected=None):
         if key.endswith(('.cs', '.shader')):
             assert value == data['Source/Unity/' + key], key
     assert assets['Assets/Kagami/Editor/Stations.csv'] == data['Design/Stations.csv']
-    assert sum(key.endswith('.cs') for key in assets) == 15
+    assert sum(key.endswith('.cs') for key in assets) == 16
     assert sum(key.endswith('.wav') for key in assets) == 8
     commit = re.search(rb'/tree/([a-f0-9]{40})\n', data['VERSION.txt']).group(1).decode()
     for index in range(25):
@@ -64,8 +64,11 @@ def check(source, expected=None):
     assert b'PASS 2673 camp choices, 1224 returns' in data['QA/entry.txt']
     assert b'PASS 33 CP symbols' in data['QA/atlas.txt']
     assert b'NEAR CP14' in data['QA/pocket.tsv']
-    for status in ['pocket', 'map00', 'map08', 'open08', 'map32']:
-        key = 'Blender/Navigation/Kagami-M7-' + status + '.png'
+    assert b'PASS 132 crossings' in data['QA/entry.txt']
+    assert b'PASS 4 shared approaches' in data['QA/crossings.txt']
+    assert b'PASS four landing camera heights' in data['QA/blender.txt']
+    for status in ['pocket', 'map00', 'map08', 'open08', 'map32', 'bridge', 'return', 'cliff', 'lip']:
+        key = 'Blender/Navigation/Kagami-M8-' + status + '.png'
         assert struct.unpack('>II', data[key][16:24]) == (1600, 900)
         assert data['index.html'].count(('src="' + key + '"').encode()) == 1
     images = [key for key in data if key.startswith('Blender/Views/') and key.endswith('.png')]
@@ -91,7 +94,7 @@ def check(source, expected=None):
         assert ('href="' + name + '"').encode() in data['index.html']
     assert b'PASS paired Cycles frames' in data['QA/photometry.txt']
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified 5 navigation views, 9 sites, 18 exhibition views, 21 trail views, 2 signal frames, 25 states, guide and Worlds payload')
+    print('Verified 9 navigation and crossing views, 9 sites, 18 exhibition views, 21 trail views, 2 signal frames, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)

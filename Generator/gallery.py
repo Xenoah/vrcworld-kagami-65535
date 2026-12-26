@@ -18,6 +18,8 @@ assert len(set(default))==len(views)==len(default)
 for cp in range(0,33,4):views['map%02d'%cp]='%02d • Camp map'%cp
 views['pocket']='14 • Field chart'
 views['open08']='08 • Camp map'
+for key,cp in [('bridge',17),('return',17),('cliff',19),('lip',19)]:
+    views[key]='%02d • '%cp+key
 names=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else default
 assert names and all(name in views for name in names)
 scene.cycles.samples=int(os.getenv('SAMPLES','64'))
@@ -26,7 +28,7 @@ scene.render.use_persistent_data=True
 scene.render.resolution_x=int(os.getenv('WIDTH','1280'))
 scene.render.resolution_y=scene.render.resolution_x*9//16
 for key in names:
-    output=target/('Kagami-M7-'+key+'.png')
+    output=target/('Kagami-M8-'+key+'.png')
     if output.exists():raise FileExistsError(output.name)
     initial=key in ('begin','direct') or key.startswith('map')
     pocket=bpy.data.collections['03 Field chart']

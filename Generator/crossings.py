@@ -70,11 +70,23 @@ def install(park):
             if name=='B':ids=ids[::-1]
             width=np.clip((ids-9)*.22,0,1)[:,None]
             e=a-out*width*1.2-up*(.16+width*2.)
-            g=b+out*(1.94+.5*np.sin(ids*.33))[:,None]-up*1.3
+            ridge=1.02*np.sin(ids*.133)+.74*np.cos(ids*.388)+.33*np.sin(ids*1.07)
+            noise=ridge*np.clip((len(a)-ids-4)/8,0,1)
+            g=b+out*(3.37+noise+.58*np.sin(ids*.33))[:,None]-up*(1.02-.37*noise)[:,None]
             stone='7398AD' if ice else '595958'
             strip(a,e,-side,stone);strip(b,g,side,stone)
-            strip(g,g+out*8-up*39,side,stone)
+            strip(g,g+out*(13+2.84*noise)[:,None]-up*39,side,stone)
             strip(e,e-out*(width*4)-up*31,-side,stone)
+            # Break up the snow lip away from each level deck. These wedges
+            # have no collision and stay outside the tested approach strip.
+            for j in range(10,len(a)-6,4):
+                if j%5==0:continue
+                q=j if name=='A' else len(a)-1-j
+                x=out[q];t=np.cross(up,x)
+                p=b[q]+x*(1.53+.37*sin(j*1.6))-up*.42
+                peak=p+x*.76+up*(1.21+.69*cos(j*.88))
+                pts=[p-x*.98-t*2.7,p+x*2.55-t*2,p+x*2.03+t*2.37,p-x*.98+t*2.42,peak]
+                park.geom(stone,pts,[(0,1,4),(1,2,4),(2,3,4),(3,0,4)])
             park.group='Guides%d'%cp
             for j in range(5,len(a)-3,10):
                 k=j if name=='A' else -1-j
@@ -180,3 +192,25 @@ def install(park):
                         park.rock(rng.choice(['575852','767065','474F52']),p,(1.34,1.61,rng.uniform(1.1,2.77)),k)
             # The centre slab backs the fixings without protruding at the top.
             box('575852',(0,.068,-.036),(4.24,.136,lift-.072))
+            # Fold the cliff face around the standoffs. Leave a recessed
+            # centre for the anchor plates, with ledges and narrow snow seams.
+            rng=random.Random(13591)
+            previous=None
+            for j in range(14):
+                band=[]
+                for x in np.linspace(-3.58,3.58,14):
+                    shade=min(1,max(0,(abs(x)-.56)*1.49))
+                    z=base+.025+(lift-.05)*j/13
+                    if j not in (0,13):z+=.164*sin(1.58*x+.37*j)+rng.uniform(-.135,.135)
+                    y=-.022-shade*(.094+.054*sin(x*3+j*.98)+rng.uniform(.004,.092))
+                    if j==13:y=-.005
+                    band.append(v(x+rng.uniform(-.108,.108),y,z))
+                if previous is not None:
+                    for i in range(13):
+                        color=rng.choice(['575852','605F5C','767065'] if j%3 else ['474F52','575852'])
+                        park.geom(color,[previous[i],previous[i+1],band[i+1],band[i]],[(0,1,2,3)])
+                        if i not in (5,6,7) and j in (3,7,10,13) and rng.random()>.27:
+                            p=band[i];q=band[i+1]
+                            tip=(p+q)*.5+v(-.08,-.084,-.048 if j!=13 else -.012)
+                            park.geom('BBD1DF',[p,q,tip,p-up*.076,q-up*.04],[(0,2,1),(0,3,2),(3,4,2),(2,4,1)])
+                previous=band

@@ -287,8 +287,8 @@ if state=='both':
     route=np.loadtxt(root/'Generator/Route.csv',delimiter=',',skiprows=1)
     for cp in (17,19):
         origin,r,f,parts=crossings.track(route,cp)
-        for tag,d,x,y,pitch,lens in ([('bridge',-1,0,2.84,-.244,19),('return',1,.23,1.8,-.56,17)]
-                                 if cp==17 else [('cliff',-1,0,4.84,.39,17),('lip',1,-.24,1.66,-.84,16)]):
+        for tag,d,x,y,pitch,lens in ([('bridge',-1,0,3.27,-.244,19),('return',1,.23,1.8,-.56,17)]
+                                 if cp==17 else [('cliff',-1,-.39,6.48,.334,13.9),('lip',1,-.24,1.66,-.84,16)]):
             w=0 if d==1 else -1
             base=sum(t[w] for t in parts[(d+1)//2])*.5
             eye=Vector(base+x*r+f*y*d)+Vector((0,0,1.6))

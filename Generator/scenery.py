@@ -205,6 +205,11 @@ def backcountry():
             h+=val/np.std(val)*a
         h+=(-2280 if j==0 else -2040)+np.sin(xx/320)*76
         h-=np.power(np.linspace(-1,1,rows)[:,None],8)*630+np.power(np.linspace(-1,1,cols)[None,:],8)*520
+        # Retain the original ridge heights and boundary, dropping one
+        # column in nine from these distant cloud banks.
+        keep=np.arange(cols)%9!=4
+        xx,yy,h=xx[:,keep],yy[:,keep],h[:,keep]
+        cols=xx.shape[1]
         pts=np.stack((xx,yy,h),axis=-1).reshape(-1,3)
         a=np.arange(rows*cols).reshape(rows,cols)[:-1,:-1].flatten()
         t=np.vstack([np.stack([a,a+1,a+cols],1),np.stack([a+1,a+cols+1,a+cols],1)])

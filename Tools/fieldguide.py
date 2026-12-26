@@ -1,4 +1,4 @@
-"""Build the Japanese M7 visitor guide from verified data and photographs."""
+"""Build the Japanese M8 visitor guide from verified data and photographs."""
 import io
 import csv,re
 from html import escape
@@ -30,7 +30,7 @@ h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(1.8rem,4vw,3.4rem);letter-spacing:
 @media(max-width:760px){.cover{display:block}.cover>div{margin-top:20px}.extra{display:block}.extra figure{margin-top:1rem}article{padding:26px 0}p{font-size:.95rem}.wrap{padding:22px 0}svg text{font-weight:bold}}@media print{article{break-inside:avoid}.back{display:none}}
 fieldset,details{margin:1.4rem 0 0;padding:1rem;border:1px solid #9aaea6;min-width:0}summary,legend{font-weight:700}summary,label,input{cursor:pointer}details p{margin:1rem 0}table{width:100%;max-width:48rem;font-variant-numeric:tabular-nums;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #bdcac4;padding:.45rem}#locked:checked~.ready,#ready:checked~.locked,#direct:checked~.relay,#relay:checked~.direct,#manual:checked~.auto,#auto:checked~.manual{display:none}fieldset figure{margin-top:1rem;max-width:900px}input{accent-color:#1b6163}label{margin-right:1rem;padding:.24rem}input:checked+label{color:#fff;background:#245954}fieldset{max-width:935px}@media(max-width:500px){td,th{font-size:.78rem;padding:.2rem}details,fieldset{padding:.65rem}}@media print{#direct:checked~.relay,#relay:checked~.direct,#manual:checked~.auto,#auto:checked~.manual{display:block}}
 </style>
-<header><div class="wrap"><b>KAGAMI 8849　/　M7　　BLENDER CYCLES</b><h1>鏡岳自然技術公園</h1><div class="cover">'''+photo('begin','鏡湖の登山口から見る上り道')+'''<div><b>2,449 m　→　8,849 m</b><h2>鏡湖から山頂へ</h2><p>橙の道標を追って、全長 24 km の登山道へ。750 m ごとの休憩地点をたどると、3 km ごとに観測装置が現れます。</p><p>新しい地図とポータルの写真は M7、展示と登山道は M6 と比較用の M5 の記録です。すべて Blender の静止画です。文字と照明は撮影用で、装置の状態はオフラインの操作試験に基づきます。Unity と VRChat での動作は未検証です。</p></div></div></div></header>
+<header><div class="wrap"><b>KAGAMI 8849　/　M8　　BLENDER CYCLES</b><h1>鏡岳自然技術公園</h1><div class="cover">'''+photo('begin','鏡湖の登山口から見る上り道')+'''<div><b>2,449 m　→　8,849 m</b><h2>鏡湖から山頂へ</h2><p>橙の道標を追って、全長 24 km の登山道へ。750 m ごとの休憩地点をたどると、3 km ごとに観測装置が現れます。</p><p>梯子と地図、ポータルの写真は M8、展示と登山道は M6 と比較用の M5 の記録です。すべて Blender の静止画です。文字と照明は撮影用で、装置の状態はオフラインの操作試験に基づきます。Unity と VRChat での動作は未検証です。</p></div></div></div></header>
 <main><h3 id="trail">標高と登山道の距離</h3><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 223" role="img" aria-label="登山道24キロメートルの標高断面。後半に向かって勾配が増す。">'''
     page+=f'<polygon points="32,186 {line} 992,186" fill="#d2e1d9"/><polyline points="{line}" stroke="#21635d" stroke-width="3" fill="none"/>'
     nav=sections=''
@@ -72,13 +72,16 @@ fieldset,details{margin:1.4rem 0 0;padding:1rem;border:1px solid #9aaea6;min-wid
         sections+='</article>'
     page+='</svg><nav aria-label="観測地点一覧">'+nav+'</nav>'
     def chart(key,caption):
-        path='Blender/Navigation/Kagami-M7-'+key+'.png'
+        path='Blender/Navigation/Kagami-M8-'+key+'.png'
         assert path in data
         return f'<figure><a href="{path}"><img loading="lazy" src="{path}" width="1600" height="900" alt="{escape(caption)}"></a><figcaption>{escape(caption)}</figcaption></figure>'
-    page+='<article id="map"><b>M7　/　MAP</b><h2>キャンプで行き先を選ぶ</h2><div class="cover">'+chart('pocket','CP14、標高 4,784 m で開いた携帯地図。最高到達は CP32。')+'<div><h3>歩きながら現在地を調べる</h3><p>デスクトップでは J、VR では左グリップを素早く 2 回。同じ操作で閉じます。地図は開いた場所に残り、3 m を超えて離れると消えます。キャンプの MAP からも開閉できます。</p><p>橙が現在地、水色が選択先です。北は右、金色の A、B、C が別ルートです。下の折れ線は歩いた距離と標高の関係を表します。</p></div></div>'
+    page+='<article id="map"><b>M8　/　MAP</b><h2>キャンプで行き先を選ぶ</h2><div class="cover">'+chart('pocket','CP14、標高 4,784 m で開いた携帯地図。最高到達は CP32。')+'<div><h3>歩きながら現在地を調べる</h3><p>デスクトップでは J、VR では左グリップを素早く 2 回。同じ操作で閉じます。地図は開いた場所に残り、3 m を超えて離れると消えます。キャンプの MAP からも開閉できます。</p><p>橙が現在地、水色が選択先です。北は右、金色の A、B、C は歩いて回れる脇道、水色の D と E は梯子のある分岐です。下の折れ線は歩いた距離と標高の関係を表します。</p></div></div>'
     page+='<fieldset><legend>CP08 のポータルで CP12 を選んだとき</legend><input type="radio" checked id="locked" name="access"><label for="locked">未訪問</label> <input type="radio" name="access" id="ready"><label for="ready">到達済み</label>'
     page+=chart('map08','LOCKED の間は移動できません。').replace('<figure>','<figure class="locked">')+chart('open08','OPEN と水色のランプを確認して WARP を押します。').replace('<figure>','<figure class="ready">')+'</fieldset>'
     page+='<p>PREV と NEXT で行き先を選びます。移動するのは操作した本人だけです。移動先は落下時の復帰地点になります。最高到達は変わりません。</p><div class="extra">'+chart('map00','鏡湖の初期状態。まずは登山道を歩いて CP04 を目指します。')+chart('map32','山頂の案内板からは出発点の湖畔へ戻れます。')+'</div><a class="back" href="#trail">観測地点一覧に戻る ↑</a></article>'
+    page+='<article id="ladders"><b>M8　/　D + E</b><h2>三本線の先にある二つの梯子</h2><p>水色の三本線と梯子のマークが入口です。分岐は各 CP の 100 m 先にあり、次の CP の 100 m 手前で元の道に合流します。橙の本線はそのまま歩けます。</p>'
+    page+='<h3>D　CP17 を過ぎて左の氷河へ</h3><div class="extra">'+chart('bridge','ロープの間をまっすぐ渡る 9.30 m の梯子橋。')+chart('return','反対側からも CROSS で対岸へ移動できます。')+'</div><p>梯子は 2 列で、桟の間にも足を支える透明な床があります。両岸の CROSS を使うと、操作した人だけが対岸の足場に移ります。</p>'
+    page+='<h3>E　CP19 を過ぎて右の岩壁へ</h3><div class="extra">'+chart('cliff','岩に固定された 24 段の梯子を見上げる。')+chart('lip','7.20 m 上の足場から見下ろす。')+'</div><p>崖下の UP、崖上の DOWN は、選んだときだけ反対側の足場へ移る操作です。到着後の向きはその先の登山道に合わせています。</p><p>梯子の足場に立つと一時的な落下復帰地点になります。次の有効な CP 通過、再開、ポータル移動、リスポーンで更新されます。最高到達 CP は梯子の操作では変わりません。VRChat 内の移動用に設計した仕組みです。</p><a class="back" href="#trail">観測地点一覧に戻る ↑</a></article>'
     def field(name,caption,series='M6'):
         key='Blender/Trail/Kagami-'+series+'-'+name+'.png'
         assert key in data
@@ -91,15 +94,15 @@ fieldset,details{margin:1.4rem 0 0;padding:1rem;border:1px solid #9aaea6;min-wid
         ('spur25','CP25 から右の稜線に出る 559 m の道','down','下山時は鏡湖までの残り距離を確認')]
     for a,b,c,d in pairs:page+='<div class="extra">'+field(a,b)+field(c,d)+'</div>'
     page+='<div class="extra">'+field('fork','山頂の左手にある光通信の案内。橙で往路、白で復路')+'</div>'
-    page+='<p>記録は読み込み後に有効になります。湖畔の RESUME で任意に最高到達地点へ移ります。空中で直近の接地高から 6 m を超えて落下した場合は、最後に通過した有効な CP に戻ります。</p></section>'
+    page+='<p>記録は読み込み後に有効になります。湖畔の RESUME で任意に最高到達地点へ移ります。空中で直近の接地高から 6 m を超えて落下した場合は、最後に通過した有効な CP に戻ります。梯子の足場での復帰については上の案内をご覧ください。</p></section>'
     page+='<section><h2>標高によって変わる足元と稜線</h2><div class="extra">'+field('timber','標高 2,690 m の針葉樹林')+field('snowline','標高 4,638 m の岩雪境界')+'</div>'
     page+='<p>下の 6 組は M5 と M6 の地形を同じ位置から撮影したものです。目の高さは 1.60 m、焦点距離は 22 mm。山肌と氷河、案内板、雲海の変化を比べてください。写真を選ぶと原寸で開けます。</p>'
     for key,alt,place in [('meadow','3,569','風の草原'),('rest','3,768','CP09 のベンチ'),('saddle','4,172','分岐手前の鞍部'),('icefall','5,209','氷河の入口'),('high','7,338','稜線から見た下山路'),('crest','8,557','雲を見下ろす尾根')]:
         title=f'{place}　{alt} m'
         page+='<details><summary>'+title+'</summary><div class="extra">'+field(key,'M5　'+title,'M5ref')+field(key,'M6　'+title)+'</div></details>'
     page+='</section><h2>9 か所の観測装置　M6 の写真</h2>'+sections+'</main>'
-    page+='<footer><div class="wrap"><b>M7　/　'+rev[:10]+'</b><p>Blender では「01 Arrival」と「02 Experiment」を切り替えてください。Unity での導入と未実施の実機試験は README にまとめました。</p><a href="README.md">README</a><a href="Blender/Kagami-8849.blend">Blender</a><a href="Kagami-Worlds-Import.zip">Worlds 用データ</a><a href="QA/atlas.txt">地図の検査</a><a href="QA/forks.txt">分岐の検査</a><a href="QA/rests.txt">休憩所の検査</a><a href="QA/approach.txt">導線検査</a><a href="QA/beacons.txt">光通信の検査</a><a href="QA/cost.txt">描画量の推計</a></div></footer></html>'
-    assert page.count('<img ')==46 and page.count('<article ')==10
+    page+='<footer><div class="wrap"><b>M8　/　'+rev[:10]+'</b><p>Blender では「01 Arrival」と「02 Experiment」を切り替えてください。Unity での導入と未実施の実機試験は README にまとめました。</p><a href="README.md">README</a><a href="Blender/Kagami-8849.blend">Blender</a><a href="Kagami-Worlds-Import.zip">Worlds 用データ</a><a href="QA/crossings.txt">梯子の検査</a><a href="QA/atlas.txt">地図の検査</a><a href="QA/forks.txt">分岐の検査</a><a href="QA/rests.txt">休憩所の検査</a><a href="QA/approach.txt">導線検査</a><a href="QA/beacons.txt">光通信の検査</a><a href="QA/cost.txt">描画量の推計</a></div></footer></html>'
+    assert page.count('<img ')==50 and page.count('<article ')==11
     for link in re.findall('(?:src|href)="([^"]+)"',page):
         if link.startswith('#'):assert f'id="{link[1:]}"' in page
         else:assert link in data

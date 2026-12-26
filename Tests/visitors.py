@@ -81,3 +81,12 @@ corners=[v.co.copy() for v in sheet.data.vertices]
 assert abs((sum(corners,Vector())*.25-cam.location).length-.82242)<.002
 assert project(cam,corners)>375
 print('PASS nine topographic boards and a CP14 field chart at 1.60 m. Framing only.')
+# All crossing cameras stand on the actual final approaches.
+for key,cp,end in [('bridge',17,'A'),('return',17,'B'),('cliff',19,'A'),('lip',19,'B')]:
+    cam=s.objects['%02d • '%cp+key]
+    pad,=[o for o in s.objects if o.name.startswith('Pass%d%s_'%(cp,end))]
+    path=BVHTree.FromPolygons([v.co[:] for v in pad.data.vertices],[list(f.vertices) for f in pad.data.polygons])
+    distance=path.ray_cast(cam.location,Vector((0,0,-1)),1.7)[3]
+    assert distance and abs(distance-1.60)<.002,(cam.name,distance)
+    print('PASS',cam.name,'height %.3f m'%distance)
+print('PASS four landing camera heights on matching mesh triangles.')
