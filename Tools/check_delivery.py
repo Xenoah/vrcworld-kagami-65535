@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M32 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M33 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M32.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M33.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -195,19 +195,26 @@ def check(source, expected=None):
     assert b'PASS 60 anti-slip pads' in data['QA/crossings.txt']
     assert b'PASS midspan 1.60 m' in data['QA/blender.txt']
     assert b'PASS one CP17 group for 10 crevasse bands' in data['QA/entry.txt']
-    for switch in ['icefield','sample','across','behind']:
+    assert b'PASS 264 delayed return inputs' in data['QA/entry.txt']
+    assert b'PASS 3168 local ladder legends' in data['QA/entry.txt']
+    assert b'PASS 6 desktop and seated VR projections' in data['QA/blender.txt']
+    assert b'DOWN   12 / 24|R TAP   NEXT|HOLD 0.8s   BACK' in data['QA/vrdown.tsv']
+    for i in range(24):
+        pose=data['QA/Positions/step%02d.tsv'%i]
+        assert (b'K   EXIT|L   BACK' if i==23 else b'K   NEXT|L   BACK') in pose
+    for switch in ['icefield','sample','across','behind','steps']:
         assert data['index.html'].count(('name="'+switch+'" type="radio"').encode())==2
-    assert len(images)==52 and images==expected_images
+    assert len(images)==54 and images==expected_images
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
-        assert struct.unpack('>II', raw[16:24]) == ((1920,1080) if '-M32-' in key or '-M31-' in key or '-M30-' in key or key.endswith('M29-icefall.png') or '-M28-' in key or '-M27-' in key or '-M26-' in key or '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
+        assert struct.unpack('>II', raw[16:24]) == ((1920,1080) if '-M33-' in key or '-M32-' in key or '-M31-' in key or '-M30-' in key or key.endswith('M29-icefall.png') or '-M28-' in key or '-M27-' in key or '-M26-' in key or '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
         assert data['index.html'].count(('src="' + key + '"').encode()) == 1
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     assert data['index.html'].count(b'<svg ')==11
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 3, 9 sites, 52 Cycles views, 11 charts, 25 states, guide and Worlds payload')
+    print('Verified route 3, 9 sites, 54 Cycles views, 11 charts, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)
