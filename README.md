@@ -1,8 +1,8 @@
 # 鏡岳自然技術公園　KAGAMI 65535　山頂 6,553.5 m
 
-**第 3 ルート　M39**　標高 2,449 m の鏡湖から山頂 6,553.5 m まで、高低差 4,104.5 m、斜面に沿った本線 24 km の VRChat 向け制作プロジェクトです。直前のコースは [第 2 ルート最終版](https://github.com/Xenoah/vrcworld-kagami-8849/tree/27eaf2966e97a46e3dfb69226ff8bbdaf1fa201d) に保存しました。旧名称の KAGAMI 8849 は [以前の標高を使う版](https://github.com/Xenoah/vrcworld-kagami-8849/tree/51d388fff9ee61eb92506f8cb77320d78828ee34) に残っています。
+**第 3 ルート　M39**　標高 2,449 m の鏡湖から山頂 6,553.5 m まで、高低差 4,104.5 m、斜面に沿った本線 24 km の VRChat 向け制作プロジェクトです。直前のコースは [第 2 ルート最終版](https://github.com/Xenoah/vrcworld-kagami-65535/tree/27eaf2966e97a46e3dfb69226ff8bbdaf1fa201d) に保存しました。旧名称の KAGAMI 8849 は [以前の標高を使う版](https://github.com/Xenoah/vrcworld-kagami-65535/tree/51d388fff9ee61eb92506f8cb77320d78828ee34) に残っています。
 
-沢と斜面を回り、氷河と鞍部を経て東稜から山頂へ向かいます。実山の徒歩道を調べ、短い折り返しを滝の上と上部岩場にまとめました。最長の直線帯は 1,170 m から 305 m になりました。[旧版・富士山・槍沢との比較と出典](https://github.com/Xenoah/vrcworld-kagami-8849/blob/main/Tools/Route-study.md) に計測方法を記載しました。制作一式では `Source/Tools/Route-study.md` に収録しています。
+沢と斜面を回り、氷河と鞍部を経て東稜から山頂へ向かいます。実山の徒歩道を調べ、短い折り返しを滝の上と上部岩場にまとめました。最長の直線帯は 1,170 m から 305 m になりました。[旧版・富士山・槍沢との比較と出典](https://github.com/Xenoah/vrcworld-kagami-65535/blob/main/Tools/Route-study.md) に計測方法を記載しました。制作一式では `Source/Tools/Route-study.md` に収録しています。
 
 本線を空間距離 2.5 m ごとに積分した水平距離は約 23,578.43 m です。Unity 用の 32 枚の歩行面を単精度で測ると合計 23,999.999655 m、最大傾斜は約 18.77° です。標高は Unity の Y に 5,649 m を加えた値です。PC 版を優先しています。
 
@@ -16,7 +16,7 @@
 
 ## M39　仲間の位置を立体地図で見る
 
-[保存した M38](https://github.com/Xenoah/vrcworld-kagami-8849/tree/2aa03a2247d6adf430c3e1ad8fc38d0e52f58856) から、携帯地図に同一インスタンスの参加者を表示する機能を追加しました。導入用の `Kagami-Worlds-M39.zip` は 43 ファイルと説明書、照合用の SHA256.json を含みます。以前のシーンや進捗キーは書き換えません。下記の「Worlds プロジェクトへの導入」で新しいシーンを生成してください。
+[保存した M38](https://github.com/Xenoah/vrcworld-kagami-65535/tree/2aa03a2247d6adf430c3e1ad8fc38d0e52f58856) から、携帯地図に同一インスタンスの参加者を表示する機能を追加しました。導入用の `Kagami-Worlds-M39.zip` は 43 ファイルと説明書、照合用の SHA256.json を含みます。以前のシーンや進捗キーは書き換えません。下記の「Worlds プロジェクトへの導入」で新しいシーンを生成してください。
 
 | 操作 | デスクトップ | VR |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ CP27 から CP29 の 1.5 km ではキャンプ前後を除いて両側の線が�
 
 CP20 の SKY / SHADE で遮光板を閉じると、北斗七星の模型に暗い星が加わります。柄の先から 2 番目のミザールの左上にあるアルコルです。右の円で M と A の間隔を 16 倍に拡大して確認できます。もう一度押すと元に戻ります。他の人の操作とは独立しています。
 
-- M35 で無作為な配置をやめ、J2000 の星の座標から投影しました。ミザール A とアルコルの見かけの間隔は約 11.81 分角です。星の大きさや、暗い星が見える条件は模型用に調整しています。[星表の出典と投影の説明](https://github.com/Xenoah/vrcworld-kagami-8849/blob/main/Tools/Star-chart.md) は一式の `Source/Tools/Star-chart.md` にもあります。
+- M35 で無作為な配置をやめ、J2000 の星の座標から投影しました。ミザール A とアルコルの見かけの間隔は約 11.81 分角です。星の大きさや、暗い星が見える条件は模型用に調整しています。[星表の出典と投影の説明](https://github.com/Xenoah/vrcworld-kagami-65535/blob/main/Tools/Star-chart.md) は一式の `Source/Tools/Star-chart.md` にもあります。
 - Mono で遮光板の状態 25 件を確認し、Blender で 55 視点から開閉両方の表示へ 4,950 本の視線を検査しました。主星と補助図の遮蔽を調べる幾何検査です。表示文字、他の人、VR の両眼での読みやすさは実機で確認してください。
 - M35 では M34 から星図の三角形が 90 枚減り、Park 全体で 1,770,625 枚、頂点は 1,334,322 個です。Unity が追加する星は 31 個から 2 個に減りました。画面内の実際の描画回数やフレーム時間は未測定です。
 - `PORTFOLIO=1 WIDTH=1920 SAMPLES=20 blender -b --factory-startup --disable-autoexec work/study38/Kagami-6553p5.blend --python-exit-code 1 -P Generator/gallery.py -- stars skyopen` で、同じカメラから遮光板の両状態を撮影します。
