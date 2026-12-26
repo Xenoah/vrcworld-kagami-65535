@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study12')
+out=root/'work'/os.getenv('SHOOT','study13')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -54,7 +54,7 @@ wire(sky,0,veil,2);wire(veil,0,bg,0)
 sun=bpy.data.lights.new('West light','SUN');sun.energy=4.6;sun.angle=.065;sun.color=(1,.72,.46)
 obj=link(bpy.data.objects.new('Sun',sun),'Light')
 obj.rotation_euler=Vector((.35,.56,-.98)).to_track_quat('-Z','Y').to_euler()
-def mountain(bs,add,wire,c):
+def mountain(bs,add,wire,c,tread=False):
     """Mottled height zones, exposed rock on steep faces and distance haze."""
     g=add('NewGeometry')
     def op(mode,a,b):
@@ -104,6 +104,60 @@ def mountain(bs,add,wire,c):
     base=mix(.82,tint,shade,'MULTIPLY')
     mottled=color(fine,[(.26,'5F5348'),(.66,'FFFFFF')])
     base=mix(.58,base,mottled,'MULTIPLY')
+    if tread:
+        # The same three fields and edge weights as the Unity material.
+        # Rebuild the C# layout's signed profile at every pair of walk vertices.
+        import numpy as np
+        image=bpy.data.images.new('KAGAMI • trail field',512,512,alpha=True)
+        image.alpha_mode='CHANNEL_PACKED'
+        image.colorspace_settings.name='Non-Color'
+        raw=np.fromfile(root/'Unity/Assets/Kagami/Editor/Strata.bytes',np.uint8)
+        assert len(raw)==512*512*4
+        image.pixels.foreach_set(raw.astype('f')/255.)
+        image.update();image.pack()
+
+        def plus(a,b):return op('ADD',a,b)
+        def times(a,b):return op('MULTIPLY',a,b)
+        def axes(x,y):
+            v=add('CombineXYZ')
+            wire(*x,v,0);wire(*y,v,1)
+            tile=add('TexImage');tile.image=image;tile.extension='REPEAT';tile.interpolation='Linear'
+            wire(v,0,tile,0)
+            sample=add('SeparateXYZ');wire(tile,'Color',sample,0)
+            return (sample,0),(sample,1),(tile,'Alpha')
+        def smooth(value,lo,hi):
+            t=add('MapRange');t.interpolation_type='SMOOTHSTEP';t.clamp=True
+            for i,v in enumerate((value,lo,hi)):
+                if isinstance(v,tuple):wire(*v,t,i)
+                else:t.inputs[i].default_value=v
+            return t,'Result'
+        def shift(source,factor):return times(plus(source,-.5),factor)
+
+        coord=add('SeparateXYZ');wire(g,'Position',coord,0)
+        x,z,y=(coord,0),(coord,1),(coord,2)
+        a=times(plus(x,times(y,.191)),.073)
+        b=times(plus(z,times(y,-.294)),.073)
+        big,_,_=axes(times(a,.039),times(b,.039))
+        spot,grey,_=axes(times(plus(times(a,.72),times(b,-.69)),.226),
+                         times(plus(times(b,.72),times(a,.69)),.226))
+        red,grit,lichen=axes(times(plus(x,times(y,.051)),.219),
+                             times(plus(z,times(y,-.087)),.219))
+        uv=add('UVMap');uv.uv_map='Trail'
+        profile=add('SeparateXYZ');wire(uv,0,profile,0)
+        wear=(profile,1)
+        edge=plus(plus(.43,times(wear,.34)),plus(shift(spot,.43),plus(shift(red,.31),shift(lichen,.14))))
+        edge=op('MINIMUM',.83,op('MAXIMUM',.34,edge))
+        side=op('ABSOLUTE',(profile,0),0)
+        shoulder=smooth(side,plus(edge,-.17),plus(edge,.157))
+        packed=times(op('SUBTRACT',1.,shoulder),plus(.69,times(.292,wear)))
+        elevation=plus(plus(y,5649),plus(shift(big,176),shift(grey,59)))
+        soil=rgb('7A5135')
+        for lo,hi,paint in [(2600,3330,'A2815C'),(3350,3840,'5F5F5D'),(3930,4520,'78909A'),(4530,6400,'B4C8D6')]:
+            soil=mix(smooth(elevation,lo,hi),soil,rgb(paint))
+        flecks=smooth(grit,.74,.96)
+        tone=plus(plus(.61,times(red,.35)),plus(times(.24,grit),plus(times(.17,lichen),times(.26,flecks))))
+        base=mix(packed,base,mix(1.,soil,tone,'MULTIPLY'))
+        bs.inputs['Roughness'].default_value=.83
     wire(*base,bs,'Base Color')
     for field,distance,strength in [(middle,1.13,.43),(fine,.094,.66)]:
         b=add('Bump')
@@ -112,6 +166,11 @@ def mountain(bs,add,wire,c):
         wire(*field,b,'Height')
         if field==fine:wire(layer,0,b,'Normal')
         layer=b
+    if tread:
+        chip=add('Bump')
+        chip.inputs['Distance'].default_value=.013;chip.inputs['Strength'].default_value=.51
+        wire(*grit,chip,'Height');wire(layer,0,chip,'Normal')
+        layer=chip
     wire(layer,0,bs,'Normal')
     cam=add('CameraData')
     mist=op('MINIMUM',op('MULTIPLY',(cam,'View Distance'),.000029),.29)
@@ -123,6 +182,7 @@ def shader(col,name):
     kind='gravel' if name.startswith('Deck_') else 'meadow' if name.startswith('Meadow') else 'ice' if name.startswith(('Glacier','Lab16','IceCut')) and col not in ['CA873D','193643','884932','384853','FFCC7B','FF691D','F2F6F8'] else 'water' if name=='Lake' else 'wood' if col in ['9B6245','AC7953','A26B48','B27D55','955B3D','884932'] else 'relief' if name.startswith(('Massif','Skirt','Flora','Ridge')) else 'solid'
     alpine=name.startswith(('Ridge','Skirt','Massif','Berm','Byway','Pass','Rampart','Scarp','Crags','Backbank','Horizon')) or (name.startswith('Deck_') and col=='706E64')
     if alpine:kind='alpine'
+    if name.startswith(('Deck_','Byway','Pass')):kind,col='tread','93603B'
     if name.startswith('Falls_') and col in ('87CEDE','9CCFDE','C3EBF5','DAF5FF'):kind='cascade'
     if name.startswith('Falls_') and col in ('354841','364143','2A4840','505C52','567643'):kind='relief'
     if (kind,col) in materials:return materials[(kind,col)]
@@ -147,8 +207,8 @@ def shader(col,name):
     if kind=='ice':
         inp['Roughness'].default_value=.32;inp['Metallic'].default_value=.085
         inp['Subsurface Weight'].default_value=.085
-    if kind=='alpine':
-        mountain(bs,add,wire,c)
+    if kind in ('alpine','tread'):
+        mountain(bs,add,wire,c,kind=='tread')
     if kind in ('wood','water','relief','meadow','gravel','ice','cascade'):
         coords=add('TexCoord');scale=add('VectorMath',operation='MULTIPLY')
         scale.inputs[1].default_value={'cascade':(3.6,3.6,.31),'wood':(1,17,11),'water':(.31,1.2,.4),'relief':(.055,.055,.06),'meadow':(.58,.55,.68),'gravel':(1.24,1.24,.77),'ice':(.73,.73,2.85)}[kind]
@@ -209,6 +269,21 @@ with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
         mesh.from_pydata(verts,[],faces);mesh.update()
         mesh.materials.append(shader(col,name))
         key=name.split('_')[0].rstrip('0123456789')
+        if name.startswith(('Deck_','Byway','Pass')):
+            # Keep one UV pair per loop; use only the vertex index to
+            # determine which side of the trail it belongs to.
+            normal=.76 if name.startswith('Deck_') and col!='706E64' else .14
+            amount=[]
+            for a,b in zip(verts[::2],verts[1::2]):
+                half=.5*math.dist(a,b)
+                u=min(1.,max(0.,(half-2.7)/1.9))
+                amount.append(normal+(1.-normal)*u*u*(3.-2.*u))
+            assert len(amount)*2==len(mesh.vertices)
+            layer=mesh.uv_layers.new(name='Trail')
+            for loop in mesh.loops:
+                j=loop.vertex_index
+                layer.data[loop.index].uv=(1 if j%2 else -1,amount[j//2])
+            for poly in mesh.polygons:poly.use_smooth=True
         if key.startswith('Ridge'):key='Ridge'
         o=link(bpy.data.objects.new(name,mesh),key)
         if key in ('Massif','Lake','Skirt','Ridge','CloudBelt','Cloud','Crags','Horizon','Backbank','Berm','Byway'):

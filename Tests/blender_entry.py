@@ -28,6 +28,30 @@ with Path('Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
         assert meshes[name].matrix_world.is_identity,name
         checked+=1;vertices+=n;triangles+=k
 assert checked==sum(1 for o in meshes.values() if not any(c.name in ('01 Arrival','02 Experiment','03 Field chart','04 Rung 12','05 Rung chart') for c in o.users_collection))
+tread={}
+with Path('work/treads.tsv').open() as stream:
+    for name,index,value in csv.reader(stream,delimiter='\t'):
+        seq=tread.setdefault(name,[])
+        assert int(index)==len(seq)
+        seq.append(float(value))
+assert len(tread)==39
+used=set()
+for name,wear in tread.items():
+    m=meshes[name].data
+    used.add(m.materials[0].name)
+    vals=np.empty(len(m.loops)*2,np.float32)
+    m.uv_layers['Trail'].data.foreach_get('uv',vals)
+    indices=np.array([loop.vertex_index for loop in m.loops])
+    assert np.array_equal(vals[::2],2*(indices%2)-1)
+    assert np.allclose(vals[1::2],np.asarray(wear)[indices//2],atol=1e-6)
+assert used=={'tread 93603B'}
+tile=bpy.data.images['KAGAMI • trail field']
+assert tile.packed_file and tile.colorspace_settings.name=='Non-Color' and tile.alpha_mode=='CHANNEL_PACKED'
+values=np.empty(512*512*4,np.float32)
+tile.pixels.foreach_get(values)
+raw=np.fromfile('Unity/Assets/Kagami/Editor/Strata.bytes',np.uint8)
+assert np.array_equal(np.rint(values*255),raw),'packed field bytes'
+print('PASS 39 walking surfaces share one tread material with matching coordinates and all four packed channels.')
 # Reopen the actual corner normals. Blender encodes custom normals at
 # finite precision. Compare them with the shared grid used by the importer.
 dem=np.full((1131,291),np.nan)
