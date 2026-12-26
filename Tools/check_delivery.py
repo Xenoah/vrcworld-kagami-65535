@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 8849 M9 archive using the Python standard library.
+"""Read-only check of a KAGAMI 8849 M10 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M9.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M10.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -64,6 +64,11 @@ def check(source, expected=None):
     assert b'PASS 2673 camp choices, 1224 returns' in data['QA/entry.txt']
     assert b'PASS 33 CP symbols' in data['QA/atlas.txt']
     assert b'NEAR CP14' in data['QA/pocket.tsv']
+    assert b'MAIN   /   UP AHEAD   /   CP15 ~750 m' in data['QA/pocket.tsv']
+    assert b'PASS 9880 trail readings, 32 pre-gate readings' in data['QA/entry.txt']
+    assert b'PASS 1325 distinct 16-bit meshes' in data['QA/entry.txt']
+    assert b'PASS 446 pairs of terrain-rooted trees' in data['QA/trees.txt']
+    assert b'PASS two signal rounds' in data['QA/mono.txt']
     assert b'PASS 132 crossings' in data['QA/entry.txt']
     assert b'PASS 4 shared approaches' in data['QA/crossings.txt']
     assert b'PASS four landing camera heights' in data['QA/blender.txt']
@@ -78,8 +83,8 @@ def check(source, expected=None):
     assert sha(data['Design/Route.csv']) == '60d8d05d2a24bcc893a33ce2e08c4acba74a0961d8b758d01b6840fff6085196'
     assert b'kagami_route2_6553p5_highest' in assets['Assets/Kagami/KagamiLog.cs']
     images = {key for key in data if key.endswith('.png')}
-    expected_images = {'Blender/Views/Kagami-M9-'+key+'.png' for key in VIEWS}
-    expected_images.update(['QA/Kagami-M9-auto.png', 'QA/Kagami-M9-reply.png'])
+    expected_images = {'Blender/Views/Kagami-M10-'+key+'.png' for key in VIEWS}
+    expected_images.update(['QA/Kagami-M10-auto.png', 'QA/Kagami-M10-reply.png'])
     assert len(images)==27 and images==expected_images
     for key in images:
         raw = data[key]
@@ -89,7 +94,7 @@ def check(source, expected=None):
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     for status in ['auto', 'reply']:
-        name = 'QA/Kagami-M9-' + status + '.png'
+        name = 'QA/Kagami-M10-' + status + '.png'
         assert struct.unpack('>II', data[name][16:24]) == (1920, 1080)
         assert ('href="' + name + '"').encode() in data['index.html']
     assert b'PASS paired Cycles frames' in data['QA/photometry.txt']

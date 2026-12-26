@@ -1,4 +1,4 @@
-"""Create the offline M9 field guide from the R2 route and Cycles views."""
+"""Create the offline M10 field guide from the R2 route and Cycles views."""
 import csv
 from html import escape
 import io
@@ -72,7 +72,7 @@ def field_guide(data,rev):
     seen=set()
     def photo(name,caption):
         qa=name in ['auto','reply']
-        path=('QA/' if qa else 'Blender/Views/')+'Kagami-M9-'+name+'.png'
+        path=('QA/' if qa else 'Blender/Views/')+'Kagami-M10-'+name+'.png'
         assert path in data and name not in seen
         seen.add(name)
         w,h=(1920,1080) if qa else (1280,720)
@@ -89,9 +89,9 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 02　 ·　 M9</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 02　 ·　 M10</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
-<p>画像はすべて新しい標高で撮影した Blender Cycles のレンダーです。Unity と VRChat での動作確認はこれからです。</p>
+<p>写真はすべて標高を変更した地形の Blender Cycles レンダーです。観測や道の写真 25 枚はノイズを低減し、光点の検査 2 枚は処理を分けています。Unity と VRChat での動作確認はこれからです。</p>
 </div>{photo('crest','本線 22.925 km 地点から眺める雪の稜線')}</div>
 <nav aria-label="目次"><a href="#profile">行程</a><a href="#map">地図と移動</a><a href="#trail">沿道と分岐</a><a href="#ladder">梯子</a><a href="#labs">9 つの観測地点</a><a href="#signal">光の返信</a><a href="#files">導入と検査</a></nav>
 </div></header><main><div class="facts"><div>出発<strong>2,449 m</strong></div><div>到着<strong>6,553.5 m</strong></div><div>高低差<strong>4,104.5 m</strong></div><div>本線の長さ<strong>24.00 km</strong></div></div>
@@ -119,8 +119,10 @@ def field_guide(data,rev):
 <p>地形図は右が北です。橙が現在地、水色が選んだキャンプです。PREV と NEXT で行き先を選び、OPEN を確かめて WARP を押すと自分だけが移動します。未訪問先の LOCKED、現在地の HERE、読み込み中の LOADING では動きません。</p>'''
     page+=pair(('map00','登山口で最初の行き先を確認'),('open08','風の草原で訪問済みのキャンプを選ぶ'))
     page+='''<h3>携帯地図を開く</h3>
-<p>正面に空間がある所で、PC は J キー、VR は左グリップを 0.42 秒以内に 2 回押します。キャンプの MAP からも開けます。NEAR は最寄りの地点、BEST は最高到達地点です。同じ操作で閉じるか、表示した所から 3 m を超えて離れると閉じます。</p>'''
-    page+=pair(('pocket','CP14　最寄りの番号と現在の標高'),('map32','CP32　鏡湖まで戻る行き先を確認'))
+<p>正面に空間がある所で、PC は J キー、VR は左グリップを 0.42 秒以内に 2 回押します。キャンプの MAP からも開けます。NEAR は最寄りの地点、BEST は最高到達地点です。同じ操作で閉じるか、表示した所から 3 m を超えて離れると閉じます。</p>
+<p>緑の欄に道の名前、登り方向、次の CP までの概算距離が出ます。下の写真は本線で、正面が登り、CP15 まで約 750 m です。UP の後の AHEAD は前、LEFT は左、RIGHT は右、BEHIND は後ろを示します。下山中も登り方向を示します。</p>
+<p>分岐に入ると A〜E の道名に変わり、合流後の距離も含めて表示します。梯子のそばで USE AT LIP が出たら足場のボタンを使います。CHECK MARKERS が出たときは、周囲の道標を確認してください。地図を見ても到達記録は変わりません。</p>'''
+    page+=pair(('pocket','CP14　標高と次の地点への道案内'),('map32','CP32　鏡湖まで戻る行き先を確認'))
     page+='''<h3>再参加と落下復帰</h3>
 <p>再参加時は鏡湖から始まります。保存記録の読み込み後に RESUME を選ぶと、順に通過した最高地点に戻れます。第 2 ルートの記録は旧版と別に保存します。キャンプ間の移動と梯子の使用で最高到達地点は変わりません。落下時は最後の有効な地点や梯子の足場へ戻ります。</p></section>'''
     page+='''<section id="trail"><div class="stamp">03　 /　 THE TRAIL</div><h2>林縁から雪の稜線へ</h2>
@@ -155,10 +157,10 @@ def field_guide(data,rev):
 <section id="files"><div class="stamp">07　 /　 WORKSHOP</div><h2>制作データを開く</h2>
 <p>まず <a href="README.md">導入手順</a> を確認します。新しい Worlds プロジェクトには <a href="Kagami-Worlds-Import.zip">インポート用 ZIP</a> の Assets/Kagami を展開します。既存の Unity を終了したり、別のプロジェクトの上に展開したりしないでください。</p>
 <p><a href="Blender/Kagami-6553p5.blend">Blender ファイル</a> には 84 台のカメラがあります。展示を切り替えるときは「01 Arrival」と「02 Experiment」の片方だけを表示します。</p>
-<p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
+<p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)|{'auto','reply'}
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 8849　 /　 M9　 /　 ROUTE 2</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 8849　 /　 M10　 /　 ROUTE 2</div>
 <p>作品識別名の数字は旧版に由来します。この版の山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')
