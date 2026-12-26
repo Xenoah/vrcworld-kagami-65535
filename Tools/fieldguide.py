@@ -1,4 +1,4 @@
-"""Create the offline M11 field guide from the R2 route and Cycles views."""
+"""Create the offline M12 field guide from the R2 route and Cycles views."""
 import csv
 from html import escape
 import io
@@ -6,7 +6,7 @@ import re
 
 VIEWS = ('begin lab00 lab04 lab08 lab12 lab16 lab20 lab24 lab28 lab32 direct relay meadow '
          'register32 map32 crest icefall pocket bridge cliff map00 open08 junction snowline timber '
-         'return lip cedar spray wildflower windsock blueice moraine').split()
+         'return lip cedar spray wildflower windsock blueice moraine steps rung rungmap rungout').split()
 
 STYLE = """
 :root{color-scheme:light;--ink:#123435;--green:#135956;--paper:#f6f4ec;--orange:#f8ab5a;--rust:#914009;--line:#c9d3ca}
@@ -73,7 +73,7 @@ def field_guide(data,rev):
     seen=set()
     def photo(name,caption):
         qa=name in ['auto','reply']
-        path=('QA/' if qa else 'Blender/Views/')+'Kagami-M11-'+name+'.png'
+        path=('QA/' if qa else 'Blender/Views/')+'Kagami-M12-'+name+'.png'
         assert path in data and name not in seen
         seen.add(name)
         w,h=1920,1080
@@ -90,9 +90,9 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 02　 ·　 M11</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 02　 ·　 M12</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
-<p>本線 24 km の途中で見つかる観測装置と寄り道を、Blender Cycles で撮影しました。風景と操作の写真 33 枚、光の比較 2 枚はいずれも 1,920 × 1,080 です。Unity と VRChat での動作は未確認です。</p>
+<p>本線 24 km の途中で見つかる観測装置と寄り道を、Blender Cycles で撮影しました。風景と操作の写真 37 枚、光の比較 2 枚はいずれも 1,920 × 1,080 です。Unity と VRChat での動作は未確認です。</p>
 </div>{photo('crest','本線 22.925 km 地点から眺める雪の稜線')}</div>
 <nav aria-label="目次"><a href="#profile">行程</a><a href="#map">地図と移動</a><a href="#trail">沿道と分岐</a><a href="#ladder">梯子</a><a href="#labs">9 つの観測地点</a><a href="#signal">光の返信</a><a href="#files">導入と検査</a></nav>
 </div></header><main><div class="facts"><div>出発<strong>2,449 m</strong></div><div>到着<strong>6,553.5 m</strong></div><div>高低差<strong>4,104.5 m</strong></div><div>本線の長さ<strong>24.00 km</strong></div></div>
@@ -137,10 +137,18 @@ def field_guide(data,rev):
 <section id="ladder"><div class="stamp">04　 /　 CROSSINGS</div><h2>水色の三本線が梯子への目印</h2>
 <p>橙の本線は徒歩で通れます。梯子は任意の別ルートです。分岐は CP 通過から約 100 m 先、合流は次の CP の約 100 m 手前です。どちらもボタンを押した本人だけが移動します。実際の登山方法を解説する展示ではありません。</p>'''
     page+=pair(('bridge','D　CP17 の先を左へ。9.30 m の梯子橋を渡るか、両岸の CROSS で対岸へ。'),
-               ('cliff','E　CP19 の先を右へ。岩壁の高さは 7.20 m。UP で上に、DOWN で下の足場に移動します。'))
+               ('cliff','E　CP19 の先を右へ。岩壁の高さは 7.20 m。緑が一段ずつの移動、橙が上下の即時移動です。'))
     page+=pair(('return','D　上り側から振り返った橋。対岸の水色の標識を探してください。'),
-               ('lip','E　上の足場から見る岩壁。下りるときは DOWN を使います。'))
-    page+='''</section><section id="labs"><div class="stamp">05　 /　 FIELD STATIONS</div>
+               ('lip','E　上の足場から見る岩壁。ここから 24 STEP で下りるか、DOWN で下の足場へ移れます。'))
+    page+='''<h3>E　自分のペースで 24 段を上り下りする</h3>
+<p>緑の 24 STEP を選ぶと、最初の段で岩壁に向きます。1 段の高さは 30 cm。止まっている間は進みません。最終段でもう一度操作すると反対側の足場に移ります。</p>
+<div class="half"><article><h3>デスクトップ</h3><p><strong>K</strong> で 1 段、<strong>L</strong> で出発側へ戻ります。地図は <strong>J</strong> で開閉します。</p></article>
+<article><h3>VR</h3><p><strong>右グリップ</strong>を短く握って離すと 1 段進みます。0.8 秒以上握って離すと出発側に戻ります。地図は左グリップを 2 回握ります。</p></article></div>'''
+    page+=pair(('steps','下の足場。ボタンを選ぶまで移動は始まりません。'),
+               ('rung','上りの 12 段目。左の表示に下から数えた段番号が出ます。'))
+    page+=pair(('rungmap','12 段目で右を向いて地図を開いたところ。次の段へ進むと閉じます。'),
+               ('rungout','同じ足場から振り返った眺め。地図と足場は自分だけに表示されます。'))
+    page+='''<p>画像は C# の操作試験の配置を Blender に読み込んだものです。実機での足場への接地と視点移動は未検証です。</p></section><section id="labs"><div class="stamp">05　 /　 FIELD STATIONS</div>
 <h2>9 つのキャンプで試すこと</h2><p>操作する場所に照準を合わせ、操作案内を確認してください。以下はオフラインの C# 試験で各装置を動かし、その結果をもとに配置した展示です。画像を選ぶと元の大きさで開きます。</p>'''
     for k,(name,title,body) in enumerate(labels):
         i=k*4
@@ -172,7 +180,7 @@ def field_guide(data,rev):
 <p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/hillside.txt">斜面の境界</a>　<a href="QA/seracs.txt">氷の柱</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)|{'auto','reply'}
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 8849　 /　 M11　 /　 ROUTE 2</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 8849　 /　 M12　 /　 ROUTE 2</div>
 <p>作品識別名の数字は旧版に由来します。この版の山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')

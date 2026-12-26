@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 8849 M11 archive using the Python standard library.
+"""Read-only check of a KAGAMI 8849 M12 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M11.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M12.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -90,9 +90,14 @@ def check(source, expected=None):
     assert sha(data['Design/Route.csv']) == '60d8d05d2a24bcc893a33ce2e08c4acba74a0961d8b758d01b6840fff6085196'
     assert b'kagami_route2_6553p5_highest' in assets['Assets/Kagami/KagamiLog.cs']
     images = {key for key in data if key.endswith('.png')}
-    expected_images = {'Blender/Views/Kagami-M11-'+key+'.png' for key in VIEWS}
-    expected_images.update(['QA/Kagami-M11-auto.png', 'QA/Kagami-M11-reply.png'])
-    assert len(images)==35 and images==expected_images
+    assert b'PASS approach and three visitor views at rung 12' in data['QA/blender.txt']
+    assert b'UP 12 OF 24' in data['QA/climbmap.tsv']
+    for i in range(24):
+        pose=data['QA/Positions/step%02d.tsv'%i]
+        assert pose.count(b'Foot plate')==1 and ('UP   %d / 24'%(i+1)).encode() in pose
+    expected_images = {'Blender/Views/Kagami-M12-'+key+'.png' for key in VIEWS}
+    expected_images.update(['QA/Kagami-M12-auto.png', 'QA/Kagami-M12-reply.png'])
+    assert len(images)==39 and images==expected_images
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
@@ -101,12 +106,12 @@ def check(source, expected=None):
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     for status in ['auto', 'reply']:
-        name = 'QA/Kagami-M11-' + status + '.png'
+        name = 'QA/Kagami-M12-' + status + '.png'
         assert struct.unpack('>II', data[name][16:24]) == (1920, 1080)
         assert ('href="' + name + '"').encode() in data['index.html']
     assert b'PASS paired Cycles frames' in data['QA/photometry.txt']
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 2, 9 sites, 33 Cycles views, 2 signal frames, 25 states, guide and Worlds payload')
+    print('Verified route 2, 9 sites, 37 Cycles views, 2 signal frames, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)

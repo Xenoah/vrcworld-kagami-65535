@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study11')
+out=root/'work'/os.getenv('SHOOT','study12')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -230,6 +230,9 @@ if state!='none':
     if state=='both':
         fixtures.install(root/'work/pocket.tsv',link,shader,'03 Field chart')
         coll['03 Field chart'].hide_viewport=coll['03 Field chart'].hide_render=True
+        for table,title in [('step11','04 Rung 12'),('climbmap','05 Rung chart')]:
+            fixtures.install(root/'work'/(table+'.tsv'),link,shader,title)
+            coll[title].hide_viewport=coll[title].hide_render=True
 points=list(csv.reader((root/'Generator/Stations.csv').open()))[1:]
 def camera(name,index,pos,target,lens):
     row=list(map(float,points[index]))
@@ -311,13 +314,24 @@ if state=='both':
     for cp in (17,19):
         origin,r,f,parts=crossings.track(route,cp)
         for tag,d,x,y,pitch,lens in ([('bridge',-1,0,3.27,-.244,19),('return',1,.23,1.8,-.56,17)]
-                                 if cp==17 else [('cliff',-1,-.39,6.48,.334,13.9),('lip',1,-.24,1.66,-.84,16)]):
+                                 if cp==17 else [('cliff',-1,-.39,6.48,.334,13.9),('lip',1,-.08,3.17,-.32,17),('steps',-1,-.1,3.64,-.18,19)]):
             w=0 if d==1 else -1
             base=sum(t[w] for t in parts[(d+1)//2])*.5
             eye=Vector(base+x*r+f*y*d)+Vector((0,0,1.6))
             dest=eye-Vector(f)*d+Vector((0,0,pitch))
             shot=views[tag]=camera('%02d • '%cp+tag,cp,(0,0,1.6),(0,1,1.6),lens)
             shot.location=eye;shot.rotation_euler=(dest-eye).to_track_quat('-Z','Y').to_euler()
+    # Place the visitor on the actual centre of the plate exported from C#.
+    row=next(csv.reader((root/'work/step11.tsv').open(),delimiter='\t'))
+    assert row[1]=='Foot plate'
+    def axis(start):
+        return Vector(tuple(float(row[start+n]) for n in (0,2,1)))
+    x,up,forward=axis(5),axis(8),axis(11)
+    eye=axis(2)+up*(1.60+.5*float(row[15]))
+    for tag,direction,lens in [('rung',forward-.553*x-.41*up,16.9),
+                               ('rungmap',x-.16*up,19.0),('rungout',-forward+.18*x-.219*up,23)]:
+        shot=views[tag]=camera('19 • '+tag,19,(0,0,1.6),(0,1,1.6),lens)
+        shot.location=eye;shot.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
     views['pocket']=camera('14 • Field chart',14,(0,0,1.6),(0,.82,1.473),19)
 s.camera=views['begin']
 s.view_settings.exposure=-.25

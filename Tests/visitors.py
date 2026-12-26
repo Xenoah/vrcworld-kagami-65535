@@ -90,3 +90,24 @@ for key,cp,end in [('bridge',17,'A'),('return',17,'B'),('cliff',19,'A'),('lip',1
     assert distance and abs(distance-1.60)<.002,(cam.name,distance)
     print('PASS',cam.name,'height %.3f m'%distance)
 print('PASS four landing camera heights on matching mesh triangles.')
+# Check the close approach independently of the original four landing views.
+pad,=[o for o in s.objects if o.name.startswith('Pass19A_')]
+path=BVHTree.FromPolygons([v.co[:] for v in pad.data.vertices],[list(f.vertices) for f in pad.data.polygons])
+cam=s.objects['19 • steps']
+assert abs(path.ray_cast(cam.location,Vector((0,0,-1)),1.7)[3]-1.60)<.002
+for obj in bpy.data.collections['02 Experiment'].objects:
+    if obj.name.startswith(('Cross Pass19A','Steps Pass19A')):
+        assert project(cam,[v.co for v in obj.data.vertices])>55
+flight=bpy.data.collections['04 Rung 12']
+plate,=[o for o in flight.objects if o.name.startswith('Foot plate')]
+support=BVHTree.FromPolygons([v.co[:] for v in plate.data.vertices],[list(f.vertices) for f in plate.data.polygons])
+for key in ('rung','rungout','rungmap'):
+    eye=s.objects['19 • '+key].location
+    assert abs(support.ray_cast(eye,Vector((0,0,-1)),1.7)[3]-1.60)<.002
+for group,part,key,minimum in [('04 Rung 12','Rung gauge','rung',125),('05 Rung chart','Field chart','rungmap',370),
+                               ('05 Rung chart','Trail strip','rungmap',32)]:
+    panel,=[o for o in bpy.data.collections[group].objects if o.name.startswith(part)]
+    size=project(s.objects['19 • '+key],[v.co for v in panel.data.vertices])
+    print(part,'%.1f px'%size)
+    assert size>minimum
+print('PASS approach and three visitor views at rung 12, 1.60 m eye and chart framing.')

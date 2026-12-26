@@ -27,7 +27,7 @@ with Path('Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
         assert np.array_equal(loops.reshape(k,3),tri[:,[0,2,1]]),name
         assert meshes[name].matrix_world.is_identity,name
         checked+=1;vertices+=n;triangles+=k
-assert checked==sum(1 for o in meshes.values() if not any(c.name in ('01 Arrival','02 Experiment','03 Field chart') for c in o.users_collection))
+assert checked==sum(1 for o in meshes.values() if not any(c.name in ('01 Arrival','02 Experiment','03 Field chart','04 Rung 12','05 Rung chart') for c in o.users_collection))
 # Reopen the actual corner normals. Blender encodes custom normals at
 # finite precision. Compare them with the shared grid used by the importer.
 dem=np.full((1131,291),np.nan)
@@ -65,6 +65,24 @@ field=bpy.data.collections['03 Field chart']
 assert field.hide_render and field.hide_viewport and len(field.objects)==6
 assert any(o.type=='FONT' and o.data.body.startswith('NEAR CP14') for o in field.objects)
 assert any(o.type=='FONT' and o.data.body=='MAIN   /   UP AHEAD   /   CP15 ~750 m' for o in field.objects)
+for table,title in [('step11','04 Rung 12'),('climbmap','05 Rung chart')]:
+    c=bpy.data.collections[title]
+    assert c.hide_viewport and c.hide_render and len(c.objects)==6
+    with Path('work/'+table+'.tsv').open() as source:
+        rows=list(csv.reader(source,delimiter='\t'))
+    for row in rows:
+        pos=np.array([float(row[k]) for k in (2,4,3)])
+        if row[0]=='text':
+            assert any(o.type=='FONT' and o.data.body==row[18].replace('|','\n') and
+                       np.linalg.norm(np.array(o.location)-pos)<.001 for o in c.objects)
+        else:
+            box,=[o for o in c.objects if o.type=='MESH' and o.name.startswith(row[1]) and
+                  np.linalg.norm(np.array([tuple(v.co) for v in o.data.vertices]).mean(axis=0)-pos)<.001]
+            points=np.array([tuple(v.co) for v in box.data.vertices])
+            assert np.linalg.norm(points.mean(axis=0)-pos)<.001
+            basis=np.array(row[5:14],float).reshape(3,3)[:,[0,2,1]]
+            dims=np.ptp((points-pos)@basis.T,axis=0)
+            assert np.allclose(dims,np.array(row[14:17],float),atol=.001)
 assert scene.camera.name=='00 • First waypoint'
 for title,hidden in [('01 Arrival',False),('02 Experiment',True)]:
     collection=bpy.data.collections[title]
