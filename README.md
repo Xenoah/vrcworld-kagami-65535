@@ -73,11 +73,13 @@ Mono の `mcs` と `mono` が利用できる環境で、上の `package.py` ま�
 ```sh
 python Tests/import_entry.py
 python Tests/access.py
+python Tests/approach.py
 python Tests/budget.py
 ```
 
 - `import_entry.py` は作業用の空フォルダに配布 ZIP を展開し、元のファイルと一致した場合に C# 全 13 本を検査用コードと組み合わせてコンパイルします。シーン生成処理と参照検査を実行し、9 地点で操作を進め、`work/layout.tsv`、`work/active.tsv`、`work/budget.tsv` を書き出します。テスト側の物理 API は呼ぶと例外になるため、Unity PhysX の合格判定は行いません。
 - `access.py` は初期状態と操作後の各状態について、中心と左右 0.95 m の 3 列を 10 cm 間隔で調べます。操作盤や小物の向きに合わせた箱と上記の立体との交差も検査します。さらに半径 32 cm の通行範囲を測り、操作部正面 1.26 m の足元、目高 1.10 m と 1.65 m の視線も検査します。プレイヤーの動作や体格の違い、他人が遮る場合は実機検査が必要です。
+- `approach.py` は主展示 9 地点の CP 中心から操作位置までの床のつながりを、半径 32 cm、上下左右 4 方向の格子探索で調べます。床、近景の三角形の外接範囲、追加物を対象に、通常 10 cm 刻み、山頂の鏡・操作盤前は 1 cm 刻みで検査します。鏡の台座や X ボタン脇の柵は余裕が小さく、HMD での立ち位置、横移動、複数人でのすれ違いを要確認です。
 - `budget.py` は LOD バイアス 1、垂直視野 60° と 90° の仮定で、50 m ごとの 481 地点で選ばれるメッシュとレンダラーを計数します。視野外の除外前の静的な比較です。操作盤等の追加プリミティブ、パーティクル、文字、描画の結合、追加パスや影は含みません。
 - Blender の配布構成は環境変数 `FIXTURES=both`、`SHOOT=delivery4` を設定し、`blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py --` で再生成します。撮影する状態は `layout` または `active` でも指定できます。`blender -b --factory-startup --disable-autoexec work/delivery4/Kagami-8849.blend --python-exit-code 1 -P Tests/blender_entry.py` で両状態、起動時のカメラと床を確認します。
 
