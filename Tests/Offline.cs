@@ -60,10 +60,10 @@ namespace VRC.SDKBase
     public static class Utilities { public static bool IsValid(object o){return o!=null;} }
     public class VRCPlayerApi
     {
-        public bool isLocal,grounded; public Vector3 pos; public int warps;
+        public bool isLocal,grounded; public Vector3 pos; public int warps; public Quaternion facing;
         public bool IsPlayerGrounded(){return grounded;}
         public Vector3 GetPosition(){return pos;}
-        public void TeleportTo(Vector3 dest,Quaternion q){pos=dest;warps++;}
+        public void TeleportTo(Vector3 dest,Quaternion q){pos=dest;facing=q;warps++;}
     }
     public static class Networking
     {
@@ -79,8 +79,9 @@ namespace VRC.SDK3.Persistence
     public static class PlayerData
     {
         public static int saved,reads,writes;
-        public static bool TryGetInt(VRCPlayerApi p,string key,out int value){reads++;value=saved;return true;}
-        public static void SetInt(string key,int value){saved=value;writes++;}
+        public static bool available=true;
+        public static bool TryGetInt(VRCPlayerApi p,string key,out int value){if(key!="kagami_route1_highest")throw new Exception("wrong progress key");reads++;value=saved;return available;}
+        public static void SetInt(string key,int value){if(key!="kagami_route1_highest")throw new Exception("wrong progress key");saved=value;writes++;}
     }
 }
 namespace VRC.SDK3.UdonNetworkCalling

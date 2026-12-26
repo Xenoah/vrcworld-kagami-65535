@@ -395,6 +395,99 @@ public class SceneTest
                 fixedMeshes.Sum(r=>r.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3),fixedMeshes.Length));
         }
     }
+    // Test fresh local sessions against the generated gates, station poses
+    // and the actual log implementation. Persistence and teleport transport
+    // are recorder doubles. No state is written outside this process.
+    static void CheckVisits(KagamiLog original,KagamiGate[] gates)
+    {
+        var player=Networking.LocalPlayer;
+        var other=new VRCPlayerApi();
+        var points=original.stations;
+        var camp=points[0].position;
+        int recoveries=0;
+        for(int saved=0;saved<=32;saved++)
+        {
+            PlayerData.reads=PlayerData.writes=0;
+            PlayerData.saved=saved;
+            var visit=new KagamiLog{stations=points,board=original.board,resumeLamp=original.resumeLamp};
+            player.pos=camp;player.grounded=true;player.warps=0;
+            visit.OnPlayerRestored(other);
+            visit.Interact();
+            Assert(PlayerData.reads==0 && player.warps==0,"ignore remote restore");
+            visit.OnPlayerRestored(player);
+            visit.OnPlayerRestored(player);
+            Assert(player.warps==0 && PlayerData.reads==1 && PlayerData.writes==0,"no automatic return");
+            Assert(visit.resumeLamp.activeSelf==(saved>0) && !visit.AtSummit(),"local visit starts at lake");
+            if(saved>0)Assert(visit.board.text.Contains("CP "+saved+"\n"),"resume destination");
+            visit.Interact();
+            var pos=points[saved].position;
+            Assert(player.warps==(saved>0?1:0) && Vector3.Distance(player.pos,pos)<.001f,"chosen resume position");
+            if(saved>0)
+            {
+                var target=points[saved].rotation*Vector3.forward;
+                Assert(Vector3.Distance(player.facing*Vector3.forward,target)<.0001f,"resume facing");
+            }
+            Assert(visit.AtSummit()==(saved==32),"summit on request only");
+            visit.OnPlayerRespawn(other);
+            Assert(visit.AtSummit()==(saved==32),"remote respawn");
+            int lower=Math.Max(0,saved-1);
+            var next=gates[lower];next.log=visit;
+            next.OnPlayerTriggerEnter(other);
+            Assert(visit.AtSummit()==(saved==32),"ignore remote gate");
+            player.pos=points[lower].position;player.grounded=true;
+            next.OnPlayerTriggerEnter(player);next.log=original;
+            visit.CheckFooting();
+            var feet=player.pos;
+            player.grounded=false;
+            int before=player.warps;
+            player.pos.y=feet.y-6f;
+            visit.CheckFooting();
+            Assert(player.warps==before,"six metres is not over the threshold");
+            player.pos.y-=.1f;
+            visit.CheckFooting();
+            Assert(player.warps==before+1 && Vector3.Distance(player.pos,feet)<.001f,"return to latest crossed gate");
+            visit.CheckFooting();
+            Assert(player.warps==before+1 && PlayerData.saved==saved && PlayerData.writes==0,"retain highest unlock");
+            visit.OnPlayerRespawn(player);
+            player.pos=camp;
+            Assert(!visit.AtSummit(),"menu respawn clears the current summit");
+            visit.Interact();
+            Assert(Vector3.Distance(player.pos,pos)<.001f,"optional restart after menu respawn");
+            recoveries++;
+        }
+        foreach(int invalid in new[]{-1,33,int.MaxValue,16})
+        {
+            PlayerData.available=invalid!=16;
+            PlayerData.saved=invalid;PlayerData.writes=0;
+            var fresh=new KagamiLog{stations=points,board=original.board,resumeLamp=original.resumeLamp};
+            player.pos=camp;player.warps=0;player.grounded=true;
+            fresh.OnPlayerRestored(player);
+            fresh.Interact();
+            Assert(player.warps==0 && !fresh.resumeLamp.activeSelf && PlayerData.writes==0,"bad or absent key");
+        }
+        PlayerData.available=true;
+        foreach(int saved in new[]{0,2,18,32})
+        {
+            var visit=new KagamiLog{stations=points,board=original.board,resumeLamp=original.resumeLamp};
+            PlayerData.saved=saved;PlayerData.writes=0;player.warps=0;
+            // Two real gates pass before the delayed restoration callback.
+            for(int j=1;j<=2;j++)
+            {
+                gates[j].log=visit;
+                player.pos=points[j].position;
+                gates[j].OnPlayerTriggerEnter(player);
+                gates[j].log=original;
+            }
+            Assert(PlayerData.writes==0,"no early overwrite");
+            visit.OnPlayerRestored(player);
+            Assert(PlayerData.saved==Math.Max(2,saved) && PlayerData.writes==(saved<2?1:0) &&
+                player.warps==0 && !visit.AtSummit(),"merge prior unlock while walking");
+            visit.Interact();
+            Assert(Vector3.Distance(player.pos,points[Math.Max(2,saved)].position)<.001f,"merged destination");
+        }
+        Console.WriteLine("PASS "+recoveries+" saved levels, 33 downhill or base recoveries, 4 absent/invalid values and 4 delayed restores.");
+        Console.WriteLine("Simulated callbacks and player poses. No SDK persistence, client movement or VRChat transport.");
+    }
     public static void Main(string[] args)
     {
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
@@ -491,6 +584,7 @@ public class SceneTest
         controls.Single(c=>c.mode==3).Interact();signal._Sample();
         Assert(signal.ack.visible && signal.replyFlash.visible && !signal.arrival.visible,"human reply");
         Export(args[0]+"/active.tsv");
+        CheckVisits(log,gates);
         Console.WriteLine("PASS "+All<BoxCollider>().Length+" boxes, 33 gates and 9 science stations in the offline graph.");
         Console.WriteLine("No Unity import, SDK build, player physics, Udon translation or network transport.");
     }
