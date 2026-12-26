@@ -887,8 +887,23 @@ public class SceneTest
         saved=flash.localPosition;
         flash.localPosition=saved+.5f*Vector3.up;ExpectBroken("return optical axis");
         flash.localPosition=saved;
+        // The gate is a child. Rotating both together checks the mesh-based
+        // bearing test independently of the existing gate alignment test.
+        var cp=link.log.stations[9];
+        var q=cp.localRotation;
+        cp.localRotation=q*Quaternion.Euler(0,180,0);ExpectBroken("arrival bearing 9");
+        cp.localRotation=q;
+        var pad=link.log.landings[3];
+        saved=pad.localPosition;
+        pad.localPosition=saved+.05f*Vector3.up;ExpectBroken("arrival datum 36");
+        pad.localPosition=saved;
+        q=pad.localRotation;
+        pad.localRotation=q*Quaternion.Euler(0,180,0);ExpectBroken("arrival bearing 36");
+        pad.localRotation=q;
+        var floor=All<MeshCollider>().Single(m=>m.name=="Deck_20");
+        floor.enabled=false;ExpectBroken("arrival surface 20");floor.enabled=true;
         KagamiAudit.CheckBindings();
-        Console.WriteLine("PASS offline import rejected four altered scenes and accepted restored references.");
+        Console.WriteLine("PASS offline import rejected eight altered scenes and accepted restored references.");
     }
     static void ExpectBroken(string target)
     {
@@ -1013,6 +1028,9 @@ public class SceneTest
         Assert(Mathf.Abs(log.stations[32].position.y-904.62f)<.001f &&
                Mathf.Abs(log.stations[0].position.y+3199.88f)<.001f,"new physical altitude anchors");
         Assert(start.name=="CP00" && log.stations.Length==33 && gates.Length==33,"entrance");
+        using(var file=new StreamWriter(args[0]+"/arrivals.tsv"))
+            foreach(var t in log.stations.Concat(log.landings))
+                file.WriteLine(t.name+"\t"+t.position+"\t"+t.forward);
         var floors=All<MeshCollider>();
         Assert(floors.Count(m=>m.sharedMesh.name.StartsWith("Deck_"))==32,"solid decks");
         Assert(floors.Length==39 && new[]{"11","14","25"}.All(k=>floors.Count(m=>m.sharedMesh.name.StartsWith("Byway"+k+"_"))==1),"solid forks");

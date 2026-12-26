@@ -111,6 +111,63 @@ public static class KagamiAudit
                 Require(uv[i].x==-1f && uv[i+1].x==1f && uv[i].y>=.13f && uv[i].y<=1.00001f &&
                         uv[i].y==uv[i+1].y,"trail profile "+mesh.name);
         }
+        CheckTargets(log,floors);
+    }
+
+    // Reconstruct the arrival from the end edge of the actual collider.
+    // Checking a gate against its own parent cannot detect a shared yaw error.
+    static void CheckTargets(KagamiLog log,MeshCollider[] floors)
+    {
+        var paths=All<MeshCollider>().Where(x=>x.name.StartsWith("Pass")).ToArray();
+        for(int k=0;k<37;k++)
+        {
+            bool cp=k<33;
+            int j=k-33;
+            string key=cp?"Deck_"+Math.Min(k,31).ToString("00"):(j<2?"Pass17":"Pass19")+(j%2==0?"A":"B");
+            var floor=cp?floors[Math.Min(k,31)]:paths.Single(p=>p.name.StartsWith(key+"_"));
+            Transform marker=cp?log.stations[k]:log.landings[j];
+            Require(floor.name.StartsWith(key) && floor.enabled && !floor.isTrigger &&
+                !floor.convex && floor.gameObject.activeInHierarchy,"arrival surface "+k);
+            var vertices=floor.sharedMesh.vertices;
+            int start=cp?(k==32?vertices.Length-2:0):(j%2==0?vertices.Length-2:0);
+            var a=floor.transform.TransformPoint(vertices[start]);
+            var b=floor.transform.TransformPoint(vertices[start+1]);
+            var along=Vector3.Cross((b-a).normalized,Vector3.up);
+            if(!cp)along=along*(j<2?-1f:1f)*(j%2==0?-1f:1f);
+            Vector3 target=(a+b)*.5f+Vector3.up*.12f+along*(cp?0:2.71f);
+            Require(marker.gameObject.activeInHierarchy && Vector3.Distance(target,marker.position)<.004f,
+                "arrival datum "+k);
+            Require(Vector3.Dot(marker.forward,along)>.99998f,"arrival bearing "+k);
+        }
+    }
+
+    // The actual Unity command deliberately tests the first physical hit.
+    // A level, non-trigger support 12 cm below each teleport is mandatory.
+    static int ArrivalProbes(KagamiLog log)
+    {
+        int count=0;
+        foreach(var marker in log.stations.Concat(log.landings))
+        {
+            bool pass=marker.name.StartsWith("Dismount ");
+            foreach(float x in new[]{-.32f,0f,.32f})
+            foreach(float z in new[]{-.32f,0f,.32f})
+            {
+                var origin=marker.TransformPoint(x,.45f,z);
+                RaycastHit hit;
+                Require(Physics.Raycast(origin,Vector3.down,out hit,1f,~0,QueryTriggerInteraction.Ignore),
+                    "arrival unsupported "+marker.name);
+                var name=hit.collider.name;
+                bool expected=pass?name.StartsWith(marker.name.Substring(9)+"_"):
+                    (name.StartsWith("Deck_") || (name=="Apron" && (marker==log.stations[0] || marker==log.stations[32])));
+                Require(expected && hit.normal.y>.999f && Mathf.Abs(marker.position.y-.12f-hit.point.y)<.005f,
+                    "arrival support "+marker.name+" at "+origin);
+                Require(!Physics.CheckCapsule(hit.point+.40f*Vector3.up,hit.point+1.60f*Vector3.up,.32f,~0,QueryTriggerInteraction.Ignore),
+                    "arrival blocked "+marker.name+" at "+origin);
+                count++;
+            }
+        }
+        Require(count==333,"arrival probes");
+        return count;
     }
 
     // Follow all optional paths on the generated MeshColliders. The cliff lip
@@ -171,6 +228,7 @@ public static class KagamiAudit
         var labs=All<KagamiInstrument>();
         var floors=All<MeshCollider>().Where(x=>x.name.StartsWith("Deck_")).OrderBy(x=>x.name).ToArray();
         Physics.SyncTransforms();
+        int arrivals=ArrivalProbes(log);
         Vector3 left=Vector3.zero,right=Vector3.zero;
         int hits=0,clearance=0;
         for(int j=0;j<32;j++)
@@ -280,7 +338,7 @@ public static class KagamiAudit
                 }
             }
         }
-        Debug.Log("Kagami geometry pass: "+clearance+" clearance checks, "+controlRays+" interaction rays, "+paths+" side path checks, "+spurHits+" lookout rays, "+hits+" PhysX rays, 31 seams, 33 gates, 9 exhibits. Test the player and networking in Build & Test.");
+        Debug.Log("Kagami geometry pass: "+arrivals+" arrival probes, "+clearance+" clearance checks, "+controlRays+" interaction rays, "+paths+" side path checks, "+spurHits+" lookout rays, "+hits+" PhysX rays, 31 seams, 33 gates, 9 exhibits. Test the player and networking in Build & Test.");
     }
 
     public static void GenerateAndVerify()
