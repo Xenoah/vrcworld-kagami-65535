@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M35 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M36 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M35.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M36.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -115,7 +115,7 @@ def check(source, expected=None):
     assert sha(data['Design/Stations.csv']) == '73dd70786754a5e67b82a6456c7b12f10e3006849d5098050218315c1132f1e9'
     assert sha(data['Design/Route.csv']) == '5933d9ae41b085f2f1c2a61fccd8b154c9b877e836e2fa01e5ef901bd2589dd8'
     assert b'kagami_route3_6553p5_highest' in assets['Assets/Kagami/KagamiLog.cs']
-    images = {key for key in data if key.endswith('.png')}
+    images = {key for key in data if key.endswith(('.png','.webp'))}
     assert b'PASS approach and three visitor views at rung 12' in data['QA/blender.txt']
     assert b'UP 12 OF 24' in data['QA/climbmap.tsv']
     for i in range(24):
@@ -202,7 +202,7 @@ def check(source, expected=None):
     for i in range(24):
         pose=data['QA/Positions/step%02d.tsv'%i]
         assert (b'K   EXIT|L   BACK' if i==23 else b'K   NEXT|L   BACK') in pose
-    for switch in ['icefield','sample','across','behind','steps','flurry','starplate']:
+    for switch in ['icefield','sample','across','behind','steps','flurry','starplate','snowtrack']:
         assert data['index.html'].count(('name="'+switch+'" type="radio"').encode())==2
     assert b'PASS 333 arrival probes, 98 bridge and step probes' in data['QA/entry.txt']
     assert b'PASS 10735 route sections, 4946 open flurry reads and 4946 chart pauses' in data['QA/entry.txt']
@@ -214,17 +214,31 @@ def check(source, expected=None):
     assert b'11.81' in data['Source/Tools/Star-chart.md']
     assert b'7 + 1' in data['QA/active.tsv'] and b'Alcor inset' in data['QA/active.tsv']
     assert b'7 STARS' in data['QA/layout.tsv'] and b'Alcor inset' not in data['QA/layout.tsv']
-    assert len(images)==59 and images==expected_images
+    assert b'PASS 2164 alternating snow step centres' in data['QA/treads.txt']
+    assert b'PASS 60 original orange marker heads' in data['QA/treads.txt']
+    assert b'PASS 3600 snow profile corners' in data['QA/blender.txt']
+    assert b'PASS snow impressions use the same four path reads' in data['QA/shader.txt']
+    assert len(data['QA/snowsteps.tsv'].splitlines())==602
+    assert len(data['QA/Current-M36.tsv'].splitlines())==1001
+    assert len(images)==62 and images==expected_images
     for key in images:
         raw = data[key]
-        assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
-        assert struct.unpack('>II', raw[16:24]) == ((1920,1080) if '-M35-' in key or '-M34-' in key or '-M33-' in key or '-M32-' in key or '-M31-' in key or '-M30-' in key or key.endswith('M29-icefall.png') or '-M28-' in key or '-M27-' in key or '-M26-' in key or '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
+        if key.endswith('.webp'):
+            assert raw[:4]==b'RIFF' and raw[8:16]==b'WEBPVP8 '
+            size=int.from_bytes(raw[16:20],'little')
+            assert int.from_bytes(raw[4:8],'little')+8==len(raw)==20+size+size%2
+            assert raw[23:26]==bytes.fromhex('9d012a')
+            resolution=struct.unpack('<HH',raw[26:30])
+        else:
+            assert raw[:8]==bytes.fromhex('89504e470d0a1a0a')
+            resolution=struct.unpack('>II',raw[16:24])
+        assert resolution == ((1920,1080) if '-M36-' in key or '-M35-' in key or '-M34-' in key or '-M33-' in key or '-M32-' in key or '-M31-' in key or '-M30-' in key or key.endswith('M29-icefall.webp') or '-M28-' in key or '-M27-' in key or '-M26-' in key or '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
         assert data['index.html'].count(('src="' + key + '"').encode()) == 1
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     assert data['index.html'].count(b'<svg ')==11
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 3, 9 sites, 59 Cycles views, 11 charts, 25 states, guide and Worlds payload')
+    print('Verified route 3, 9 sites, 62 Cycles views, 11 charts, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)
