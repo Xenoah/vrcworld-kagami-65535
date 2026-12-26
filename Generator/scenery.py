@@ -347,6 +347,8 @@ def foothills():
     h-=np.maximum(0,-z-5100)*.73
     h+=np.clip((dist-110)/175,0,1)*(35*noise(8)+11*noise(1)+25*noise(3))
     h=np.minimum(h,3160-abs(x)*.22)
+    import atlas
+    atlas.render(P,X,Z,h,OUT.with_name("Atlas.bytes"))
     n=len(X)
     slope=np.hypot(*np.gradient(h,step))
     alt=h+5649+90*noise(4)

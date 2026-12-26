@@ -57,7 +57,7 @@ def ranges(route,out):
     # perimeter drops into shadow instead of exposing the underside of a slab.
     for side in (-1,1):
         for bank in (0,1):
-            s=np.linspace(-1,1,83)[:,None]
+            s=np.linspace(-1,1,79)[:,None]
             t=np.linspace(-1,1,20)[None,:]
             y=-1220+bank*2580+s*1695
             x=side*(3090-475*bank+170*np.sin(y/420+side))+t*1390

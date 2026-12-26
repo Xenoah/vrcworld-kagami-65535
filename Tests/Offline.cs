@@ -10,6 +10,9 @@ using VRC.SDK3.Persistence;
 namespace UnityEngine
 {
     public enum Space { Self }
+    public enum KeyCode { J }
+    public static class Input { public static bool pressed; public static bool GetKeyDown(KeyCode code){return code==KeyCode.J&&pressed;} }
+    public struct Vector2 { public float x,y; public Vector2(float u,float v){x=u;y=v;} }
     #if !LAYOUT
     public class GameObject { public Transform transform=new Transform(); public bool active; public bool activeSelf {get{return active;}} public void SetActive(bool value){active=value;} }
     public class AudioClip {}
@@ -23,6 +26,7 @@ namespace UnityEngine
     public class TextMesh { public string text; }
     public class Transform
     {
+        public GameObject gameObject;
         public Quaternion rotation,localRotation;
         public Vector3 position,localPosition;
         public void Rotate(float x,float y,float z,Space s){}
@@ -31,6 +35,9 @@ namespace UnityEngine
     public partial struct Vector3
     {
         public float x,y,z;
+        #if !LAYOUT
+        public static Vector3 zero=new Vector3(),forward=new Vector3(0,0,1);
+        #endif
         public Vector3(float a,float b,float c){x=a;y=b;z=c;}
         public static Vector3 operator +(Vector3 a,Vector3 b){return new Vector3(a.x+b.x,a.y+b.y,a.z+b.z);}
         public static Vector3 operator -(Vector3 a,Vector3 b){return new Vector3(a.x-b.x,a.y-b.y,a.z-b.z);}
@@ -38,9 +45,12 @@ namespace UnityEngine
         public float sqrMagnitude {get{return x*x+y*y+z*z;}}
     }
     #if !LAYOUT
-    public struct Quaternion { public static Quaternion Euler(float x,float y,float z){return new Quaternion();} }
+    public struct Quaternion {
+        public static Quaternion LookRotation(Vector3 v){return new Quaternion();}
+        public static Vector3 operator *(Quaternion q,Vector3 v){return v;}
+        public static Quaternion Euler(float x,float y,float z){return new Quaternion();} }
     #endif
-    public static class Time { public static float deltaTime=.01f; }
+    public static class Time { public static float deltaTime=.01f,time; }
     public static class Mathf
     {
         public static float Abs(float x){return Math.Abs(x);}
@@ -61,6 +71,14 @@ namespace VRC.SDKBase
     public class VRCPlayerApi
     {
         public bool isLocal,grounded; public Vector3 pos; public int warps; public Quaternion facing;
+        public bool headset;
+        public Vector3 velocity;
+        public void SetVelocity(Vector3 value){velocity=value;}
+        public bool IsUserInVR(){return headset;}
+        public enum TrackingDataType {Head}
+        public struct TrackingData {public Vector3 position;public Quaternion rotation;}
+        public Quaternion GetRotation(){return facing;}
+        public TrackingData GetTrackingData(TrackingDataType type){return new TrackingData{position=pos+new Vector3(0,1.60f,0),rotation=facing};}
         public bool IsPlayerGrounded(){return grounded;}
         public Vector3 GetPosition(){return pos;}
         public void TeleportTo(Vector3 dest,Quaternion q){pos=dest;facing=q;warps++;}
@@ -88,6 +106,10 @@ namespace VRC.SDK3.UdonNetworkCalling
 {
     public class NetworkCallableAttribute:Attribute {public NetworkCallableAttribute(int maxEventsPerSecond=5){}}
 }
+namespace VRC.Udon.Common {
+    public enum HandType {LEFT,RIGHT}
+    public struct UdonInputEventArgs {public HandType handType;}
+}
 namespace VRC.Udon.Common.Interfaces { public enum NetworkEventTarget {Owner} }
 namespace UdonSharp
 {
@@ -108,6 +130,7 @@ namespace UdonSharp
         public virtual void OnPlayerRespawn(VRCPlayerApi p){}
         public virtual void OnPlayerTriggerEnter(VRCPlayerApi p){}
         public virtual void OnDeserialization(){}
+        public virtual void InputGrab(bool pressed,VRC.Udon.Common.UdonInputEventArgs args){}
         public virtual void Interact(){}
         public int serializations;
         public void RequestSerialization(){serializations++;}

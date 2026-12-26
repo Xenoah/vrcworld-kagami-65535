@@ -274,6 +274,10 @@ softbox('grass',(-1,-3,5),(0,6,-7),6,2150,(1,.71,.49))
 if str(root/'Generator') not in sys.path:sys.path.insert(0,str(root/'Generator'))
 import transect
 transect.setup()
+for cp in range(0,33,4):
+    offset=6.12 if cp==32 else -3.68 if cp==0 else -3.59
+    z=8.35 if cp==0 else 5.88
+    views['portal%02d'%cp]=camera('%02d • Camp map'%cp,cp,(offset,z-2.35,1.60),(offset,z,1.517),19)
 s.camera=views['begin']
 s.view_settings.exposure=-.25
 for screen in bpy.data.screens:

@@ -1,0 +1,122 @@
+using UnityEngine;
+using UdonSharp;
+using VRC.SDKBase;
+using VRC.Udon.Common;
+
+// Local route atlas. No ownership, persistence writes or automatic transfers.
+[UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+public class KagamiAtlas : UdonSharpBehaviour
+{
+    public KagamiLog log;
+    public TextMesh[] destination;
+    public GameObject[] available;
+    public Transform[] targetPins;
+    public GameObject pocket;
+    public Transform pointer;
+    public TextMesh reading;
+    private int[] selected = new int[9];
+    private int seen = -2;
+    private float previousGrip = -1f;
+    private Vector3 atOpen;
+
+    private void Start()
+    {
+        pocket.SetActive(false);
+        for (int i=0;i<9;i++) selected[i]=(i+1)%9;
+        _Pulse();
+    }
+    private string Code(int cp) { return cp<10 ? "CP0"+cp : "CP"+cp; }
+
+    private void Sign(int i,int highest)
+    {
+        int cp=selected[i]*4;
+        Vector3 point=log.stations[cp].position;
+        bool canTravel=highest>=cp && cp!=i*4;
+        string state=highest<0 ? "LOADING" : cp==i*4 ? "HERE" : canTravel ? "OPEN" : "LOCKED";
+        destination[i].text=Code(i*4)+"  >  "+Code(cp)+"   "+Mathf.RoundToInt(point.y+5648.88f)+" m   /   "+state;
+        available[i].SetActive(canTravel);
+        targetPins[i].localPosition=Pin(point,2.68f,-.043f);
+        targetPins[i].gameObject.SetActive(cp!=i*4);
+    }
+    // Same projection as Generator/atlas.py. Northernmost points at right.
+    private Vector3 Pin(Vector3 p,float w,float depth)
+    {
+        return new Vector3(p.z*w/11600f,(.035f-p.x/11600f)*w,depth);
+    }
+    public void _Press(int camp,int mode,Vector3 at)
+    {
+        VRCPlayerApi player=Networking.LocalPlayer;
+        if (!Utilities.IsValid(player) || camp<0 || camp>8 || mode<7 || mode>10) return;
+        if (Vector3.Distance(at,player.GetPosition())>3.45f) return;
+        if (mode==10) { _Toggle(); return; }
+        if (mode==7 || mode==8) selected[camp]=(selected[camp]+(mode==7?8:1))%9;
+        if (mode==9 && selected[camp]!=camp && log._Travel(4*selected[camp])) pocket.SetActive(false);
+        Sign(camp,log._Highest());
+    }
+    public void _Pulse()
+    {
+        int highest=log._Highest();
+        if (seen!=highest)
+        {
+            seen=highest;
+            for (int i=0;i<9;i++) Sign(i,highest);
+        }
+        if (pocket.activeSelf) Locate();
+        SendCustomEventDelayedSeconds(nameof(_Pulse),.35f);
+    }
+    private void Locate()
+    {
+        VRCPlayerApi player=Networking.LocalPlayer;
+        if (!Utilities.IsValid(player)) { pocket.SetActive(false); return; }
+        Vector3 p=player.GetPosition();
+        if (Vector3.Distance(atOpen,p)>3f) { pocket.SetActive(false); return; }
+        int cp=0;
+        float best=99999f;
+        for (int i=0;i<33;i++)
+        {
+            float d=Vector3.Distance(log.stations[i].position,p);
+            if (d<best) { cp=i; best=d; }
+        }
+        pointer.localPosition=Pin(p,1.08f,-.009f);
+        reading.text="NEAR "+Code(cp)+"    /    "+Mathf.RoundToInt(p.y+5649f)+" m    /    "+(seen<0?"LOADING":"BEST "+Code(seen));
+    }
+    public void _Toggle()
+    {
+        if (pocket.activeSelf) { pocket.SetActive(false); return; }
+        VRCPlayerApi player=Networking.LocalPlayer;
+        if (!Utilities.IsValid(player)) return;
+        VRCPlayerApi.TrackingData view=player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head);
+        Vector3 ahead=view.rotation*Vector3.forward;
+        ahead.y=0;
+        if (ahead.sqrMagnitude<.0001f) ahead=player.GetRotation()*Vector3.forward;
+        if (ahead.sqrMagnitude<.0001f) return;
+        Quaternion facing=Quaternion.LookRotation(ahead);
+        // A world-anchored map avoids steering a viewer's head or hands.
+        atOpen=player.GetPosition();
+        pocket.transform.rotation=facing;
+        pocket.transform.position=view.position+facing*new Vector3(0,-.063f,.82f);
+        pocket.SetActive(true);
+        Locate();
+    }
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.J)) _Toggle();
+    }
+    public override void InputGrab(bool value,UdonInputEventArgs args)
+    {
+        if (!value || args.handType!=HandType.LEFT) return;
+        VRCPlayerApi player=Networking.LocalPlayer;
+        if (!Utilities.IsValid(player) || !player.IsUserInVR()) return;
+        float now=Time.time;
+        if (previousGrip>=0 && now-previousGrip<.42f)
+        {
+            previousGrip=-1f;
+            _Toggle();
+        }
+        else previousGrip=now;
+    }
+    public override void OnPlayerRespawn(VRCPlayerApi player)
+    {
+        if (player.isLocal) { pocket.SetActive(false);previousGrip=-1f; }
+    }
+}

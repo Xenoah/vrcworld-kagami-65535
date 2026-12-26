@@ -97,8 +97,8 @@ def check(combined=None):
                 count+=1
             print('CP%02d'%cp,key,count,'reachable interactions')
             total+=count
-    assert total==33*len(poses)
-    print('PASS 33 approaches per pose, 10 cm grid with 1 cm summit inset, 32 cm radius, 4-connected.')
+    assert total==69*len(poses)
+    print('PASS 69 approaches per pose, 10 cm grid with 1 cm summit inset, 32 cm radius, 4-connected.')
     print('No moving occupants, other LOD tiers, off-grid hazards or physical walking simulated.')
 
 if __name__=='__main__':check()

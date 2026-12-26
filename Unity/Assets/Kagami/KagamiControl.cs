@@ -5,6 +5,8 @@ public class KagamiControl : UdonSharpBehaviour
     public KagamiSignal signal;
     public KagamiHydro hydro;
     public KagamiClimate climate;
+    public KagamiAtlas atlas;
+    public int camp;
     public int mode;
     private void Start()
     {
@@ -15,6 +17,10 @@ public class KagamiControl : UdonSharpBehaviour
         if (mode==4) InteractionText="水力発電の負荷を切り替える";
         if (mode==5) InteractionText="自分の降雪表示を切り替える";
         if (mode==6) InteractionText="自分の遠景表示を切り替える";
+        if (mode==7) InteractionText="前のキャンプを表示";
+        if (mode==8) InteractionText="次のキャンプを表示";
+        if (mode==9) InteractionText="選択した訪問済みキャンプへ移動";
+        if (mode==10) InteractionText="自分の地形図を開閉 ／ J または左グリップを2回";
     }
 
     public override void Interact()
@@ -26,5 +32,6 @@ public class KagamiControl : UdonSharpBehaviour
         if (mode==4) hydro._ChangeLoad();
         if (mode==5) climate._Snow();
         if (mode==6) climate._Vista();
+        if (mode>=7 && mode<=10) atlas._Press(camp,mode,transform.position);
     }
 }

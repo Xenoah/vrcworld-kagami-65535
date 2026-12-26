@@ -37,6 +37,15 @@ public static class KagamiAudit
             var box=gates[i].GetComponent<BoxCollider>();
             Require(gates[i].number==i && gates[i].log==log && box && box.enabled && box.isTrigger,"gate "+i);
         }
+        var atlas=All<KagamiAtlas>().Single();
+        Require(atlas.log==log && atlas.pocket && !atlas.pocket.activeSelf && atlas.pointer && atlas.reading,"personal map");
+        Require(atlas.destination.Length==9 && atlas.available.Length==9 && atlas.targetPins.Length==9,"map tables");
+        for(int k=0;k<9;k++)
+        {
+            Require(atlas.destination[k] && atlas.available[k] && atlas.targetPins[k],"portal "+k);
+            for(int m=7;m<=10;m++)
+                Require(All<KagamiControl>().Count(b=>b.atlas==atlas && b.mode==m && b.camp==k)==1,"portal controls");
+        }
         var link=All<KagamiSignal>().Single();
         Require(link.log==log && link.lamps.Length==9 && link.lamps.All(x=>x!=null) && link.distant.Length==9 &&
                 link.distant.All(x=>x!=null) && link.chime && link.sight && link.receiver && link.summit,"signal");
@@ -108,7 +117,7 @@ public static class KagamiAudit
         }
         var actions=All<KagamiControl>().Cast<Component>().Concat(labs.Cast<Component>())
             .Concat(new Component[]{log,hydro,link,All<KagamiSound>().Single()}).ToArray();
-        Require(actions.Length==33,"interactables");
+        Require(actions.Length==69,"interactables");
         foreach(var action in actions)
         {
             var button=action.GetComponent<BoxCollider>();
@@ -164,7 +173,7 @@ public static class KagamiAudit
                 }
             }
         }
-        Debug.Log("Kagami geometry pass: "+clearance+" clearance checks, 66 interactions, "+spurHits+" lookout rays, "+hits+" PhysX rays, 31 seams, 33 gates, 9 exhibits. Test the player and networking in Build & Test.");
+        Debug.Log("Kagami geometry pass: "+clearance+" clearance checks, 138 interactions, "+spurHits+" lookout rays, "+hits+" PhysX rays, 31 seams, 33 gates, 9 exhibits. Test the player and networking in Build & Test.");
     }
 
     public static void GenerateAndVerify()

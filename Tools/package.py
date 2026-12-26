@@ -6,8 +6,9 @@ out=root/'work'
 out.mkdir(exist_ok=True)
 src=root/'Unity/Assets/Kagami'
 bundle=out/'Kagami-Worlds-Import.zip'
-paths=[*src.glob('*.cs'),*src.glob('*.shader'),*src.glob('Editor/*.cs'),src/'Editor/Park.bytes',src/'Editor/Views.bytes',src/'Editor/Strata.bytes',src/'Editor/Stations.csv',*src.glob('Sound/*.wav')]
+paths=[*src.glob('*.cs'),*src.glob('*.shader'),*src.glob('Editor/*.cs'),src/'Editor/Park.bytes',src/'Editor/Views.bytes',src/'Editor/Strata.bytes',src/'Editor/Atlas.bytes',src/'Editor/Stations.csv',*src.glob('Sound/*.wav')]
 assert len(list(src.glob('Sound/*.wav')))==8
+assert (src/'Editor/Atlas.bytes').stat().st_size==2048*1024*4
 assert (src/'Editor/Strata.bytes').stat().st_size==512*512*4
 assert all((src/name).is_file() for name in ['Landscape.shader','Signal.shader','Flurry.shader','AlpineWater.shader'])
 for audio in src.glob('Sound/*.wav'):
@@ -33,7 +34,7 @@ def write(z,name,payload):
     info.create_system=3
     info.external_attr=0o100644<<16
     z.writestr(info,payload,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
-assert len(manifest)==29
+assert len(manifest)==32
 with zipfile.ZipFile(bundle,'w') as z:
     for key in manifest:write(z,key,(root/'Unity'/key).read_bytes())
     write(z,'README.md',(root/'README.md').read_bytes())

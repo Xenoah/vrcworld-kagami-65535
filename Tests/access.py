@@ -64,7 +64,7 @@ def check(combined=None):
     for state in (['combined'] if combined is not None else ['layout','active']):
         boxes=combined if combined is not None else list(objects(work/(state+'.tsv')))
         controls=[b for b in boxes if b.kind=='button']
-        assert len(controls)==33
+        assert len(controls)==69
         minimum=1.e6
         fixtures=obstacles(boxes)
         for b in fixtures:
@@ -95,13 +95,14 @@ def check(combined=None):
                 if effort(obstacle,stand[None])[0]<0:reports.append((state,'approach',cp,button.name,obstacle.name))
             for dx,dz in [(0,0),(.32,0),(-.32,0),(0,-.32),(0,.32)]:
                 foot=stand+normal*dx+facing*dz
-                if (cp==32 and foot[2]<stations[cp,3]-30) or (cp==0 and foot[2]<stations[0,3]):
-                    support=any(abs(b.p[1]+b.extent[1]-foot[1])<.01 and
-                        (np.abs((foot-b.p)@b.rotation.T)[[0,2]]<b.extent[[0,2]]).all()
-                        for b in boxes if b.name in ['Spur C','Apron'])
-                else:
+                # Test the actual platform and deck footprints. CP32 now
+                # has controls both on its north apron and on the south spur.
+                support=any(abs(b.p[1]+b.extent[1]-foot[1])<.01 and
+                            (np.abs((foot-b.p)@b.rotation.T)[[0,2]]<b.extent[[0,2]]).all()
+                            for b in boxes if b.name in ['Spur C','Apron'])
+                if not support:
                     support=any(name.startswith('Deck_') and abs(d-.18)<.01
-                          for name,d in visibility(foot+[0,.18,0],foot-[0,.18,0],meshes))
+                              for name,d in visibility(foot+[0,.18,0],foot-[0,.18,0],meshes))
                 if not support:reports.append((state,'support',cp,button.name))
             for h in [1.10,1.65]:
                 eye=stand+[0,h,0]
@@ -126,5 +127,5 @@ def check(combined=None):
     unique=sorted(set(reports),key=str)
     print('Issues',len(unique),unique[:40],flush=True)
     assert not unique
-    print('PASS 33 controls at 2 eye heights. No player or Unity physics run.')
+    print('PASS 69 controls at 2 eye heights. No player or Unity physics run.')
 if __name__=='__main__':check()

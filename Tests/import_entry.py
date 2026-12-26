@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory(prefix='Import-',dir=output) as temp:
             p.write_bytes(data)
         assert z.read('README.md')==(root/'README.md').read_bytes()
     scripts=sorted(stage.glob('Assets/Kagami/**/*.cs'))
-    assert len(scripts)==13
+    assert len(scripts)==15
     print('PASS',len(files),'verified import files and',len(scripts),'C# sources in a fresh Assets folder.',flush=True)
     exe=stage/'Layout.exe'
     command=compiler()+['-define:LAYOUT','-out:'+str(exe),str(root/'Tests/Offline.cs'),str(root/'Tests/SceneModel.cs')]+list(map(str,scripts))

@@ -20,7 +20,7 @@ for package,path in zip(expected,sys.argv[1:]):
     print('Official archive hash matched',manifest['name'],manifest['version'])
 
 for name,methods in {
-    'UdonSharpBehaviour.cs':['Interact','OnDeserialization','OnPlayerRestored','OnPlayerTriggerEnter','OnPlayerRespawn','SendCustomNetworkEvent','SendCustomEventDelayedSeconds','RequestSerialization'],
+    'UdonSharpBehaviour.cs':['InputGrab','Interact','OnDeserialization','OnPlayerRestored','OnPlayerTriggerEnter','OnPlayerRespawn','SendCustomNetworkEvent','SendCustomEventDelayedSeconds','RequestSerialization'],
     'UdonSharpEditorUtility.cs':['CopyProxyToUdon'],
     'UdonSharpComponentExtensions.cs':['AddUdonSharpComponent']
 }.items():
@@ -47,9 +47,11 @@ for key,methods,fields in [
     ('VRC.SDK3.Persistence.PlayerData',[('SetInt',2),('TryGetInt',3)],[]),
     ('VRC.SDK3.Components.VRCSceneDescriptor',[('.ctor',0)],[]),
     ('VRC.SDKBase.VRC_SceneDescriptor',[],['spawns','spawnRadius','ReferenceCamera','RespawnHeightY']),
-    ('VRC.SDKBase.VRCPlayerApi',[('GetPosition',0),('TeleportTo',2),('IsPlayerGrounded',0)],['isLocal']),
+    ('VRC.SDKBase.VRCPlayerApi',[('GetPosition',0),('GetTrackingData',1),('GetRotation',0),('SetVelocity',1),('IsUserInVR',0),('TeleportTo',2),('IsPlayerGrounded',0)],['isLocal']),
     ('VRC.SDKBase.Networking',[('get_LocalPlayer',0),('IsOwner',1),('GetServerTimeInSeconds',0)],[]),
     ('VRC.SDKBase.Utilities',[('IsValid',1)],[]),
+    ('VRC.Udon.Common.UdonInputEventArgs',[],['handType']),
+    ('VRC.Udon.Common.HandType',[],['LEFT','RIGHT']),
     ('VRC.Udon.Common.Interfaces.NetworkEventTarget',[],['Owner']),
 ]:
     actual,public_fields=api[key]

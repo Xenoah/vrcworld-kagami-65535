@@ -47,6 +47,22 @@ public class KagamiLog : UdonSharpBehaviour
         RefreshBoard();
     }
 
+    // Only the sequential gate path can advance the saved level. The
+    // portal may move the recovery point but never edits the highest level.
+    public int _Highest()
+    {
+        return ready ? unlocked : -1;
+    }
+
+    public bool _Travel(int index)
+    {
+        if (!ready || index<0 || index>unlocked || index%4!=0 || index>=stations.Length) return false;
+        if (!Utilities.IsValid(stations[index]) || !Utilities.IsValid(Networking.LocalPlayer)) return false;
+        current=index;
+        ReturnToStation();
+        return true;
+    }
+
     public bool AtSummit()
     {
         return current == 32 && unlocked == 32;
@@ -61,6 +77,7 @@ public class KagamiLog : UdonSharpBehaviour
         Transform t = stations[current];
         if (!Utilities.IsValid(t) || !Utilities.IsValid(Networking.LocalPlayer)) return;
         hasGround = false;
+        Networking.LocalPlayer.SetVelocity(Vector3.zero);
         Networking.LocalPlayer.TeleportTo(t.position, t.rotation);
     }
 

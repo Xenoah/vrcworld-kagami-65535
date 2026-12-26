@@ -43,6 +43,10 @@ for title,hidden in [('01 Arrival',False),('02 Experiment',True)]:
     expected=[r for r in rows if r[0] not in ['trigger','text'] and r[17]!='-']
     drawn=[o for o in collection.objects if o.type=='MESH']
     assert len(drawn)==len(expected)
+    charts=[o for o in drawn if o.name.startswith('Camp chart')]
+    assert len(charts)==9
+    assert all(len(o.data.uv_layers)==1 and len(o.data.polygons)==2 for o in charts)
+    assert bpy.data.images['KAGAMI • field chart'].packed_file
     # Match centres independently of Blender name suffixes or collection order.
     centers=np.array([np.mean([tuple(q.co) for q in o.data.vertices],axis=0) for o in drawn])
     for r in expected:

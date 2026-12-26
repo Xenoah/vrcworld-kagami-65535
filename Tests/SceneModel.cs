@@ -170,7 +170,7 @@ namespace UnityEngine
     public class Mesh
     {
         public string name;public Rendering.IndexFormat indexFormat;
-        public Vector3[] vertices;public int[] triangles;public Bounds bounds;
+        public Vector3[] vertices;public Vector2[] uv;public int[] triangles;public Bounds bounds;
         public void RecalculateNormals(){}
         public void RecalculateBounds()
         {
@@ -202,7 +202,7 @@ namespace UnityEngine
         public static Shader Find(string n){return new Shader{name=n};}
     }
     public enum TextureFormat {RGBA32}
-    public enum TextureWrapMode {Repeat}
+    public enum TextureWrapMode {Repeat,Clamp}
     public enum FilterMode {Trilinear}
     public class Texture2D:Object
     {
@@ -362,12 +362,14 @@ public class SceneTest
                 var r=o.GetComponent<MeshRenderer>();
                 var u=o.GetComponent<UdonSharpBehaviour>();
                 bool draw=o.visible && r && r.enabled && o.primitive==PrimitiveType.Cube;
-                if(!b&&!draw&&!m)continue;
+                bool chart=o.visible && o.name=="Camp chart";
+                if(!b&&!draw&&!(m&&o.visible)&&!chart)continue;
                 var p=o.transform;
                 var size=b?p.scale.product(b.size):p.scale;
-                string kind=m?"text":b&&b.isTrigger?"trigger":b&&u?"button":b?"solid":"detail";
+                if(chart)size=new Vector3(2.68f,1.34f,.001f);
+                string kind=chart?"atlas":m?"text":b&&b.isTrigger?"trigger":b&&u?"button":b?"solid":"detail";
                 w.WriteLine(String.Join("\t",kind,o.name,p.position,p.rotation.u,p.rotation.v,p.rotation.w,size,
-                    draw?r.sharedMaterial.color.hex:"-",m?m.text.Replace("\n","|"):"-",m?m.characterSize:0));
+                    chart?"FFFFFF":draw?r.sharedMaterial.color.hex:"-",m?m.text.Replace("\n","|"):"-",m?m.characterSize:0));
             }
         }
     }
@@ -398,6 +400,100 @@ public class SceneTest
     // Test fresh local sessions against the generated gates, station poses
     // and the actual log implementation. Persistence and teleport transport
     // are recorder doubles. No state is written outside this process.
+    static void CheckAtlas(KagamiAtlas atlas,KagamiControl[] actions,KagamiLog session,KagamiGate[] gates)
+    {
+        var player=Networking.LocalPlayer;
+        var p=session.stations;
+        int tried=0,accepted=0;
+        var grip=new VRC.Udon.Common.UdonInputEventArgs{handType=VRC.Udon.Common.HandType.LEFT};
+        var right=new VRC.Udon.Common.UdonInputEventArgs{handType=VRC.Udon.Common.HandType.RIGHT};
+        PlayerData.available=true;
+        for(int saved=0;saved<=32;saved++)
+        {
+            PlayerData.saved=saved;PlayerData.writes=0;
+            var log=new KagamiLog{stations=p};
+            atlas.log=log;
+            atlas._Pulse();
+            Assert(!log._Travel(0) && log._Highest()==-1,"locked until restore");
+            for(int i=0;i<9;i++) Assert(atlas.destination[i].text.Contains("LOADING") && !atlas.available[i].activeSelf,"empty until ready");
+            log.OnPlayerRestored(player);
+            atlas._Pulse();
+            Assert(!log._Travel(-4) && !log._Travel(36) && !log._Travel(1),"reject invalid or intermediate slot");
+            for(int camp=0;camp<9;camp++)
+            {
+                var choose=actions.Single(a=>a.mode==8 && a.camp==camp);
+                var previous=actions.Single(a=>a.mode==7 && a.camp==camp);
+                var confirm=actions.Single(a=>a.mode==9 && a.camp==camp);
+                var map=actions.Single(a=>a.mode==10 && a.camp==camp);
+                player.pos=confirm.transform.position;
+                previous.Interact();
+                Assert(atlas.destination[camp].text.Contains("HERE") && !atlas.available[camp].activeSelf,"home camp");
+                choose.Interact();
+                for(int slot=0;slot<9;slot++)
+                {
+                    int k=((camp+1+slot)%9)*4;
+                    player.pos=confirm.transform.position;
+                    int before=player.warps;
+                    bool can=k<=saved && k!=camp*4;
+                    string state=k==camp*4?"HERE":can?"OPEN":"LOCKED";
+                    Assert(atlas.destination[camp].text.EndsWith(state) && atlas.available[camp].activeSelf==can,"travel display");
+                    Assert(atlas.destination[camp].text.Contains(">  CP"+(k<10?"0":"")+k+" "),"target CP");
+                    Vector3 pin=atlas.targetPins[camp].localPosition;
+                    Assert(Mathf.Abs(pin.x-p[k].position.z*2.68f/11600)<.0001f &&
+                           Mathf.Abs(pin.y-(.035f-p[k].position.x/11600)*2.68f)<.0001f,"portal map projection");
+                    confirm.Interact();
+                    Assert(player.warps==before+(can?1:0),"only explicit travel to open camp");
+                    if(can)
+                    {
+                        accepted++;
+                        Assert(Vector3.Distance(player.pos,p[k].position)<.001f && player.velocity.sqrMagnitude==0,"arrival and momentum");
+                        gates[k].log=log;gates[k].OnPlayerTriggerEnter(player);gates[k].log=session;
+                        player.grounded=true;log.CheckFooting();
+                        player.grounded=false;player.pos.y-=6.12f;log.CheckFooting();
+                        Assert(Vector3.Distance(player.pos,p[k].position)<.001f && player.warps==before+2,"fall after transfer");
+                        player.grounded=true;
+                    }
+                    Assert(log._Highest()==saved && PlayerData.saved==saved && PlayerData.writes==0,"no portal progress");
+                    player.pos=choose.transform.position;
+                    int stable=player.warps;choose.Interact();
+                    Assert(player.warps==stable,"selection cannot warp");
+                    tried++;
+                }
+                player.pos=map.transform.position;player.facing=p[4*camp].rotation;
+                map.Interact();Assert(atlas.pocket.activeSelf,"local field chart via kiosk");
+                map.Interact();Assert(!atlas.pocket.activeSelf,"kiosk close");
+                player.pos=map.transform.position+Vector3.up*8;
+                map.Interact();Assert(!atlas.pocket.activeSelf,"distant kiosk rejected");
+            }
+        }
+        atlas.log=session;atlas._Pulse();
+        for(int k=0;k<33;k++)
+        {
+            player.pos=p[k].position-Vector3.up*.12f;
+            player.facing=p[k].rotation;
+            var update=typeof(KagamiAtlas).GetMethod("Update",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+            Input.pressed=true;update.Invoke(atlas,null);Input.pressed=false;
+            Assert(atlas.pocket.activeSelf && atlas.reading.text.StartsWith("NEAR CP"+(k<10?"0":"")+k+"    /    "+Mathf.RoundToInt(player.pos.y+5649)+" m"),"personal CP and altitude");
+            Vector3 pin=atlas.pointer.localPosition;
+            Assert(Mathf.Abs(pin.x-player.pos.z*1.08f/11600)<.0001f && Mathf.Abs(pin.y-(.035f-player.pos.x/11600)*1.08f)<.0001f,"personal projection");
+            var anchor=atlas.pocket.transform.position;
+            player.pos+=Vector3.forward;
+            atlas._Pulse();
+            Assert(atlas.pocket.activeSelf && Vector3.Distance(anchor,atlas.pocket.transform.position)<.001f,"stable chart");
+            player.pos+=Vector3.forward*2.1f;
+            atlas._Pulse();Assert(!atlas.pocket.activeSelf,"walk away");
+        }
+        player.headset=true;
+        Time.time=5;atlas.InputGrab(true,right);Time.time=5.1f;atlas.InputGrab(true,grip);
+        atlas.InputGrab(false,grip);Assert(!atlas.pocket.activeSelf,"only left presses");
+        Time.time=5.8f;atlas.InputGrab(true,grip);Assert(!atlas.pocket.activeSelf,"slow grip");
+        Time.time=6f;atlas.InputGrab(true,grip);Assert(atlas.pocket.activeSelf,"second press");
+        atlas.OnPlayerRespawn(new VRCPlayerApi());Assert(atlas.pocket.activeSelf,"remote menu ignored");
+        atlas.OnPlayerRespawn(player);Assert(!atlas.pocket.activeSelf,"local menu clears chart");
+        player.headset=false;
+        Console.WriteLine("PASS "+tried+" camp choices, "+accepted+" returns with recovery, zero progress writes, 33 map poses, desktop and left grip handlers.");
+    }
+
     static void CheckVisits(KagamiLog original,KagamiGate[] gates)
     {
         var player=Networking.LocalPlayer;
@@ -493,8 +589,8 @@ public class SceneTest
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
         KagamiLayout.Create();
         KagamiAudit.CheckBindings();
-        Assert(Texture2D.generated==1,"shared terrain data");
-        Console.WriteLine("PASS base texture byte count and request to generate mipmaps. No GPU upload.");
+        Assert(Texture2D.generated==2,"shared terrain data");
+        Console.WriteLine("PASS terrain and chart texture byte counts and request to generate mipmaps. No GPU upload.");
         var log=All<KagamiLog>().Single();
         var gates=All<KagamiGate>().OrderBy(g=>g.number).ToArray();
         var signal=All<KagamiSignal>().Single();
@@ -508,7 +604,7 @@ public class SceneTest
         var floors=All<MeshCollider>();
         Assert(floors.Count(m=>m.sharedMesh.name.StartsWith("Deck_"))==32,"solid decks");
         Assert(floors.Length==35 && new[]{"11","14","25"}.All(k=>floors.Count(m=>m.sharedMesh.name.StartsWith("Byway"+k+"_"))==1),"solid forks");
-        Assert(controls.Length==23 && labs.Length==6 && sound.beds.All(b=>b.clip),"wiring");
+        Assert(controls.Length==59 && labs.Length==6 && sound.beds.All(b=>b.clip),"wiring");
         local.pos=start.position;local.grounded=true;Networking.now=110;
         foreach(var behaviour in All<UdonSharpBehaviour>())
         {
@@ -518,9 +614,11 @@ public class SceneTest
         log.OnPlayerRestored(local);
         var actions=All<UdonSharpBehaviour>().Where(b=>b.GetComponent<BoxCollider>() &&
             !b.GetComponent<BoxCollider>().isTrigger).ToArray();
-        Assert(actions.Length==33 && actions.All(b=>!string.IsNullOrEmpty(b.InteractionText) &&
+        Assert(actions.Length==69 && actions.All(b=>!string.IsNullOrEmpty(b.InteractionText) &&
             b.InteractionText.Any(c=>c>0x3000)),"Japanese interaction hints");
-        Console.WriteLine("PASS 33 local interaction hints");
+        Console.WriteLine("PASS 69 local interaction hints");
+        var atlas=All<KagamiAtlas>().Single();
+        atlas._Pulse();
         Export(args[0]+"/layout.tsv");
         Budget(args[0]+"/budget.tsv");
         // Enumerate independent detents side by side. Restore each initial
@@ -558,6 +656,7 @@ public class SceneTest
             gate.OnPlayerTriggerEnter(local);
             Assert(PlayerData.saved==j,"progress "+j);
         }
+        atlas._Pulse();
         foreach(var button in controls.Where(c=>c.mode==5||c.mode==6))
         {
             var state=button.climate.notices[0].text;
@@ -586,6 +685,7 @@ public class SceneTest
         controls.Single(c=>c.mode==3).Interact();signal._Sample();
         Assert(signal.ack.visible && signal.replyFlash.visible && !signal.arrival.visible,"human reply");
         Export(args[0]+"/active.tsv");
+        CheckAtlas(atlas,controls,log,gates);
         CheckVisits(log,gates);
         Console.WriteLine("PASS "+All<BoxCollider>().Length+" boxes, 33 gates and 9 science stations in the offline graph.");
         Console.WriteLine("No Unity import, SDK build, player physics, Udon translation or network transport.");

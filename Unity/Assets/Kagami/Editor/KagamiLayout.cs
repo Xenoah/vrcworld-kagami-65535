@@ -233,7 +233,7 @@ public static partial class KagamiLayout
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)
             throw new InvalidOperationException("Wait until edit mode and compilation are complete.");
-        if(!File.Exists(Source+"Park.bytes") || !File.Exists(Source+"Stations.csv") || !File.Exists(Source+"Views.bytes") || !File.Exists(Source+"Strata.bytes"))
+        if(!File.Exists(Source+"Park.bytes") || !File.Exists(Source+"Stations.csv") || !File.Exists(Source+"Views.bytes") || !File.Exists(Source+"Strata.bytes") || !File.Exists(Source+"Atlas.bytes"))
             throw new FileNotFoundException("Place Kagami directly inside Assets before running.");
         if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
@@ -330,6 +330,7 @@ public static partial class KagamiLayout
         BuildLink(pts,lamps,misc,log);
         GuardFurniture(pts);
         Weather(pts,geo,misc);
+        Navigation(pts,misc,log);
         AssetDatabase.SaveAssets();
         if (!EditorSceneManager.SaveScene(scene,dest+"/Kagami.unity")) throw new IOException("Scene save failed.");
         Selection.activeTransform=start;
