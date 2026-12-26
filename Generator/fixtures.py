@@ -4,7 +4,7 @@ Text uses Blender's built-in font and approximate metrics. No SDK assets are use
 import bpy,csv
 from mathutils import Matrix,Vector
 
-def install(path,link,material):
+def install(path,link,material,collection):
     if not path.exists():raise FileNotFoundError('First run Tests/SceneModel.cs for this build')
     def xyz(q):return Vector((float(q[0]),float(q[2]),float(q[1])))
     # There is no external font, linked asset, or reference back to the TSV.
@@ -19,7 +19,7 @@ def install(path,link,material):
             data.align_x='CENTER';data.align_y='CENTER'
             data.size=float(row[19])*7.15;data.space_line=1.1;data.resolution_u=4
             data.materials.append(material('FFDB88','Readout'))
-            o=link(bpy.data.objects.new('Readout',data),'Exhibit state')
+            o=link(bpy.data.objects.new('Readout',data),collection)
             o.matrix_world=Matrix((x,y,-z)).transposed().to_4x4()
             o.location=pos
             continue
@@ -30,6 +30,6 @@ def install(path,link,material):
         data=bpy.data.meshes.new(name)
         data.from_pydata(points,[],[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
         data.materials.append(material(row[17],'Fixture'))
-        o=link(bpy.data.objects.new(name,data),'Exhibit state')
+        o=link(bpy.data.objects.new(name,data),collection)
         if min(size)>.08:
             b=o.modifiers.new('Machined rim','BEVEL');b.width=.012;b.segments=2

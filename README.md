@@ -2,14 +2,14 @@
 
 標高 2,449 m の鏡湖から 8,849 m の山頂まで、斜面に沿った 24 km を歩く VRChat 向けの制作プロジェクト。設計稿 01 のルートと 32 枚の歩行面を継承しました。Unity の Y 座標に 5,649 m を加えた値が標高です。PC 版を優先しています。
 
-**検証中のソースとインポート用データです。** クラウドで Blender Cycles の撮影、メッシュ検査、簡易 API を使用した C# ロジック試験を実施しました。Unity Editor、Worlds SDK での Udon 変換・ビルド、ClientSim、VRChat 実機、複数人での同期、フレーム時間の確認は残っています。
+**検証中のソースとインポート用データです。** クラウドで Blender Cycles の撮影、メッシュ検査、簡易 API を使用した C# の操作とシーン構成の試験を実施しました。M3 にあった展示用オブジェクトの型エラーを M4 で修正しました。導入時は M4 以降を使ってください。Unity Editor、Worlds SDK での Udon 変換・ビルド、ClientSim、VRChat 実機、複数人での同期、フレーム時間の確認は残っています。
 
 ## Worlds プロジェクトへの導入
 
 1. 既存の Unity が起動中なら、その作業が終わるまで待ちます。VCC で新規の Worlds プロジェクトを一つ用意します。設計の参照版は Unity 2022.3.22f1、Worlds SDK 3.10.7 です。Unity 本体と SDK は同梱していません。
-2. **インポート用 ZIP** は展開した `Assets/Kagami` を新規プロジェクトの `Assets` にコピーします。**Git からの取得** は下記の再生成を済ませ、`Unity/Assets/Kagami` を使います。どちらも `Assets/Kagami/Editor/Park.bytes`、同階層の `Views.bytes` と `Stations.csv`、`Assets/Kagami/Sound/Lake.wav` など 8 点の WAV が必要です。
+2. **インポート用 ZIP** は展開した `Assets/Kagami` を新規プロジェクトの `Assets` にコピーします。**Git からの取得** は下記の再生成を済ませ、`Unity/Assets/Kagami` を使います。どちらも `Assets/Kagami/Editor/Park.bytes`、同階層の `Views.bytes`、`Strata.bytes`、`Stations.csv`、`Assets/Kagami/Sound/Lake.wav` など 8 点の WAV が必要です。
 3. UdonSharp の初回インポート後、Console でエラーを確認します。Tools → Kagami → Create new trail study を実行すると、新しいフォルダとシーンを生成します。既存のシーンを保存するかの確認が出た場合は作業を保護してください。
-4. Tools → Kagami → Verify generated trail は 32 枚の MeshCollider に対する中心線付近の 96,000 本のレイ、31 境界、33 ゲート、スポーン、各装置の参照、展望歩廊の床とカプセルの空間を検査します。Unity のメインスレッドで処理するため、少し時間がかかります。新規プロジェクトのバッチ検査用入口は `-batchmode -projectPath <project> -executeMethod KagamiAudit.GenerateAndVerify -quit -logFile <path>` です。
+4. Tools → Kagami → Verify generated trail は 32 枚の MeshCollider に対する中心線付近の 96,000 本のレイ、31 境界、33 ゲート、スポーン、各装置の参照、各ゲート前後のカプセルの空間、操作部 33 個に対する目高 1.10 m と 1.65 m のレイ、展望歩廊の床を検査します。Unity のメインスレッドで処理するため、少し時間がかかります。新規プロジェクトのバッチ検査用入口は `-batchmode -projectPath <project> -executeMethod KagamiAudit.GenerateAndVerify -quit -logFile <path>` です。
 5. VRChat SDK の Builder で指摘を確認し、ClientSim とローカルの Build & Test で試します。自動公開・アップロード処理はありません。既存のワールド ID は使いません。
 
 ## 歩き方と観測装置
@@ -30,7 +30,16 @@
 
 山頂の展望歩廊は 24 km の本線を歩き切った後に選べる寄り道です。遠方の信号を読み取れるよう、湖と山頂の視線上には発光点も置いています。各主展示にある SNOW で降雪、VISTA で雲と遠景の一部を個別に切り替えられます。地形は遠くなるにつれて 3 段階で簡略化し、植生は近・中景を過ぎると消します。歩行面は固定です。
 
-CP04 の水力と CP32 の光・返信は所有者が処理し、残る 6 展示は各人の操作で変化します。自動受信表示は手動の返信がまだないことを示し、麓にいる人数は判定しません。照準は段階式です。Blender 版は地形・建物・装置の基本形を含み、表示盤の文字・操作部・同期・環境音・当たり判定は Unity で構築します。
+CP04 の水力と CP32 の光・返信は所有者が処理し、残る 6 展示は各人の操作で変化します。自動受信表示は手動の返信がまだないことを示し、麓にいる人数は判定しません。照準は段階式です。M4 の Blender 版は配置確認用の静止状態を含みます。操作・同期・環境音・当たり判定は Unity で構築します。
+
+## Blender での確認
+
+配布版は登山口のカメラを選択して保存しています。カメラ一覧の「Visitor」で各展示を、草原の「wildflower」や氷河の「moraine」で沿道を確認できます。カメラを選択して Ctrl + テンキー 0 で切り替え、F12 でレンダリングします。
+
+- `01 Arrival` は到着直後の展示状態です。初期表示ではこちらが有効です。
+- `02 Experiment` は C# の操作試験で得た結果です。比較時は前者を非表示にし、後者を表示します。アウトライナーでビューポートとレンダーの両方を切り替えてください。重ねると操作盤が重複します。
+- 2 状態の文字は Blender 内蔵フォントで近似しています。C# の配置と表示内容を確認できます。Unity の実際の文字幅、シェーダー、物理挙動、フレーム時間は実機で検査します。
+- 草原では吹流しが向く方向と草の傾き、氷河では氷の層と雪の境界が見どころです。草花は視認距離の制御対象で、歩行面とは独立しています。
 
 ## 再生成と試験
 
@@ -47,13 +56,28 @@ python Tools/package.py
 blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py -- begin cp04 descent water falls ice radio access summit ledge
 ```
 
-- `build.py` は提供キットの生成器で中心線を復元し、Route.csv・Stations.csv・原型 Park.bin を SHA-256 で照合してから景観とオリジナルの環境音 8 点を生成します。原型と拡張後の Park.bytes は異なるファイルです。
+- `build.py` は提供キットの生成器で中心線を復元し、Route.csv・Stations.csv・原型 Park.bin を SHA-256 で照合してから景観とオリジナルの環境音 8 点を生成します。地表の明暗と氷の層には 4 種の連続模様を詰めた 512 × 512 の Strata.bytes を使います。原型と拡張後の Park.bytes は異なるファイルです。
 - `traverse.py` は拡張後のデータから全歩行面の頂点・三角形を比較し、中央・左右 0.95 m の 3 列で 288,000 点の路面と視覚上の干渉を検査します。床上 5.5 cm〜2.1 m の鉛直方向のサンプルです。垂直な壁面、狭い隙間、プレイヤーのカプセル、Unity 側で後から置く小物には別の検査が必要です。
 - `visibility.py` は全 32 区間の左右両端と 3 段階の斜面の一致を検査します。`lookout.py` は展望歩廊の床・柵と景観の干渉を 3 列で検査します。`sightlines.py` は全 LOD を含む地形で湖畔と展望台の各 2 地点から目の高さ 1.10 m・1.65 m の直線を調べます。Unity 側での追加物、霧、視力や視野角の影響は含みません。
 - 任意の `python Tests/sdk_surface.py worlds.zip base.zip` は `dnfile` と正規の 3.10.7 アーカイブを使用します。ファイルのハッシュ、公開名と一部の引数の個数を比較します。Unity での型検査や Udon 変換は別途必要です。
 - `package.py` は `work/Kagami-Worlds-Import.zip` に必要なインポート用ファイルを収め、各ファイルを再読込してハッシュを確認します。
-- Blender 4.3.2 で `work/field04` に .blend と画像を出力します。撮影用照明・空・材質は Unity の表示と異なります。`SHOOT` で work 内の出力先、`WIDTH` と `SAMPLES` で横幅とサンプル数を指定できます。
+- Blender 4.3.2 で `work/field06` に .blend と画像を出力します。撮影用照明・空・材質は Unity の表示と異なります。`SHOOT` で work 内の出力先、`WIDTH` と `SAMPLES` で横幅とサンプル数を指定できます。
 - Mono がある場合は `mcs -out:work/Offline.exe Tests/Offline.cs Unity/Assets/Kagami/*.cs` と `mono work/Offline.exe` でゲームロジックを試験します。Tests は Unity の Assets にコピーしないでください。
+
+## 配布物から操作と配置を再検査する
+
+Mono の `mcs` と `mono` が利用できる環境で、上の `package.py` まで実行した後に行います。
+
+```sh
+python Tests/import_entry.py
+python Tests/access.py
+python Tests/budget.py
+```
+
+- `import_entry.py` は作業用の空フォルダに配布 ZIP を展開し、元のファイルと一致した場合に C# 全 13 本を検査用コードと組み合わせてコンパイルします。シーン生成処理と参照検査を実行し、9 地点で操作を進め、`work/layout.tsv`、`work/active.tsv`、`work/budget.tsv` を書き出します。テスト側の物理 API は呼ぶと例外になるため、Unity PhysX の合格判定は行いません。
+- `access.py` は初期状態と操作後の各状態について、中心と左右 0.95 m の 3 列を 10 cm 間隔で調べます。追加した箱形の物体に対し半径 32 cm の通行範囲を測り、操作部正面 1.26 m の足元、目高 1.10 m と 1.65 m の視線も検査します。プレイヤーの動作や体格の違い、他人が遮る場合は実機検査が必要です。
+- `budget.py` は LOD バイアス 1、垂直視野 60° と 90° の仮定で、50 m ごとの 481 地点で選ばれるメッシュとレンダラーを計数します。視野外の除外前の静的な比較です。操作盤等の追加プリミティブ、パーティクル、文字、描画の結合、追加パスや影は含みません。
+- Blender の配布構成は環境変数 `FIXTURES=both`、`SHOOT=delivery4` を設定し、`blender -b --factory-startup --python-exit-code 1 -P Generator/photograph.py --` で再生成します。撮影する状態は `layout` または `active` でも指定できます。`blender -b --factory-startup --disable-autoexec work/delivery4/Kagami-8849.blend --python-exit-code 1 -P Tests/blender_entry.py` で両状態、起動時のカメラと床を確認します。
 
 ## 光通信の視認性を確かめる
 
@@ -61,7 +85,7 @@ CP00 と CP32 を実際の標高に置いたまま、約 12 km 先の点灯を�
 
 `python Tests/optics.py` は、CP00 中央・受光器前・山頂の展望位置で、目高 1.10 m と 1.65 m、横移動 ±2.25 m を調べます。各位置から中心と二重の円周へ計 714 本を通し、全段階の景観との交差を検査します。中心視野の投影と線形霧の概算を併記します。Unity 側の操作盤、他のプレイヤーによる遮蔽、両眼の知覚、実際の GPU の発色は検査範囲外です。
 
-`blender -b --factory-startup --disable-autoexec work/field04/Kagami-8849.blend --python-exit-code 1 -P Generator/observe.py` で光点の見え方を比較できます。出力は 1920 × 1080、垂直 60° です。湖畔の受光器から右に 1.5 m、目高 1.65 m の送信光と、山頂から左に 0.75 m、目高 1.10 m の手動返信光を撮影します。Cycles の発光面と Mist で半径と線形霧を近似しています。Unity のシェーダーや同期処理の実行結果ではありません。
+`blender -b --factory-startup --disable-autoexec work/field06/Kagami-8849.blend --python-exit-code 1 -P Generator/observe.py` で光点の見え方を比較できます。出力は 1920 × 1080、垂直 60° です。湖畔の受光器から右に 1.5 m、目高 1.65 m の送信光と、山頂から左に 0.75 m、目高 1.10 m の手動返信光を撮影します。Cycles の発光面と Mist で半径と線形霧を近似しています。Unity のシェーダーや同期処理の実行結果ではありません。
 
 ### 2 クライアントの Build & Test で行う未実施項目
 

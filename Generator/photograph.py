@@ -111,10 +111,17 @@ with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
             for p in mesh.polygons:p.use_smooth=True
         if key in ('BC','Peak','Rotor','Falls') and col in ('CA873D','FFCC7B','193643','884932','384853'):
             b=o.modifiers.new('Fine edge','BEVEL');b.width=.009;b.segments=2;b.limit_method='ANGLE'
-if os.getenv('FIXTURES') in ('layout','active'):
+state=os.getenv('FIXTURES','none')
+if state not in ('none','layout','active','both'):raise ValueError(state)
+if state!='none':
     sys.path.insert(0,str(root/'Generator'))
     import fixtures
-    fixtures.install(root/'work'/(os.environ['FIXTURES']+'.tsv'),link,shader)
+    for pose in (['layout','active'] if state=='both' else [state]):
+        collection='01 Arrival' if pose=='layout' else '02 Experiment'
+        fixtures.install(root/'work'/(pose+'.tsv'),link,shader,collection)
+        if state=='both' and pose=='active':
+            coll[collection].hide_viewport=True
+            coll[collection].hide_render=True
 points=list(csv.reader((root/'Generator/Stations.csv').open()))[1:]
 def camera(name,index,pos,target,lens):
     row=list(map(float,points[index]))
@@ -177,7 +184,23 @@ softbox('falls',(7,7,8),(-3,-3,-6),6,2700,(.63,.82,1.0))
 softbox('ice',(2,1,6),(0,3,-6),4,1450,(.51,.85,1.))
 softbox('ice',(-4,6,6),(2,0,-6),8,2600,(.22,.61,1.))
 softbox('grass',(-1,-3,5),(0,6,-7),6,2150,(1,.71,.49))
-s.camera=views['base']
+s.camera=views['begin']
+s.view_settings.exposure=-.25
+for screen in bpy.data.screens:
+    for area in screen.areas:
+        if area.type!='VIEW_3D':continue
+        space=area.spaces.active
+        space.clip_start=.05;space.clip_end=42000
+        space.camera=s.camera
+        space.region_3d.view_perspective='CAMERA'
+        space.region_3d.view_camera_zoom=8
+        space.region_3d.view_distance=11
+        space.region_3d.view_location=s.camera.location+s.camera.rotation_euler.to_quaternion()@Vector((0,0,-11))
+        space.shading.type='SOLID'
+        space.shading.color_type='MATERIAL'
+        space.shading.show_cavity=True
+        space.shading.cavity_type='WORLD'
+        space.overlay.show_overlays=False
 s.use_nodes=True
 t=s.node_tree;t.nodes.clear()
 rl=t.nodes.new('CompositorNodeRLayers')
