@@ -48,6 +48,8 @@ obj.rotation_euler=Vector((.35,.56,-.98)).to_track_quat('-Z','Y').to_euler()
 materials={}
 def shader(col,name):
     kind='gravel' if name.startswith('Deck_') else 'meadow' if name.startswith('Meadow') else 'ice' if name.startswith(('Glacier','Lab16')) and col not in ['CA873D','193643','884932','384853','FFCC7B','FF691D','F2F6F8'] else 'water' if name=='Lake' else 'wood' if col in ['9B6245','AC7953','A26B48','B27D55','955B3D','884932'] else 'relief' if name.startswith(('Massif','Skirt','Flora','Ridge')) else 'solid'
+    if name.startswith('Falls_') and col in ('87CEDE','9CCFDE','C3EBF5','DAF5FF'):kind='cascade'
+    if name.startswith('Falls_') and col in ('354841','364143','2A4840','505C52','567643'):kind='relief'
     if (kind,col) in materials:return materials[(kind,col)]
     c=rgb(col)
     ma=bpy.data.materials.new(kind+' '+col)
@@ -64,19 +66,22 @@ def shader(col,name):
     if kind=='water':
         inp['Base Color'].default_value=(.014,.133,.137,1)
         inp['Metallic'].default_value=.36;inp['Roughness'].default_value=.113
+    if kind=='cascade':
+        inp['Roughness'].default_value=.26
+        inp['Emission Color'].default_value=c;inp['Emission Strength'].default_value=.16
     if kind=='ice':
         inp['Roughness'].default_value=.32;inp['Metallic'].default_value=.085
         inp['Subsurface Weight'].default_value=.085
-    if kind in ('wood','water','relief','meadow','gravel','ice'):
+    if kind in ('wood','water','relief','meadow','gravel','ice','cascade'):
         coords=add('TexCoord');scale=add('VectorMath',operation='MULTIPLY')
-        scale.inputs[1].default_value={'wood':(1,17,11),'water':(.31,1.2,.4),'relief':(.055,.055,.06),'meadow':(.58,.55,.68),'gravel':(1.24,1.24,.77),'ice':(.73,.73,2.85)}[kind]
+        scale.inputs[1].default_value={'cascade':(3.6,3.6,.31),'wood':(1,17,11),'water':(.31,1.2,.4),'relief':(.055,.055,.06),'meadow':(.58,.55,.68),'gravel':(1.24,1.24,.77),'ice':(.73,.73,2.85)}[kind]
         wire(coords,'Object',scale,0)
         noise=add('TexNoise');wire(scale,0,noise,'Vector')
         noise.inputs['Scale'].default_value=2 if kind=='wood' else .75
         noise.inputs['Detail'].default_value=5;noise.inputs['Roughness'].default_value=.68
         bump=add('Bump')
         bump.inputs['Strength'].default_value=.43
-        bump.inputs['Distance'].default_value={'water':.16,'wood':.013,'relief':1.9,'meadow':.075,'gravel':.025,'ice':.079}[kind]
+        bump.inputs['Distance'].default_value={'cascade':.075,'water':.16,'wood':.013,'relief':1.9,'meadow':.075,'gravel':.025,'ice':.079}[kind]
         wire(noise,0,bump,'Height');wire(bump,0,bs,'Normal')
         if kind!='water':
             ramp=add('ValToRGB');stops=ramp.color_ramp.elements
@@ -165,6 +170,9 @@ for cp,eye,target,lens in [
     (32,(-20.01,-32.47,1.59),(-19.33,-35.74,1.37),21)]:
     views['lab%02d'%cp]=camera('%02d • Visitor'%cp,cp,eye,target,lens)
 for key,cp,eye,target,lens in [
+    ('spray',4,(2.34,5.03,1.62),(8.54,.62,3.75),19),
+    ('flume',4,(.59,-6.53,1.6),(4.28,-.48,1.79),22),
+    ('cedar',0,(-11.18,13.39,1.62),(-26.3,8.8,4.87),22),
     ('terrace',32,(-23.48,-32.92,1.63),(-19.27,-35.88,1.28),23),
     ('breeze',8,(-4.92,1.03,1.48),(-8.77,8.95,2.88),24),
     ('windsock',8,(-1.44,-2.78,1.63),(-7.8,6.2,2.7),27),

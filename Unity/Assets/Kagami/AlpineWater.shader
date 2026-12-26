@@ -55,9 +55,16 @@ Shader "Kagami/AlpineWater"
                 half3 alpineSky=lerp(half3(.18,.29,.37),half3(.63,.77,.84),smoothstep(-.1,.6,ray.y));
                 half sparkle=pow(saturate(dot(ray,normalize(half3(-.55,.35,.77)))),260);
                 half3 lake=lerp(_Color.rgb*.56,alpineSky,.18+.74*rim)+sparkle*half3(1.3,1.1,.72);
-                float across=delta.z*.55-delta.x*.83;
-                float ripple=sin(across*7.5+sin(across*3.1+tim*.5)*.6)+sin((delta.y+tim*5.4)*1.7+across*9.1);
-                half3 falls=_Color.rgb*(.79+.10*ripple+.14*abs(i.normal.z));
+                // Along CP04's lip in metres. A downward moving phase
+                // preserves the different speeds of broad sheets and streaks.
+                float3 local=i.world-float3(-300.69,-2720,-3863.235);
+                float across=dot(local.xz,float2(-.962098,.272703));
+                float lane=across+sin(across*3.8+local.y*.23+tim)*.064;
+                float streak=sin(lane*31.0+sin(lane*6.1)*3.4+(local.y+tim*4.7)*1.14);
+                float sheet=sin(lane*6.3+(local.y+tim*6.1)*1.47);
+                float breaks=smoothstep(.34,.97,streak*.5+sheet*.5);
+                half3 falls=lerp(_Color.rgb*(.68+.102*sheet+.083*streak+.14*abs(i.normal.z)),
+                                 half3(.83,.97,1.),.59*breaks+.18*saturate(-local.y*.31));
                 half4 col=half4(lerp(lake,falls,_Falls),1);
                 UNITY_APPLY_FOG(i.fogCoord,col);
                 return col;

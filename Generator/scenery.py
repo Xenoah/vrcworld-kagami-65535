@@ -1,7 +1,7 @@
 """Procedural art shared by Blender and Unity. Work in each station's X/right Y/forward Z/up frame."""
 from pathlib import Path
 from math import sin,cos,tau,pi,sqrt
-import random,struct,collections,sys,biomes
+import random,struct,collections,sys,biomes,ravine
 import numpy as np
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -63,22 +63,13 @@ def rock(c,p,size,k=0):
         faces.append([i,j,j+n,i+n])
     geom(c,pts,faces+[list(range(3*n,4*n)),list(reversed(range(n)))])
 def pine(x,y,z,h,k=0,near=False):
-    p=v(x,y,z)
-    tube('553D32',p,p+up*h*.92,h*.022,h*.004,6)
-    colors=[('123737','1F5141'),('1B4241','336047'),('284840','426A51'),('754225','D68A32')][k%4]
-    lines=9 if near else 4
-    for j in range(lines):
-        t=j/lines
-        w=h*(.18-.133*t)*rnd(.86,1.15)
-        bottom=p+up*h*(.12+t*.83)
+    # Keep the established site and species sequence while refining crowns.
+    widths=[]
+    for j in range(9 if near else 4):
+        widths.append(rnd(.86,1.15))
         if near:
-            n=18
-            pts=[]
-            for i in range(n):
-                a=tau*i/n+j*1.5;r=w*rnd(.9,1.18)*(1 if i%2 else .53)
-                pts.append(bottom+v(cos(a)*r,sin(a)*r,w*rnd(-.35,0)+(.35*w if not i%2 else 0)))
-            geom(colors[j%2],pts+[bottom+up*h*(.23-.115*t)],[(i,(i+1)%n,n) for i in range(n)]+[list(reversed(range(n)))])
-        else:tube(colors[j%2],bottom,bottom+up*h*(.36-t*.14),w,.01,6)
+            for _ in range(36):R.random()
+    ravine.crown(sys.modules[__name__],v(x,y,z),h,k,near,widths)
 def banner(p,h=3.5,d=1):
     p=np.array(p);tip=p+up*h
     tube(navy,p,tip,.052,.03)
@@ -209,7 +200,7 @@ def backcountry():
     rng=np.random.default_rng(510)
     for j in range(3):
         group='CloudBelt%02d'%j
-        rows,cols=43,163
+        rows,cols=37,141
         xx,yy=np.meshgrid(np.linspace(-4850,4850,cols),np.linspace(-1330,1330,rows))
         yy+=-8400 if j==0 else -3750
         if j:xx=xx*.31+(-3000 if j==1 else 3000)
@@ -319,11 +310,7 @@ def falls():
     for i in range(125):
         y=rnd(-44,45);z=rnd(-12,39)
         rock(R.choice(['354841','505C52','364143','2A4840']),(rnd(-22,-15),y,z),(rnd(3,7),rnd(4,10),rnd(3,10)),i)
-    for i in range(60):
-        x=rnd(7.7,11);y=rnd(-6,10)
-        tube(R.choice(['87CEDE','9CCFDE','C3EBF5','DAF5FF']),(x-.35,y,35),(x+1.2,y,-5),rnd(.06,.3),rnd(.07,.56),6)
-    for i in range(30):
-        rock('C3EBF5',(rnd(7,12),rnd(-4,10),-4.8),(1,1.8,1.5),i)
+    ravine.cascade(sys.modules[__name__])
     for y in (-2.25,2.25):
         for dx in (-.77,.77):
             beam(cedar,(4.8+dx,y,.02),(4.8,y,1.59),.19)
@@ -551,7 +538,7 @@ def instruments():
 
 def spire(base,tip,r,seed):
     # Stratified rock with a wind-scoured cap and an asymmetric silhouette.
-    n=10
+    n=6 if abs(base[0])>2420 else 8
     rng=random.Random(seed)
     a0=rng.random()*tau
     ring=[(a0+tau*(i+rng.uniform(-.27,.27))/n,rng.uniform(.64,1.28)) for i in range(n)]
