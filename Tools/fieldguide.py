@@ -1,10 +1,10 @@
-"""Create the offline M27 field guide from the R3 route and Cycles views."""
+"""Create the offline M28 field guide from the R3 route and Cycles views."""
 import csv
 from html import escape
 import io
 import re
 
-VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze","before","snowbend","chute","fallreturn","stonebed","oldbed","heathsoil","bluesnow","pre14","post14","cedar","oldcedar","begin","lab00","map00","map16","oldrung","cove","banks","barebank","oldstart","arrival","seated","register00"]
+VIEWS = ["gallery","ravine","cirque","pocket","rungmap","valley","overlook","firgrove","woodline","haze","before","snowbend","chute","fallreturn","stonebed","oldbed","heathsoil","bluesnow","pre14","post14","cedar","oldcedar","begin","lab00","map00","map16","oldrung","cove","banks","barebank","oldstart","arrival","seated","register00","previous","kiosk","ready"]
 
 def image_path(name):
     if name in ('cove','banks','cedar'):return 'Blender/Views/Kagami-M26-'+name+'.png'
@@ -12,7 +12,9 @@ def image_path(name):
     if name in ('map00','map16'):return 'Blender/Views/Kagami-M25-'+name+'.png'
     if name=='oldrung':return 'Blender/Views/Kagami-M18-rungmap.png'
     if name=='oldstart':return 'Blender/Views/Kagami-M24-begin.png'
-    if name in ('begin','arrival','seated','register00'):return 'Blender/Views/Kagami-M27-'+name+'.png'
+    if name in ('begin','arrival','kiosk','ready'):return 'Blender/Views/Kagami-M28-'+name+'.png'
+    if name=='previous':return 'Blender/Views/Kagami-M27-arrival.png'
+    if name in ('seated','register00'):return 'Blender/Views/Kagami-M27-'+name+'.png'
     if name=='lab00':return 'Blender/Views/Kagami-M24-'+name+'.png'
     if name=='oldcedar':return 'Blender/Views/Kagami-M15-cedar.png'
     if name in ('before','snowbend','chute','fallreturn'):return 'Blender/Views/Kagami-M21-'+name+'.png'
@@ -144,7 +146,7 @@ def field_guide(data,rev):
         path=image_path(name)
         assert path in data and name not in seen
         seen.add(name)
-        w,h=(1920,1080) if name in ('cedar','oldcedar','begin','lab00','cove','banks','barebank','oldstart','arrival','seated','register00') else (1440,810) if navigation else (1280,720)
+        w,h=(1920,1080) if name in ('cedar','oldcedar','begin','lab00','cove','banks','barebank','oldstart','arrival','seated','register00','previous','kiosk','ready') else (1440,810) if navigation else (1280,720)
         lazy='' if name=='gallery' else ' loading="lazy"'
         return (f'<figure><a href="{path}"><img{lazy} src="{path}" width="{w}" height="{h}" '
                 f'alt="{escape(caption)}"></a><figcaption>{escape(caption)}</figcaption></figure>')
@@ -158,9 +160,9 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M27</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M28</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
-<p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。足元の踏み跡、登りと下りの道標、谷の森、雲海、携帯地図を Blender Cycles で撮影しました。全 34 枚のうち雪の折り返しの 2 枚と鏡湖で座った 1 枚は目の高さ 1.10 m、ほかの写真は約 1.60 m です。Unity と VRChat の動作は未確認です。</p>
+<p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。足元の踏み跡、登りと下りの道標、谷の森、雲海、携帯地図を Blender Cycles で撮影しました。全 37 枚のうち雪の折り返しの 2 枚と鏡湖で座った 1 枚は目の高さ 1.10 m、ほかの写真は約 1.60 m です。Unity と VRChat の動作は未確認です。</p>
 </div>{photo('gallery','氷壁の間を通る本線　11.33 km・標高 '+altitude(route[4532])+' m')}</div>
 <nav aria-label="目次"><a href="#profile">行程</a><a href="#map">地図と移動</a><a href="#trail">沿道と分岐</a><a href="#ladder">梯子</a><a href="#labs">9 つの観測地点</a><a href="#signal">光の返信</a><a href="#files">導入と検査</a></nav>
 </div></header><main><div class="facts"><div>出発<strong>2,449 m</strong></div><div>到着<strong>6,553.5 m</strong></div><div>高低差<strong>4,104.5 m</strong></div><div>本線の長さ<strong>24.00 km</strong></div></div>
@@ -204,11 +206,22 @@ def field_guide(data,rev):
     page+='<p>青い欄には出発側へ戻る操作が出ます。CP20 の方が近くても、通過記録は CP19 です。</p>'
     page+='''<h3>鏡湖の出発地点で地図を見つける</h3>
 <p>正面に登山道があります。左手の地図台で、地形図の下に並ぶ四つのボタンを探してください。右手の再開操作と光通信は別の装置です。</p>'''
-    page+='<div class="half">'+photo('arrival','到着地点で正面を向いたとき。目の高さ 1.65 m。')+photo('seated','同じ場所で左へ約 30 度。座った目の高さ 1.10 m。')+'</div>'
+    page+='''<fieldset class="pair launch"><legend>到着地点で正面を向く</legend>
+<label><input name="launch" type="radio" value="new" checked>縦に並べた操作盤</label>
+<label><input name="launch" type="radio" value="old">以前の操作盤</label>'''
+    page+='<div class="current">'+photo('arrival','M28　右の操作盤の下段が AUDIO です。目の高さ 1.65 m、垂直画角約 60 度。')+'</div>'
+    page+='<div class="prior">'+photo('previous','M27　同じ位置から見ると、出発の案内と音量操作の一部は画面の外にあります。')+'</div></fieldset>'
+    page+='''<fieldset class="pair return"><legend>右の操作盤で確認できること</legend>
+<label><input name="restart" type="radio" value="new" checked>はじめての登山</label>
+<label><input name="restart" type="radio" value="old">山頂までの記録あり</label>'''
+    page+='<div class="current">'+photo('kiosk','START が出たら正面の登山道へ。ボタンを押さずに出発できます。')+'</div>'
+    page+='<div class="prior">'+photo('ready','記録を復元した例です。上段を選ぶと CP32 から再開し、下段を選ぶと自分の音量だけが変わります。')+'</div></fieldset>'
+    page+='<p>自動では移動しません。AUDIO は ON、LOW、OFF の順に変わります。写真は登山の記録と音量を別々に変えた例です。</p>'
+    page+=photo('seated','地図台を見るには左へ約 30 度。目の高さ 1.10 m。')
     page+='''<fieldset class="pair start"><legend>左後方から地図と操作盤の見え方を比べる</legend>
 <label><input name="start" type="radio" value="new" checked>移設後</label>
 <label><input name="start" type="radio" value="old">移設前</label>'''
-    page+='<div class="current">'+photo('begin','M27　案内板の右に、地形図と四つのボタンが見えます。')+'</div>'
+    page+='<div class="current">'+photo('begin','M28　案内板の右に、地形図と四つのボタンが見えます。')+'</div>'
     page+='<div class="prior">'+photo('oldstart','M24　同じ場所から見ると、案内板が地形図とボタンの一部に重なります。')+'</div></fieldset>'
     page+=photo('map00','鏡湖の地図台。PREV と NEXT で行き先を選びます。OPEN のときだけ WARP が使えます。')
     page+='''<fieldset class="pair gate"><legend>CP14 を越えるときの表示</legend>
@@ -298,7 +311,7 @@ def field_guide(data,rev):
 <p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/hillside.txt">斜面の境界</a>　<a href="QA/seracs.txt">氷の柱</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/talus.txt">岩と氷の接地</a>　<a href="QA/arrivals.txt">着地点</a>　<a href="QA/heading.txt">方位表示</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M27　 /　 ROUTE 3</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M28　 /　 ROUTE 3</div>
 <p>作品識別名は KAGAMI 65535、山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')

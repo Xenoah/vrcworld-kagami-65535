@@ -23,6 +23,22 @@ def check():
         span=v[tri[selected[tri].all(1)],0]
         assert ((span.max(1)-span.min(1))>27.15).sum()==18
     print('PASS 2 uninterrupted pier cables, 27.16 m each and 64 triangles in total.')
+    # Reproject the summit inscription onto the front of the mount,
+    # including the arrival and two lateral views. Keep a real border.
+    camp={n:v-stations[0,1:4] for n,v,*_ in models if n.startswith(('Board00_','Mount00_'))}
+    panel=camp['Mount00_193643']
+    panel=panel[(panel[:,0]>1)&(panel[:,2]<5)]
+    ink=np.concatenate([v[v[:,0]>1] for n,v in camp.items() if n.startswith('Board00_')])
+    assert panel.shape==(8,3) and ink.shape==(738,3)
+    a,b=panel.min(0),panel.max(0)
+    assert np.all((a[2]-ink[:,2]>.008)&(a[2]-ink[:,2]<.012))
+    reserve=[]
+    for eye in product([-1.3,0,3.04,4.5],[1.10,1.65],[-1.45,0,1.72,2.80]):
+        e=np.array(eye)
+        q=e+(ink-e)*(a[2]-e[2])/(ink[:,2:3]-e[2])
+        reserve.append(np.minimum(q[:,:2]-a[:2],b[:2]-q[:,:2]).min())
+    assert min(reserve)>.055
+    print('PASS 738 inscription vertices, 32 views, minimum panel margin %.4f m'%min(reserve))
     states={k:list(objects(work/(k+'.tsv'))) for k in ('layout','active')}
     rays=visits=0
     for i in range(33):

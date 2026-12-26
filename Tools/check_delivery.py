@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M27 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M28 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M27.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M28.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -167,17 +167,22 @@ def check(source, expected=None):
     assert b'PASS 3 CP00 camera frames' in data['QA/blender.txt']
     assert b'PASS 38700 CP00 sight segments' in data['QA/blender.txt']
     assert data['QA/rests.txt'].count(b'PASS 6 CP00 lanterns and 2 poles fitted to 522 vertices')==2
-    assert len(images)==34 and images==expected_images
+    assert data['index.html'].count(b'name="launch" type="radio"')==2
+    assert data['index.html'].count(b'name="restart" type="radio"')==2
+    assert b'PASS 2160 start, audio and receiver samples' in data['QA/blender.txt']
+    assert b'PASS 2 uninterrupted pier cables' in data['QA/rests.txt']
+    assert b'PASS 738 inscription vertices, 32 views' in data['QA/rests.txt']
+    assert len(images)==37 and images==expected_images
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
-        assert struct.unpack('>II', raw[16:24]) == ((1920,1080) if '-M27-' in key or '-M26-' in key or '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
+        assert struct.unpack('>II', raw[16:24]) == ((1920,1080) if '-M28-' in key or '-M27-' in key or '-M26-' in key or '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
         assert data['index.html'].count(('src="' + key + '"').encode()) == 1
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     assert data['index.html'].count(b'<svg ')==11
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 3, 9 sites, 34 Cycles views, 11 charts, 25 states, guide and Worlds payload')
+    print('Verified route 3, 9 sites, 37 Cycles views, 11 charts, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)

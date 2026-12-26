@@ -662,13 +662,13 @@ def furniture():
     # is below the lowest sight ray from the start, even for a seated eye.
     frame_box(3.04,4.47,1.84,1.43,1.86)
     frame(0,'Board00')
-    stroke,write=lettering.painter(3.04,4.414,1,geom)
+    stroke,write=lettering.painter(3.04,4.525,1,geom)
     write('鏡岳',-.765,2.060,.226)
-    write('6553.5 m',-.161,2.079,.184,'F38F3A')
+    write('6553.5 m',-.161,2.081,.169,'F38F3A')
     # An inlaid chevron echoes the trail registers without another material.
     for z in (1.914,1.972):
         for side in (-1,1):
-            stroke('F38F3A',(side*.832,z-.025),(side*.770,z+.016),.013)
+            stroke('F38F3A',(side*.790,z-.025),(side*.726,z+.016),.013)
     frame(1200,'Mount04')
     box(cedar,(2.72,-2.54,1.16),(2.22,.085,.41))
     frame(9600,'Mount32')
