@@ -75,6 +75,10 @@ public static class KagamiAudit
             atlas.descent.transform.parent==atlas.pocket.transform && atlas.guide.transform.parent==atlas.pocket.transform &&
             Mathf.Abs(atlas.descent.transform.localPosition.y-atlas.guide.transform.localPosition.y+.062f)<.001f &&
             atlas.pocket.GetComponentsInChildren<Collider>(true).Length==0,"downhill reading");
+        Require(atlas.forkBand && atlas.forkLabel && atlas.forkLabel.transform.parent==atlas.forkBand.transform &&
+            atlas.forkBand.transform.parent==atlas.pocket.transform &&
+            Vector3.Distance(atlas.forkBand.transform.localPosition,new Vector3(0,.302f,0))<.0001f &&
+            atlas.forkBand.GetComponentsInChildren<MeshRenderer>(true).Length==2,"fork reading");
         Require(atlas.bearing && atlas.bearing.parent==atlas.pocket.transform &&
             atlas.bearing.childCount==4 && atlas.bearing.GetComponentsInChildren<Collider>(true).Length==0 &&
             atlas.bearing.GetComponentsInChildren<MeshRenderer>(true).Length==4,"chart heading");

@@ -18,6 +18,8 @@ public class KagamiAtlas : UdonSharpBehaviour
     public TextMesh reading;
     public TextMesh guide;
     public TextMesh descent;
+    public GameObject forkBand;
+    public TextMesh forkLabel;
     public Vector3[] course;
     public float[] sideRemaining;
     public int[] sideCP;
@@ -141,6 +143,33 @@ public class KagamiAtlas : UdonSharpBehaviour
         return "~"+(10*Mathf.Max(1,Mathf.RoundToInt(metres*.1f)))+" m";
     }
 
+    // A fork is connected along 22.5 m at each end. Offer a choice
+    // from 60 m before that edge to 17.5 m into it. Leave 5 m of shared
+    // edge unused at the far end. Directions refer to the named travel
+    // direction, not to the way the visitor happens to hold the map.
+    private void Fork(float unit)
+    {
+        for(int k=0;k<5;k++)
+        {
+            float local=unit-75*sideCP[k];
+            bool up=local<37.5f;
+            float ahead=(up?10f-local:local-65f)*10f;
+            if (ahead>60f || ahead< -17.5f) continue;
+            int main=75*sideCP[k]+(up?10:65);
+            int loop=2401+56*k+(up?0:55);
+            Vector3 outwards=course[loop]-course[main];
+            Vector3 facing=course[main+(up?1:-1)]-course[main];
+            bool right=facing.z*outwards.x>facing.x*outwards.z;
+            string id=k==0?"A":k==1?"B":k==2?"C":k==3?"D ICE":"E LADDER";
+            string range=ahead<=0f?"HERE":DistanceLabel(ahead);
+            string label=(up?"FACING UP":"FACING DOWN")+"  /  "+id+(right?" RIGHT":" LEFT")+"  /  "+range;
+            if(forkLabel.text!=label) forkLabel.text=label;
+            if(!forkBand.activeSelf) forkBand.SetActive(true);
+            return;
+        }
+        if(forkBand.activeSelf) forkBand.SetActive(false);
+    }
+
     private void Guide(VRCPlayerApi player,Vector3 p,int cp)
     {
         // A turn of the head updates the direction without walking the
@@ -158,6 +187,7 @@ public class KagamiAtlas : UdonSharpBehaviour
                 Match(p,start,start+55,k);
             }
         }
+        if(error>36f || branch>=0) { if(forkBand.activeSelf) forkBand.SetActive(false); }
         if(error>36f)
         {
             guide.text="CHECK MARKERS    /    NEAR "+Code(cp);
@@ -177,6 +207,7 @@ public class KagamiAtlas : UdonSharpBehaviour
             // walk must not advance either counter before its junction.
             Vector3 shift=p-course[75*cp];
             if(shift.x*shift.x+shift.z*shift.z<.0001f)unit=75*cp;
+            Fork(unit);
             next=Mathf.FloorToInt((unit+.001f)/75f)+1;
             previous=Mathf.FloorToInt((unit-.001f)/75f);
             metres=(next*75-unit)*10f;
@@ -234,6 +265,7 @@ public class KagamiAtlas : UdonSharpBehaviour
         if (atRung==0) Guide(player,p,cp);
         else
         {
+            if(forkBand.activeSelf) forkBand.SetActive(false);
             guide.text="E    /    "+(atRung>0?"UP "+atRung:"DOWN "+(-atRung))+" OF 24    /    K OR R GRIP";
             descent.text="RETURN   /   L OR HOLD R GRIP 0.8 s";
         }

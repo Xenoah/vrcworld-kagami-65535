@@ -569,6 +569,9 @@ public class SceneTest
         Console.WriteLine("PASS 3960 independent yaw and pitch readings at 33 CPs, stable chart and vertical fallback.");
         int writesAtOpen=PlayerData.writes;
         int checks=0;
+        int notices=0;
+        int[] split={11,14,25,17,19};
+        string[] names={"A","B","C","D ICE","E LADDER"};
         string[] turn={"AHEAD","LEFT","BEHIND","RIGHT"};
         for(int i=0;i<2400;i++)
         {
@@ -585,6 +588,25 @@ public class SceneTest
                 Assert(Vector3.Dot(heading,new Vector3(face.z,-face.x,0).normalized)>.99999f,"chart pointer on main trail");
                 var q=atlas.bearing.localPosition;
                 Assert(Math.Abs(q.x)<.504f && Math.Abs(q.y)<.234f,"rotating pointer clears chart rim");
+                int path=Array.IndexOf(split,i/75);
+                int offset=i%75;
+                bool up=offset<38;
+                int gap=up?10-offset:offset-65;
+                bool visible=path>=0 && gap>=-1 && gap<=6;
+                Assert(atlas.forkBand.activeSelf==visible,"fork range "+i);
+                if(visible)
+                {
+                    bool onRight=up==(path==0 || path==2 || path==4);
+                    string label=(up?"FACING UP":"FACING DOWN")+"  /  "+names[path]+(onRight?" RIGHT":" LEFT")+"  /  "+(gap<=0?"HERE":"~"+(10*gap)+" m");
+                    Assert(atlas.forkLabel.text==label,"fork prompt "+i+" "+label+" got "+atlas.forkLabel.text);
+                    if(gap==1 && j==(up?0:2))
+                    {
+                        if(!up) { atlas._Toggle(); atlas._Toggle(); } // anchor the sheet facing downhill
+                        string filename="fork"+(char)('A'+path)+(up?"up":"down")+".tsv";
+                        Export(Path.Combine(Path.GetDirectoryName(chartFile),filename),atlas.pocket.transform);
+                    }
+                    notices++;
+                }
                 Assert(atlas.guide.text==expected,"main chart at "+i+" got "+atlas.guide.text+" expected "+expected);
                 string opposite=i==0?"BASE CAMP    /    CP00    /    0 km":
                     "MAIN   /   DOWN "+turn[(j+2)%4]+"   /   CP"+((i-1)/75).ToString("00")+" ~"+(10*((i-1)%75+1))+" m";
@@ -593,6 +615,8 @@ public class SceneTest
             }
             atlas._Toggle();
         }
+        Assert(notices==320,"ten approaches in four headings");
+        Console.WriteLine("PASS 9600 main map readings with 320 fork notices and 9280 blank headers.");
         for(int k=1;k<=32;k++)
         {
             int j=k*75;
@@ -629,6 +653,7 @@ public class SceneTest
                 player.pos=atlas.course[start+i];
                 atlas._Toggle();
                 string text=atlas.guide.text;
+                Assert(!atlas.forkBand.activeSelf,"no fork notice on side path");
                 Assert(text.StartsWith(letter+" "),"fork location "+k+" "+i+" got "+text);
                 if(k>=3 && (i==27 || i==28))
                     Assert(text.Contains(k==3?"ICE BRIDGE":"CLIFF LADDER"),"use indicator");
@@ -993,7 +1018,7 @@ public class SceneTest
                     atlas._Pulse();
                     Assert(!atlas.pocket.activeSelf,"stale chart after climbing");
                     atlas._Toggle();
-                    Assert(atlas.pocket.activeSelf && atlas.guide.text.Contains((from==2?"UP ":"DOWN ")+(level+1)+" OF 24") &&
+                    Assert(atlas.pocket.activeSelf && !atlas.forkBand.activeSelf && atlas.guide.text.Contains((from==2?"UP ":"DOWN ")+(level+1)+" OF 24") &&
                            Math.Abs(double.Parse(atlas.reading.text.Split('/')[1].Trim().Split(' ')[0],CultureInfo.InvariantCulture)-(dest.y+5649))<.051,
                            "rung map readout");
                     Assert(atlas.descent.text=="RETURN   /   L OR HOLD R GRIP 0.8 s","manual return reminder");
@@ -1244,6 +1269,11 @@ public class SceneTest
         cloud.uv=savedUV;
         KagamiAudit.CheckBindings();
         Console.WriteLine("PASS corrupted cloud perimeter detected, then verified after restoration.");
+        var band=atlas.forkBand.transform;
+        var local=band.localPosition;
+        band.localPosition=Vector3.zero;
+        ExpectBroken("fork reading");band.localPosition=local;
+        KagamiAudit.CheckBindings();
         var weather=All<KagamiClimate>().Single();
         weather.chart=weather.drift;
         ExpectBroken("local flurries");weather.chart=atlas.pocket;
