@@ -1,0 +1,7 @@
+*.cs text eol=lf
+*.py text eol=lf
+*.csv -text
+*.bytes binary
+*.png binary
+*.wav binary
+*.blend binary

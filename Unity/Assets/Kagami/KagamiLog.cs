@@ -1,0 +1,78 @@
+using UnityEngine;
+using UdonSharp;
+using VRC.SDKBase;
+using VRC.SDK3.Persistence;
+
+// One instance in the scene. No positional saves, and no automatic warp on entry.
+[UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+public class KagamiLog : UdonSharpBehaviour
+{
+    public Transform[] stations;
+    public TextMesh board;
+    public GameObject resumeLamp;
+    private bool ready;
+    private int unlocked;
+    private int current;
+    private float groundedY;
+    private bool hasGround;
+    private const string Key = "kagami_route1_highest";
+
+    public override void OnPlayerRestored(VRCPlayerApi player)
+    {
+        if (!player.isLocal || ready) return;
+        int saved;
+        if (!PlayerData.TryGetInt(player, Key, out saved) || saved < 0 || saved >= stations.Length) saved = 0;
+        unlocked = Mathf.Max(unlocked, saved);
+        ready = true;
+        if (unlocked > saved) PlayerData.SetInt(Key, unlocked);
+        RefreshBoard();
+    }
+
+    private void RefreshBoard()
+    {
+        if (board != null)
+            board.text = unlocked > 0 ? "RESUME  /  CP " + unlocked + "\n" + (unlocked * 750) + " m" : "START  /  24 km\nFOLLOW ORANGE";
+        if (resumeLamp != null) resumeLamp.SetActive(unlocked > 0);
+    }
+
+    public void Reach(int index)
+    {
+        if (index < 0 || index >= stations.Length || index > unlocked + 1) return;
+        current = index;
+        if (index <= unlocked) return;
+        unlocked = index;
+        if (ready) PlayerData.SetInt(Key, unlocked);
+        RefreshBoard();
+    }
+
+    public override void Interact()
+    {
+        if (ready && unlocked > 0) { current = unlocked; ReturnToStation(); }
+    }
+    private void ReturnToStation()
+    {
+        Transform t = stations[current];
+        if (!Utilities.IsValid(t) || !Utilities.IsValid(Networking.LocalPlayer)) return;
+        hasGround = false;
+        Networking.LocalPlayer.TeleportTo(t.position, t.rotation);
+    }
+
+    public override void OnPlayerRespawn(VRCPlayerApi player)
+    {
+        if (player.isLocal) { current = 0; hasGround = false; }
+    }
+
+    private void Start() { CheckFooting(); }
+
+    public void CheckFooting()
+    {
+        VRCPlayerApi p = Networking.LocalPlayer;
+        if (Utilities.IsValid(p))
+        {
+            float y = p.GetPosition().y;
+            if (p.IsPlayerGrounded()) { groundedY = y; hasGround = true; }
+            else if (hasGround && y < groundedY - 6f) ReturnToStation();
+        }
+        SendCustomEventDelayedSeconds(nameof(CheckFooting), 0.2f);
+    }
+}
