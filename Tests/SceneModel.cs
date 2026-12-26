@@ -1,0 +1,407 @@
+// Offline data extraction only. Do not install under Unity Assets.
+// Run the production layout with a small in-memory scene graph. No engine,
+// asset import, Udon compiler, text rasterisation or physics are emulated.
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
+using UdonSharp;
+using VRC.SDKBase;
+using VRC.SDK3.Components;
+using VRC.SDK3.Persistence;
+
+namespace UnityEngine.Rendering
+{
+    public enum ShadowCastingMode { On,Off }
+    public enum AmbientMode { Flat }
+    public enum IndexFormat { UInt16,UInt32 }
+}
+namespace UnityEngine
+{
+    public class Object
+    {
+        public static implicit operator bool(Object o){return o!=null;}
+        public static void DestroyImmediate(Component c){c.gameObject.components.Remove(c);}
+    }
+    public class Component:Object
+    {
+        public GameObject gameObject;
+        public string name {get{return gameObject.name;}}
+        public Transform transform {get{return gameObject.transform;}}
+        public T GetComponent<T>() where T:Component{return gameObject.GetComponent<T>();}
+        public T[] GetComponentsInChildren<T>(bool active) where T:Component{return gameObject.GetComponentsInChildren<T>(active);}
+    }
+    public enum PrimitiveType {Cube,Quad}
+    public class GameObject:Object
+    {
+        public static List<GameObject> objects=new List<GameObject>();
+        public List<Component> components=new List<Component>();
+        public string name;
+        public Transform transform;
+        public PrimitiveType? primitive;
+        public bool activeSelf=true;
+        public bool visible {get{return activeSelf && (!transform.parent || transform.parent.gameObject.visible);}}
+        public GameObject(string key){name=key;objects.Add(this);transform=AddComponent<Transform>();}
+        public T AddComponent<T>() where T:Component,new()
+        {
+            T c=new T();c.gameObject=this;components.Add(c);
+            if(c is TextMesh)AddComponent<MeshRenderer>();
+            if(c is ParticleSystem)AddComponent<ParticleSystemRenderer>();
+            return c;
+        }
+        public T GetComponent<T>() where T:Component{return components.OfType<T>().FirstOrDefault();}
+        public T[] GetComponentsInChildren<T>(bool includeInactive) where T:Component
+        {
+            return objects.Where(o=>(includeInactive||o.visible)&&o.transform.Within(transform)).SelectMany(o=>o.components.OfType<T>()).ToArray();
+        }
+        public static GameObject CreatePrimitive(PrimitiveType kind)
+        {
+            var o=new GameObject(kind.ToString()){primitive=kind};
+            o.AddComponent<MeshRenderer>();o.AddComponent<BoxCollider>();return o;
+        }
+        public void SetActive(bool state){activeSelf=state;}
+    }
+    public partial struct Vector3
+    {
+        public static Vector3 zero=new Vector3(),one=new Vector3(1,1,1),up=new Vector3(0,1,0),forward=new Vector3(0,0,1),back=new Vector3(0,0,-1);
+        public static Vector3 operator *(float n,Vector3 p){return p*n;}
+        public static Vector3 operator *(Vector3 p,float n){return new Vector3(n*p.x,n*p.y,n*p.z);}
+        public Vector3 product(Vector3 q){return new Vector3(x*q.x,y*q.y,z*q.z);}
+        public Vector3 over(Vector3 q){return new Vector3(x/q.x,y/q.y,z/q.z);}
+        public static float Dot(Vector3 p,Vector3 q){return p.x*q.x+p.y*q.y+p.z*q.z;}
+        public static Vector3 Cross(Vector3 p,Vector3 q){return new Vector3(p.y*q.z-p.z*q.y,p.z*q.x-p.x*q.z,p.x*q.y-p.y*q.x);}
+        public float magnitude {get{return (float)Math.Sqrt(sqrMagnitude);}}
+        public Vector3 normalized {get{return this*(1f/magnitude);}}
+        public override string ToString(){return x.ToString("R")+"\t"+y.ToString("R")+"\t"+z.ToString("R");}
+    }
+    public struct Vector4 {public Vector4(float a,float b,float c,float d){}}
+    // Orthonormal column bases. All parents of placed colliders have unit scale.
+    public struct Quaternion
+    {
+        public Vector3 u,v,w;
+        public Quaternion(Vector3 a,Vector3 b,Vector3 c){u=a;v=b;w=c;}
+        public static Quaternion identity=new Quaternion(new Vector3(1,0,0),Vector3.up,Vector3.forward);
+        public static Quaternion LookRotation(Vector3 dir){return LookRotation(dir,Vector3.up);}
+        public static Quaternion LookRotation(Vector3 dir,Vector3 axis)
+        {
+            var f=dir.normalized;var r=Vector3.Cross(axis,f).normalized;
+            return new Quaternion(r,Vector3.Cross(f,r),f);
+        }
+        static Quaternion Axis(Vector3 d,float angle)
+        {
+            double theta=angle*Math.PI/180;
+            float c=(float)Math.Cos(theta),s=(float)Math.Sin(theta);
+            Func<Vector3,Vector3> rot=p=>c*p+s*Vector3.Cross(d,p)+(1-c)*Vector3.Dot(p,d)*d;
+            return new Quaternion(rot(identity.u),rot(identity.v),rot(identity.w));
+        }
+        public static Quaternion Euler(float x,float y,float z){return Axis(identity.v,y)*Axis(identity.u,x)*Axis(identity.w,z);}
+        public static Quaternion operator *(Quaternion a,Quaternion b){return new Quaternion(a*b.u,a*b.v,a*b.w);}
+        public static Vector3 operator *(Quaternion a,Vector3 v){return v.x*a.u+v.y*a.v+v.z*a.w;}
+        public Quaternion inv {get{return new Quaternion(new Vector3(u.x,v.x,w.x),new Vector3(u.y,v.y,w.y),new Vector3(u.z,v.z,w.z));}}
+    }
+    public class Transform:Component
+    {
+        public Transform parent;
+        public Vector3 localPosition,localScale=Vector3.one;
+        public Quaternion localRotation=Quaternion.identity;
+        public bool Within(Transform t){return this==t || (parent && parent.Within(t));}
+        public void SetParent(Transform t,bool keep)
+        {
+            var p=position;var q=rotation;var size=scale;
+            parent=t;
+            if(keep){position=p;rotation=q;localScale=parent?size.over(parent.scale):size;}
+        }
+        public Vector3 scale {get{return parent?parent.scale.product(localScale):localScale;}}
+        public Vector3 right {get{return rotation.u;}}
+        public Quaternion rotation
+        {
+            get{return parent?parent.rotation*localRotation:localRotation;}
+            set{localRotation=parent?parent.rotation.inv*value:value;}
+        }
+        public Vector3 position
+        {
+            get{return parent?parent.TransformPoint(localPosition):localPosition;}
+            set{localPosition=parent?parent.InverseTransformPoint(value):value;}
+        }
+        public Vector3 TransformPoint(float a,float b,float c){return TransformPoint(new Vector3(a,b,c));}
+        public Vector3 TransformPoint(Vector3 p){return position+rotation*p.product(scale);}
+        public Vector3 InverseTransformPoint(Vector3 p){return (rotation.inv*(p-position)).over(scale);}
+        public void Rotate(float x,float y,float z,Space s=Space.Self){localRotation=localRotation*Quaternion.Euler(x,y,z);}
+    }
+    public class Collider:Component { public bool isTrigger; }
+    public class BoxCollider:Collider { public Vector3 size=Vector3.one; }
+    public class MeshCollider:Collider { public Mesh sharedMesh; }
+    public struct Bounds
+    {
+        public Vector3 low,high;
+        public Vector3 center {get{return (low+high)*.5f;}}
+        public Vector3 extents {get{return (high-low)*.5f;}}
+        public void Add(Vector3 p)
+        {
+            low=new Vector3(Math.Min(low.x,p.x),Math.Min(low.y,p.y),Math.Min(low.z,p.z));
+            high=new Vector3(Math.Max(high.x,p.x),Math.Max(high.y,p.y),Math.Max(high.z,p.z));
+        }
+        public void Encapsulate(Bounds b){Add(b.low);Add(b.high);}
+    }
+    public class Mesh
+    {
+        public string name;public Rendering.IndexFormat indexFormat;
+        public Vector3[] vertices;public int[] triangles;public Bounds bounds;
+        public void RecalculateNormals(){}
+        public void RecalculateBounds()
+        {
+            bounds.low=bounds.high=vertices[0];foreach(var v in vertices)bounds.Add(v);
+            if(triangles.Any(n=>n<0||n>=vertices.Length))throw new Exception(name);
+        }
+    }
+    public class MeshFilter:Component {public Mesh sharedMesh;}
+    public class Renderer:Component
+    {
+        public Rendering.ShadowCastingMode shadowCastingMode;
+        public Material sharedMaterial;public bool enabled=true,receiveShadows;
+        public Bounds bounds {get{return GetComponent<MeshFilter>().sharedMesh.bounds;}}
+    }
+    public class MeshRenderer:Renderer{}
+    public class LOD
+    {
+        public float ratio;public Renderer[] draw;
+        public LOD(float key,Renderer[] items){ratio=key;draw=items;}
+    }
+    public class LODGroup:Component
+    {
+        public Vector3 localReferencePoint;public float size;public LOD[] levels;
+        public void SetLODs(LOD[] l){levels=l;}
+    }
+    public class Shader:Object
+    {
+        public string name;
+        public static Shader Find(string n){return new Shader{name=n};}
+    }
+    public class Material:Object
+    {
+        public Color color;public Shader shader;
+        public Material(Shader s){shader=s;}
+        public void SetFloat(string x,float f){}
+        public void SetVector(string x,Vector4 v){}
+        public void SetColor(string x,Color c){}
+    }
+    public struct Color
+    {
+        public string hex;
+        public Color(float r,float g,float b){hex="FFFFFF";}
+    }
+    public static class ColorUtility
+    {
+        public static bool TryParseHtmlString(string h,out Color col){col=new Color{hex=h.Substring(1)};return true;}
+    }
+    public enum AudioRolloffMode {Linear}
+    public class AudioClip:Object{}
+    public class AudioSource:Component
+    {
+        public bool playOnAwake,loop,isPlaying;
+        public AudioClip clip;public float volume,spatialBlend,minDistance,maxDistance,dopplerLevel;
+        public AudioRolloffMode rolloffMode;
+        public void Play(){isPlaying=true;}
+        public void PlayOneShot(AudioClip c){if(!c)throw new Exception("Missing audio");}
+    }
+    public enum TextAlignment {Center}
+    public enum TextAnchor {MiddleCenter}
+    public class Font {public Material material=new Material(null);}
+    public class TextMesh:Component
+    {
+        public string text;public Font font;public int fontSize;public float characterSize;
+        public TextAnchor anchor;public TextAlignment alignment;
+    }
+    public static class Resources {public static T GetBuiltinResource<T>(string n) where T:new(){return new T();}}
+    public class Camera:Component { public string tag; public float nearClipPlane,farClipPlane; }
+    public enum LightType {Directional}
+    public class Light:Component {public LightType type;public Color color;public float intensity;}
+    public enum FogMode {Linear}
+    public static class RenderSettings
+    {
+        public static bool fog;public static float fogStartDistance,fogEndDistance;
+        public static Rendering.AmbientMode ambientMode;public static FogMode fogMode;
+        public static Color ambientLight,fogColor;
+    }
+    public static class Application {public static bool isBatchMode=true;}
+    public static class Debug { public static void Log(string s){} }
+    public enum ParticleSystemSimulationSpace {World}
+    public enum ParticleSystemShapeType {Box}
+    public class ParticleSystemRenderer:Renderer{}
+    public class ParticleSystem:Component
+    {
+        public struct MinMaxCurve{public MinMaxCurve(float a,float b){}}
+        public class Settings
+        {
+            public bool loop,playOnAwake,enabled; public int maxParticles;
+            public float startLifetime,rateOverTime;public MinMaxCurve startSpeed,startSize;
+            public ParticleSystemShapeType shapeType;public ParticleSystemSimulationSpace simulationSpace;
+            public Vector3 scale;
+        }
+        public Settings main=new Settings(),shape=new Settings(),emission=new Settings();
+    }
+}
+namespace VRC.SDK3.Components
+{
+    public class VRCSceneDescriptor:Component
+    {
+        public Transform[] spawns;public float spawnRadius,RespawnHeightY;public GameObject ReferenceCamera;
+    }
+}
+namespace UnityEditor
+{
+    public class MenuItem:Attribute {public MenuItem(string n){}}
+    public static class EditorApplication {public static bool isPlayingOrWillChangePlaymode,isCompiling;}
+    public static class AssetDatabase
+    {
+        public static string CreateFolder(string a,string b){return a+"/"+b;}
+        public static string GUIDToAssetPath(string s){return s;}
+        public static T LoadAssetAtPath<T>(string path) where T:class,new(){return File.Exists(path)?new T():null;}
+        public static HashSet<string> paths=new HashSet<string>();
+        public static void CreateAsset(object o,string path){if(o==null||!paths.Add(path))throw new Exception(path);}
+        public static void SaveAssets(){}
+    }
+    public class SceneView
+    {
+        public static SceneView lastActiveSceneView;
+        public void LookAt(Vector3 pos,Quaternion rotation,float size){}
+    }
+    public static class Selection {public static Transform activeTransform;}
+}
+namespace UnityEditor.SceneManagement
+{
+    public enum NewSceneSetup {EmptyScene}
+    public enum NewSceneMode {Single}
+    public static class EditorSceneManager
+    {
+        public static bool SaveCurrentModifiedScenesIfUserWantsTo(){return true;}
+        public static object NewScene(NewSceneSetup a,NewSceneMode b){return new object();}
+        public static bool SaveScene(object s,string path){return true;}
+    }
+}
+namespace UdonSharpEditor
+{
+    public static class UdonSharpEditorUtility
+    {
+        public static T AddUdonSharpComponent<T>(this GameObject o) where T:Component,new(){return o.AddComponent<T>();}
+        public static void CopyProxyToUdon(object o){}
+    }
+}
+public class SceneTest
+{
+    static T[] All<T>() where T:Component
+    {
+        return GameObject.objects.SelectMany(go=>go.components.OfType<T>()).ToArray();
+    }
+    static void Assert(bool match,string reason){if(!match)throw new InvalidDataException(reason);}
+    static void Export(string file)
+    {
+        using(var w=new StreamWriter(file))
+        {
+            // World coordinates, world rotation basis and box size in metres.
+            foreach(var o in GameObject.objects)
+            {
+                var b=o.GetComponent<BoxCollider>();
+                var m=o.GetComponent<TextMesh>();
+                var r=o.GetComponent<MeshRenderer>();
+                var u=o.GetComponent<UdonSharpBehaviour>();
+                bool draw=o.visible && r && r.enabled && o.primitive==PrimitiveType.Cube;
+                if(!b&&!draw&&!m)continue;
+                var p=o.transform;
+                var size=b?p.scale.product(b.size):p.scale;
+                string kind=m?"text":b&&b.isTrigger?"trigger":b&&u?"button":b?"solid":"detail";
+                w.WriteLine(String.Join("\t",kind,o.name,p.position,p.rotation.u,p.rotation.v,p.rotation.w,size,
+                    draw?r.sharedMaterial.color.hex:"-",m?m.text.Replace("\n","|"):"-",m?m.characterSize:0));
+            }
+        }
+    }
+    static void Budget(string file)
+    {
+        using(var log=new StreamWriter(file))
+        {
+            var seen=new HashSet<Renderer>();
+            foreach(var group in All<LODGroup>())
+            {
+                var center=group.transform.TransformPoint(group.localReferencePoint);
+                foreach(var tier in group.levels)
+                {
+                    int tris=0;
+                    foreach(var r in tier.draw)
+                    {
+                        Assert(seen.Add(r),"Repeated LOD membership "+r.name);
+                        tris+=r.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3;
+                    }
+                    log.WriteLine(String.Join("\t",group.name,center,group.size,tier.ratio,tris,tier.draw.Length));
+                }
+            }
+            var fixedMeshes=All<MeshRenderer>().Where(r=>r.GetComponent<MeshFilter>()&&!seen.Contains(r)).ToArray();
+            log.WriteLine(String.Join("\t","Always",Vector3.zero,1,0,
+                fixedMeshes.Sum(r=>r.GetComponent<MeshFilter>().sharedMesh.triangles.Length/3),fixedMeshes.Length));
+        }
+    }
+    public static void Main(string[] args)
+    {
+        CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+        KagamiLayout.Create();
+        var log=All<KagamiLog>().Single();
+        var gates=All<KagamiGate>().OrderBy(g=>g.number).ToArray();
+        var signal=All<KagamiSignal>().Single();
+        var hydro=All<KagamiHydro>().Single();
+        var sound=All<KagamiSound>().Single();
+        var controls=All<KagamiControl>();
+        var local=Networking.LocalPlayer;
+        var labs=All<KagamiInstrument>().OrderBy(l=>l.checkpoint).ToArray();
+        var start=All<VRCSceneDescriptor>().Single().spawns.Single();
+        Assert(start.name=="CP00" && log.stations.Length==33 && gates.Length==33,"entrance");
+        Assert(All<MeshCollider>().Length==32 && All<MeshCollider>().All(m=>m.sharedMesh.name.StartsWith("Deck_")),"solid decks");
+        Assert(controls.Length==23 && labs.Length==6 && sound.beds.All(b=>b.clip),"wiring");
+        local.pos=start.position;local.grounded=true;Networking.now=110;
+        foreach(var behaviour in All<UdonSharpBehaviour>())
+        {
+            var init=behaviour.GetType().GetMethod("Start",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+            if(init!=null)init.Invoke(behaviour,null);
+        }
+        log.OnPlayerRestored(local);
+        Export(args[0]+"/layout.tsv");
+        Budget(args[0]+"/budget.tsv");
+        for(int j=0;j<gates.Length;j++)
+        {
+            var gate=gates[j];local.pos=log.stations[j].position;
+            Assert(gate.number==j && gate.log==log && gate.GetComponent<BoxCollider>().isTrigger,"gate "+j);
+            gate.OnPlayerTriggerEnter(local);
+            Assert(PlayerData.saved==j,"progress "+j);
+        }
+        foreach(var button in controls.Where(c=>c.mode==5||c.mode==6))
+        {
+            var state=button.climate.notices[0].text;
+            button.Interact();
+            Assert(button.climate.notices.All(x=>x.text!=state),"linked comfort controls");
+            button.Interact();
+        }
+        sound.Interact();Assert(sound.display.text.Contains("LOW"),"personal volume");
+        hydro.Interact();hydro.Interact();hydro.Interact();
+        Assert(hydro.meter.text.Contains("88.3 W") && hydro.lamps.All(l=>l.visible),"hydro");
+        controls.Single(c=>c.mode==4).Interact();
+        Assert(hydro.lamps.Count(l=>l.visible)==1,"load");
+        int[] phases={3,3,3,1,1,3};
+        for(int i=0;i<labs.Length;i++)
+        {
+            var lab=labs[i];
+            Assert(lab.checkpoint==8+i*4,"instrument order");
+            for(int j=0;j<phases[i];j++) lab.Interact();
+            Assert(i==1?lab.display.text.Contains("2 PEAKS"):lab.reveal.visible,"exhibit "+lab.checkpoint);
+            Console.WriteLine("CP"+lab.checkpoint.ToString("00")+" "+lab.display.text);
+        }
+        foreach(int mode in new[]{0,1,2})controls.Single(c=>c.mode==mode).Interact();
+        Assert(signal.summit.text.Contains("LOCKED"),"mirror assist");
+        signal.Interact();Assert(signal.departure.visible,"departure");
+        Networking.now+=6.5;signal._Sample();Assert(signal.arrival.visible && !signal.replyFlash.visible,"arrive");
+        controls.Single(c=>c.mode==3).Interact();signal._Sample();
+        Assert(signal.ack.visible && signal.replyFlash.visible && !signal.arrival.visible,"human reply");
+        Export(args[0]+"/active.tsv");
+        Console.WriteLine("PASS "+All<BoxCollider>().Length+" boxes, 33 gates and 9 science stations in the offline graph.");
+        Console.WriteLine("No Unity import, SDK build, player physics, Udon translation or network transport.");
+    }
+}

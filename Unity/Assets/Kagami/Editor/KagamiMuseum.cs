@@ -55,7 +55,7 @@ public static partial class KagamiLayout
             lab.display=Label(t,"OBSERVE",new Vector3(3.65f,2.51f,1.56f),.021f);
             var p=Node("Actuator",t,t.position).transform;
             var reveal=Node("Finding",t,t.position).transform;
-            lab.actuator=p;lab.reveal=reveal;
+            lab.actuator=p;lab.reveal=reveal.gameObject;
             if (n==8)
             {
                 p.localPosition=new Vector3(3.65f,1.43f,.94f);

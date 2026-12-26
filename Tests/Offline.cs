@@ -10,6 +10,7 @@ using VRC.SDK3.Persistence;
 namespace UnityEngine
 {
     public enum Space { Self }
+    #if !LAYOUT
     public class GameObject { public Transform transform=new Transform(); public bool active; public bool activeSelf {get{return active;}} public void SetActive(bool value){active=value;} }
     public class AudioClip {}
     public class AudioSource
@@ -26,7 +27,8 @@ namespace UnityEngine
         public Vector3 position,localPosition;
         public void Rotate(float x,float y,float z,Space s){}
     }
-    public struct Vector3
+    #endif
+    public partial struct Vector3
     {
         public float x,y,z;
         public Vector3(float a,float b,float c){x=a;y=b;z=c;}
@@ -35,7 +37,9 @@ namespace UnityEngine
         public static float Distance(Vector3 a,Vector3 b){return (float)Math.Sqrt((a-b).sqrMagnitude);}
         public float sqrMagnitude {get{return x*x+y*y+z*z;}}
     }
+    #if !LAYOUT
     public struct Quaternion { public static Quaternion Euler(float x,float y,float z){return new Quaternion();} }
+    #endif
     public static class Time { public static float deltaTime=.01f; }
     public static class Mathf
     {
@@ -88,9 +92,14 @@ namespace UdonSharp
     public class UdonBehaviourSyncModeAttribute:Attribute {public UdonBehaviourSyncModeAttribute(BehaviourSyncMode mode){}}
     public class UdonSyncedAttribute:Attribute {}
     public class UdonSharpBehaviour
+    #if LAYOUT
+        : Component
+    #endif
     {
+        #if !LAYOUT
         public Transform transform=new Transform();
         public GameObject gameObject=new GameObject();
+        #endif
         public virtual void OnPlayerRestored(VRCPlayerApi p){}
         public virtual void OnPlayerRespawn(VRCPlayerApi p){}
         public virtual void OnPlayerTriggerEnter(VRCPlayerApi p){}
@@ -104,6 +113,7 @@ namespace UdonSharp
     }
 }
 
+ #if !LAYOUT
 public class Offline
 {
     static int checks;
@@ -194,3 +204,4 @@ public class Offline
         Console.WriteLine("PASS "+checks+" offline assertions. SDK, Udon VM, real time and network transport not exercised.");
     }
 }
+#endif
