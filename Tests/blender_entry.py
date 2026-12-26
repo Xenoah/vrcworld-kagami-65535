@@ -27,7 +27,7 @@ with Path('Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
         assert np.array_equal(loops.reshape(k,3),tri[:,[0,2,1]]),name
         assert meshes[name].matrix_world.is_identity,name
         checked+=1;vertices+=n;triangles+=k
-assert checked==sum(1 for o in meshes.values() if not any(c.name in ('01 Arrival','02 Experiment','03 Field chart','04 Rung 12','05 Rung chart') for c in o.users_collection))
+assert checked==sum(1 for o in meshes.values() if not any(c.name in ('01 Arrival','02 Experiment','03 Field chart','04 Rung 12','05 Rung chart','06 Approaching CP14','07 Leaving CP14') for c in o.users_collection))
 tread={}
 with Path('work/treads.tsv').open() as stream:
     for name,index,value in csv.reader(stream,delimiter='\t'):
@@ -185,10 +185,11 @@ assert any(o.type=='FONT' and o.data.body.startswith('NEAR CP14') for o in field
 assert any(o.type=='FONT' and o.data.body=='MAIN   /   UP AHEAD   /   CP15 ~750 m' for o in field.objects)
 assert any(o.type=='FONT' and o.data.body=='MAIN   /   DOWN BEHIND   /   CP13 ~750 m' for o in field.objects)
 assert any(o.type=='FONT' and o.data.body=='RETURN   /   L OR HOLD R GRIP 0.8 s' for o in bpy.data.collections['05 Rung chart'].objects)
-for key in ('03 Field chart','05 Rung chart'):
+for key in ('03 Field chart','05 Rung chart','06 Approaching CP14','07 Leaving CP14'):
     marks=[o for o in bpy.data.collections[key].objects if o.name.startswith('Arrow ')]
     assert len(marks)==4 and sum(o.name.startswith('Arrow face') for o in marks)==2
-for table,title in [('step11','04 Rung 12'),('climbmap','05 Rung chart')]:
+for table,title in [('step11','04 Rung 12'),('climbmap','05 Rung chart'),
+                    ('pre14','06 Approaching CP14'),('post14','07 Leaving CP14')]:
     c=bpy.data.collections[title]
     assert c.hide_viewport and c.hide_render and len(c.objects)==(6 if table=='step11' else 12)
     with Path('work/'+table+'.tsv').open() as source:

@@ -75,6 +75,23 @@ public static class KagamiAudit
         Require(atlas.course.Length==2681 && atlas.sideRemaining.Length==280 && atlas.sideCP.SequenceEqual(new[]{11,14,25,17,19}),"course samples");
         for(int i=0;i<33;i++)
             Require(Vector3.Distance(atlas.course[75*i]+Vector3.up*.12f,log.stations[i].position)<.01f,"chart registration "+i);
+        // Match the coarse test in KagamiAtlas.Match. No segment in
+        // a rejected block may approach within the 6 m guidance range.
+        for(int trail=-1;trail<5;trail++)
+        {
+            int begin=trail<0?0:2401+56*trail;
+            int end=begin+(trail<0?2400:55);
+            float radius=trail<0?31f:39f;
+            for(int first=begin;first<end;first+=5)
+            {
+                var centre=atlas.course[first+2];
+                for(int j=first;j<=first+5;j++)
+                {
+                    Require((atlas.course[j]-centre).sqrMagnitude<radius*radius,"map block "+first);
+                    if(j>first)Require((atlas.course[j]-atlas.course[j-1]).sqrMagnitude>1f,"short chart segment "+j);
+                }
+            }
+        }
         Require(atlas.destination.Length==9 && atlas.available.Length==9 && atlas.targetPins.Length==9,"map tables");
         for(int k=0;k<9;k++)
         {

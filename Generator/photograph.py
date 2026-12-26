@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study20')
+out=root/'work'/os.getenv('SHOOT','study23')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -470,7 +470,8 @@ if state!='none':
     if state=='both':
         fixtures.install(root/'work/pocket.tsv',link,shader,'03 Field chart')
         coll['03 Field chart'].hide_viewport=coll['03 Field chart'].hide_render=True
-        for table,title in [('step11','04 Rung 12'),('climbmap','05 Rung chart')]:
+        for table,title in [('step11','04 Rung 12'),('climbmap','05 Rung chart'),
+                            ('pre14','06 Approaching CP14'),('post14','07 Leaving CP14')]:
             fixtures.install(root/'work'/(table+'.tsv'),link,shader,title)
             coll[title].hide_viewport=coll[title].hide_render=True
 points=list(csv.reader((root/'Generator/Stations.csv').open()))[1:]
@@ -573,6 +574,9 @@ if state=='both':
         shot=views[tag]=camera('19 • '+tag,19,(0,0,1.6),(0,1,1.6),lens)
         shot.location=eye;shot.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
     views['pocket']=camera('14 • Field chart',14,(0,0,1.6),(0,.82,1.524),19)
+    # Two head poses. The paper stays where it was at the first press.
+    for label,lead in [('pre14',-.10),('post14',.10)]:
+        views[label]=camera('14 • '+label,14,(0,lead,1.60),(0,.72,1.51),15)
 s.camera=views['begin']
 s.view_settings.exposure=-.25
 for screen in bpy.data.screens:

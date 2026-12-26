@@ -87,19 +87,28 @@ public class KagamiAtlas : UdonSharpBehaviour
 
     private void Match(Vector3 p,int begin,int end,int path)
     {
-        for(int i=begin;i<end;i++)
+        // The editor verifies all six vertices in a five-segment block
+        // are within 31 m (main) or 39 m (side) of vertex 2. The ball
+        // is convex, so it contains the complete segments. Pad by the
+        // 6 m guidance threshold. Preserve segment order for tied hits.
+        float reach=path<0?1369f:2025f;
+        for(int first=begin;first<end;first+=5)
         {
-            if(path==4 && i==begin+27)continue;
-            Vector3 start=course[i];
-            Vector3 step=course[i+1]-start;
-            float t=Mathf.Clamp01(Vector3.Dot(p-start,step)/step.sqrMagnitude);
-            float d=(p-(start+step*t)).sqrMagnitude;
-            if(d<error)
+            if((p-course[first+2]).sqrMagnitude>reach) continue;
+            for(int i=first;i<first+5;i++)
             {
-                leg=i;
-                fraction=t;
-                error=d;
-                branch=path;
+                if(path==4 && i==begin+27)continue;
+                Vector3 start=course[i];
+                Vector3 step=course[i+1]-start;
+                float t=Mathf.Clamp01(Vector3.Dot(p-start,step)/step.sqrMagnitude);
+                float d=(p-(start+step*t)).sqrMagnitude;
+                if(d<error)
+                {
+                    leg=i;
+                    fraction=t;
+                    error=d;
+                    branch=path;
+                }
             }
         }
     }
@@ -133,7 +142,7 @@ public class KagamiAtlas : UdonSharpBehaviour
     {
         // A turn of the head updates the direction without walking the
         // samples again. The chart is world anchored and closes after 3 m.
-        if(!located || (fixedAt-p).sqrMagnitude>.0625f)
+        if(!located || (fixedAt-p).sqrMagnitude>0f)
         {
             fixedAt=p;
             located=true;
@@ -210,10 +219,10 @@ public class KagamiAtlas : UdonSharpBehaviour
         Vector3 p=player.GetPosition();
         if (atRung!=log._Flight() || Vector3.Distance(atOpen,p)>3f) { pocket.SetActive(false); return; }
         int cp=0;
-        float best=99999f;
+        float best=1e10f;
         for (int i=0;i<33;i++)
         {
-            float d=Vector3.Distance(log.stations[i].position,p);
+            float d=(log.stations[i].position-p).sqrMagnitude;
             if (d<best) { cp=i; best=d; }
         }
         pointer.localPosition=Pin(p,1.08f,-.009f);

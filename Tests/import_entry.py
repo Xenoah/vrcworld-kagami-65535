@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory(prefix='Import-',dir=output) as temp:
     command=compiler()+['-define:LAYOUT','-out:'+str(exe),str(root/'Tests/Offline.cs'),str(root/'Tests/SceneModel.cs')]+list(map(str,scripts))
     subprocess.run(command,cwd=stage,check=True)
     subprocess.run([runtime,str(exe),str(stage)],cwd=stage,check=True)
-    for name in ['arrivals.tsv','layout.tsv','active.tsv','budget.tsv','pocket.tsv','climbmap.tsv','treads.tsv']+['phase%02d.tsv'%i for i in range(25)]+['step%02d.tsv'%i for i in range(24)]:
+    for name in ['arrivals.tsv','layout.tsv','active.tsv','budget.tsv','pocket.tsv','climbmap.tsv','treads.tsv','pre14.tsv','post14.tsv']+['phase%02d.tsv'%i for i in range(25)]+['step%02d.tsv'%i for i in range(24)]:
         data=(stage/name).read_bytes()
         assert len(data)>100
         (output/name).write_bytes(data)

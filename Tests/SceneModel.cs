@@ -73,7 +73,8 @@ namespace UnityEngine
         public static Vector3 operator *(Vector3 p,float n){return new Vector3(n*p.x,n*p.y,n*p.z);}
         public Vector3 product(Vector3 q){return new Vector3(x*q.x,y*q.y,z*q.z);}
         public Vector3 over(Vector3 q){return new Vector3(x/q.x,y/q.y,z/q.z);}
-        public static float Dot(Vector3 p,Vector3 q){return p.x*q.x+p.y*q.y+p.z*q.z;}
+        public static int dotCalls;
+        public static float Dot(Vector3 p,Vector3 q){dotCalls++;return p.x*q.x+p.y*q.y+p.z*q.z;}
         public static Vector3 Cross(Vector3 p,Vector3 q){return new Vector3(p.y*q.z-p.z*q.y,p.z*q.x-p.x*q.z,p.x*q.y-p.y*q.x);}
         public float magnitude {get{return (float)Math.Sqrt(sqrMagnitude);}}
         public Vector3 normalized {get{return this*(1f/magnitude);}}
@@ -611,10 +612,99 @@ public class SceneTest
         }
         player.pos=atlas.course[1400]+Vector3.up*10;
         atlas._Toggle();Assert(atlas.guide.text.StartsWith("CHECK MARKERS") && atlas.descent.text=="RETURN TO THE MARKED TRAIL","no advice away from path");atlas._Toggle();
+        // Keep the chart open over small steps that straddle a gate.
+        // No teleport, close or manual refresh between these readings.
+        int edges=0;
+        for(int i=1;i<32;i++)
+        {
+            int j=i*75;
+            var origin=atlas.course[j];
+            player.facing=p[i].rotation;
+            player.pos=origin+(atlas.course[j-1]-origin)*.01f;
+            atlas._Toggle();
+            if(i==14)Export(Path.Combine(Path.GetDirectoryName(chartFile),"pre14.tsv"),atlas.pocket.transform);
+            string gate="CP"+i.ToString("00")+" <5 m";
+            Assert(atlas.guide.text.EndsWith(gate),"before gate "+i);
+            player.pos=origin;
+            atlas._Pulse();
+            Assert(atlas.guide.text.EndsWith("CP"+(i+1).ToString("00")+" ~750 m") &&
+                   atlas.descent.text.EndsWith("CP"+(i-1).ToString("00")+" ~750 m"),
+                   "at gate "+i+" still reports "+atlas.guide.text+" and "+atlas.descent.text);
+            player.pos=origin+(atlas.course[j+1]-origin)*.01f;
+            atlas._Pulse();
+            if(i==14)Export(Path.Combine(Path.GetDirectoryName(chartFile),"post14.tsv"),atlas.pocket.transform);
+            Assert(atlas.descent.text.EndsWith(gate),"after gate "+i+" still reports "+atlas.descent.text);
+            player.pos=origin+(atlas.course[j-1]-origin)*.01f;
+            atlas._Pulse();
+            Assert(atlas.guide.text.EndsWith(gate),"return over gate "+i);
+            atlas._Toggle();
+            edges++;
+        }
+        Console.WriteLine("PASS "+edges+" live chart gate crossings in both directions with 10 cm steps.");
+        CheckMapBlocks(atlas);
         Assert(PlayerData.writes==writesAtOpen,"read-only map");
         Console.WriteLine("PASS "+checks+" downhill readings, 33 actual spawn pads, 32 reverse pre-gates and 32 half steps. Side distances accumulated independently.");
         Console.WriteLine("PASS "+checks+" trail readings, 32 pre-gate readings, head rotation, summit, off-trail and 4 crossing approaches.");
         Console.WriteLine("PASS "+tried+" camp choices, "+accepted+" returns with recovery, zero progress writes, 33 map poses, desktop and left grip handlers.");
+    }
+
+    // Compare the production search with exhaustive projection. Reflection
+    // only belongs to the external Mono harness, never the Udon script.
+    static void CheckMapBlocks(KagamiAtlas atlas)
+    {
+        var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+        var method=typeof(KagamiAtlas).GetMethod("Match",flags);
+        var error=typeof(KagamiAtlas).GetField("error",flags);
+        var leg=typeof(KagamiAtlas).GetField("leg",flags);
+        var fraction=typeof(KagamiAtlas).GetField("fraction",flags);
+        var course=atlas.course;
+        int samples=0,complete=0,filtered=0,peak=0,near=0;
+        for(int path=-1;path<5;path++)
+        {
+            int first=path<0?0:2401+56*path;
+            int last=first+(path<0?2400:55);
+            for(int j=first;j<last;j++)
+            {
+                int cp=(j+37)/75;
+                int begin=path<0?Math.Max(0,(cp-1)*75):first;
+                int end=path<0?Math.Min(2400,(cp+1)*75):last;
+                var dir=course[j+1]-course[j];
+                var right=new Vector3(dir.z,0,-dir.x);
+                right=right.sqrMagnitude>.001f?right.normalized:Vector3.forward;
+                foreach(float offset in new[]{0f,-.90f,.90f,-5.99f,5.99f,-6.01f,6.01f,-12f,12f})
+                {
+                    var here=course[j]+dir*.43f+right*offset;
+                    float best=999999f,unit=0;
+                    int index=-1;
+                    for(int i=begin;i<end;i++)
+                    {
+                        if(path==4 && i==first+27)continue;
+                        var a=course[i];
+                        var delta=course[i+1]-a;
+                        float t=Mathf.Clamp01(Vector3.Dot(here-a,delta)/delta.sqrMagnitude);
+                        float gap=(here-(a+delta*t)).sqrMagnitude;
+                        if(gap<best){index=i;best=gap;unit=t;}
+                        complete++;
+                    }
+                    error.SetValue(atlas,999999f);
+                    int before=Vector3.dotCalls;
+                    method.Invoke(atlas,new object[]{here,begin,end,path});
+                    int exact=Vector3.dotCalls-before;
+                    filtered+=exact;peak=Math.Max(peak,exact);
+                    float actual=(float)error.GetValue(atlas);
+                    if(best<=36f)
+                    {
+                        near++;
+                        Assert(actual==best && (int)leg.GetValue(atlas)==index &&
+                            (float)fraction.GetValue(atlas)==unit,"projected map segment "+j);
+                    }
+                    else Assert(actual>36f,"map far state "+j);
+                    samples++;
+                }
+            }
+        }
+        Assert(samples==24075 && near>10000 && complete>3000000 && filtered*6<complete,"map projection budget");
+        Console.WriteLine("PASS "+samples+" block searches vs exhaustive matching. Near "+near+", exact projections "+complete+" to "+filtered+", peak "+peak+" per path. No Udon timing.");
     }
 
     static void CheckCrossings(KagamiLog original,KagamiControl[] keys)
@@ -967,6 +1057,16 @@ public class SceneTest
         KagamiAudit.CheckBindings();
         Console.WriteLine("PASS offline import rejected eight altered scenes and accepted restored references.");
         var atlas=All<KagamiAtlas>().Single();
+        var originalChart=atlas.course[8];
+        atlas.course[8]=originalChart+100f*Vector3.up;
+        ExpectBroken("map block 5");atlas.course[8]=originalChart;
+        var spur=atlas.course[2404];
+        atlas.course[2404]=spur-100f*Vector3.up;
+        ExpectBroken("map block 2401");atlas.course[2404]=spur;
+        atlas.course[8]=atlas.course[7];
+        ExpectBroken("short chart segment 8");atlas.course[8]=originalChart;
+        KagamiAudit.CheckBindings();
+        Console.WriteLine("PASS three damaged chart blocks detected and restored.");
         var down=atlas.descent;
         atlas.descent=atlas.guide;ExpectBroken("downhill reading");
         atlas.descent=down;

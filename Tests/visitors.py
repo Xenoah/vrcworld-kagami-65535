@@ -87,6 +87,28 @@ assert project(cam,corners)>375
 lower,=[o for o in field.objects if o.name.startswith('Descent strip')]
 assert project(cam,[v.co for v in lower.data.vertices])>32
 print('PASS nine topographic boards and a CP14 field chart at 1.60 m. Framing only.')
+original=None
+for title,key,lead in [('06 Approaching CP14','pre14',-.10),('07 Leaving CP14','post14',.10)]:
+    layer=bpy.data.collections[title]
+    cam=s.objects['14 • '+key]
+    offset=local(cam.location,14)
+    assert abs(offset.z-1.6)<.002 and abs(offset.y-lead)<.002
+    sheet,=[o for o in layer.objects if o.name.startswith('Field chart')]
+    corners=[v.co.copy() for v in sheet.data.vertices]
+    if original is None:
+        original=corners
+        verify_chart_origin(corners,cam,1.)
+    else:
+        assert max((v-q).length for v,q in zip(original,corners))<.001
+    assert project(cam,corners)>300
+    for label in ('Trail strip','Descent strip'):
+        strip,=[o for o in layer.objects if o.name.startswith(label)]
+        assert project(cam,[v.co for v in strip.data.vertices])>21
+    caption=[o.data.body for o in layer.objects if o.type=='FONT']
+    assert len(caption)==3
+    match='UP AHEAD' if key=='pre14' else 'DOWN BEHIND'
+    assert any(match in line and line.endswith('CP14 <5 m') for line in caption),caption
+print('PASS CP14 approach and exit cameras 0.20 m apart, stationary paper and both directions framed.')
 # All crossing cameras stand on the actual final approaches.
 for key,cp,end in [('bridge',17,'A'),('return',17,'B'),('cliff',19,'A'),('lip',19,'B')]:
     cam=s.objects['%02d • '%cp+key]
