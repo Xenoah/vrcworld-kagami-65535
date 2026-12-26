@@ -5,6 +5,7 @@ Generator coordinates are east, north, up. Routes retain the original CP gates.
 import numpy as np
 from math import sin,cos,tau
 import random
+import crevasse
 
 # Segment, side, offset, vertical ladder height, half-span of the ice bridge
 sites={17:(-1,44.,0.,4.65),19:(1,38.,7.2,0.)}
@@ -53,6 +54,7 @@ def install(park):
         rng=random.Random(964+cp)
         park.M=np.eye(3);park.O=np.zeros(3)
         ice=cp==17
+        lips={}
         for name,(a,b) in zip(('A','B'),parts):
             def strip(a,b,sign,shade):
                 pt=np.stack([a,b],axis=1).reshape(-1,3)
@@ -109,7 +111,11 @@ def install(park):
                     right=[(index[i],u,index[j]),(u,v,index[j])]
                 faces.extend(tri[::side] for tri in left+right)
             park.geom(stone,pts,faces)
-            strip(g,g+out*(13+2.84*noise)[:,None]-up*39,side,stone)
+            foot=g+out*(13+2.84*noise)[:,None]-up*39
+            strip(g,foot,side,stone)
+            if ice:
+                i=-1 if name=='A' else 0
+                lips[i*2+1]=[q[i] for q in (foot,g,b,a,e,toe)]
             strip(e,toe,-side,stone)
             park.group='Guides%d'%cp
             for j in range(5,len(a)-3,10):
@@ -161,25 +167,18 @@ def install(park):
                 for h in (.58,1.12):
                     chain=[v(x,s*span,h-.148*(1-s**2)) for s in np.linspace(-1,1,10)]
                     for a,b in zip(chain,chain[1:]):beam(rope,a,b,.026)
-            # Contrasting chasm walls with sheared blue layers and splintered lips.
-            park.group='IceCut17'
+            # Flush end stops and paired splice straps across the inside
+            # rails. The thin caps stay below the 55 mm inspection plane.
             for d in (-1,1):
-                xs=np.linspace(-14,14,29)
-                previous=None
-                for j,(depth,color) in enumerate([(0,'D4E7EF'),(.51,'9ACBDD'),(1.7,'7CAABA'),
-                        (2.04,'AAD9E3'),(3.87,'5797AC'),(7.4,'396A88'),(11.5,'274A6B'),(28.,'152F4E')]):
-                    row=[]
-                    for x in xs:
-                        t=max(0,min(1,(abs(x)-2.12)*.32))
-                        h=-depth*(1+.1*sin(x*.845+depth*.2))-.07-t*rng.uniform(.1,1.6)
-                        offset=t*rng.uniform(-.89,.85)+min(1.,depth*.38)*rng.uniform(-.87,.57)
-                        row.append(v(x,d*(span+offset),h))
-                    if previous is not None:
-                        park.geom(color,previous+row,[(j,j+1,j+30,j+29)[::-d] for j in range(28)])
-                    previous=row
-                for x in (-12,-9,-6,-4,4,6,9,12):
-                    p=v(x,d*(span+2.47),-1.59)
-                    park.rock(rng.choice(['BBD1DF','6EA6BC','9BCADA']),p,(1.6,3,rng.uniform(1.7,3.2)),1)
+                for x in (-.607,-.037,.037,.607):
+                    box(silver,(x,span*d,-.038),(.072,.26,.108))
+                    box(rope,(x,span*d,.018),(.074,.055,.009))
+                for x in (-.29,.29):
+                    box(clip,(x,1.55*d,.007),(.57,.058,.019))
+                crevasse.wall(park,d,lips[d])
+            # Preserve the random sequence of the later cliff. Previously
+            # 16 separate six-sided blocks consumed 49 values each.
+            for _ in range(16*49):park.R.random()
         else:
             base=-lift*.5
             # A single bolted flight with hand extensions above the upper lip.

@@ -1268,6 +1268,21 @@ public class SceneTest
             Assert(sum==(large?14560:8784),"whole seracs visible");
         }
         Console.WriteLine("PASS 2 CP16 groups keep all nine layers of each ice formation together.");
+        var opening=All<LODGroup>().Single(g=>g.name=="CP17 Crevasse");
+        var level=opening.levels.Single();
+        var datum=opening.transform.TransformPoint(opening.localReferencePoint);
+        Assert(opening.size==2 && level.draw.Distinct().Count()==10 && level.draw.Length==10,"whole ice cut");
+        int wallCount=0;
+        foreach(var stripe in level.draw)
+        {
+            Assert(stripe.name.StartsWith("IceCut17_") && !stripe.GetComponent<LODGroup>(),"one crevasse group");
+            var wallMesh=stripe.GetComponent<MeshFilter>().sharedMesh;
+            wallCount+=wallMesh.triangles.Length/3;
+            foreach(var pt in wallMesh.vertices)
+                Assert(Vector3.Distance(pt,datum)+305f<=1f/level.ratio+.001f,"wall visibility");
+        }
+        Assert(wallCount==1226,"both ice walls");
+        Console.WriteLine("PASS one CP17 group for 10 crevasse bands, 1226 triangles.");
         var sheet=iceFaces.Select(r=>r.sharedMaterial.maps["_Field"]).Distinct().Single();
         Assert(sheet.wrapMode==TextureWrapMode.Repeat &&
             sheet.uploaded.SequenceEqual(File.ReadAllBytes("Assets/Kagami/Editor/Firn.bytes")),"ice field data");

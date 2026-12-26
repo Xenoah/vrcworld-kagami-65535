@@ -118,6 +118,21 @@ for key,cp,end in [('bridge',17,'A'),('return',17,'B'),('cliff',19,'A'),('lip',1
     assert distance and abs(distance-1.60)<.002,(cam.name,distance)
     print('PASS',cam.name,'height %.3f m'%distance)
 print('PASS four landing camera heights on matching mesh triangles.')
+# Check the observer's foot on a visible rung and the invisible bridge.
+with Path('work/layout.tsv').open() as table:
+    row,=[q for q in csv.reader(table,delimiter='\t') if q[1]=='Ice crossing']
+cam=s.objects['17 • midspan']
+foot=xyz(row[2:5])+xyz(row[8:11])*(.5*float(row[15]))
+eye=foot+.322*xyz(row[5:8])-1.395*xyz(row[11:14])+Vector((0,0,1.60))
+assert (cam.location-eye).length<.001 and abs(cam.data.lens-17.537)<.001
+mesh=s.objects['Cross17_283A43'].data
+pad=BVHTree.FromPolygons([v.co[:] for v in mesh.vertices],[list(f.vertices) for f in mesh.polygons])
+for a in (-.13,0,.13):
+    for b in (-.012,0,.012):
+        ray=cam.location+a*xyz(row[5:8])+b*xyz(row[11:14])
+        distance=pad.ray_cast(ray,Vector((0,0,-1)),1.7)[3]
+        assert distance and abs(distance-1.60)<.001
+print('PASS midspan 1.60 m eye above the eleventh tread and bridge box, nine contacts.')
 # Check the close approach independently of the original four landing views.
 pad,=[o for o in s.objects if o.name.startswith('Pass19A_')]
 path=BVHTree.FromPolygons([v.co[:] for v in pad.data.vertices],[list(f.vertices) for f in pad.data.polygons])

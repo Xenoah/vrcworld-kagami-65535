@@ -228,9 +228,9 @@ public static partial class KagamiLayout
 
     // Keep the nine colours of each ice field together. Independent
     // cutoffs by tint could leave a bright rim with its base missing.
-    static void IceBands(Transform parent,string title,List<Renderer> layers,float reach)
+    static void IceBands(Transform parent,string title,List<Renderer> layers,float reach,int expected=9)
     {
-        if(layers.Count!=9)throw new InvalidDataException("Missing ice colour band");
+        if(layers.Count!=expected)throw new InvalidDataException("Missing ice colour band");
         var bounds=layers[0].bounds;
         var group=Node(title,parent,Vector3.zero);
         foreach(var r in layers)
@@ -283,6 +283,7 @@ public static partial class KagamiLayout
         var passes=new Dictionary<string,Vector3[]>();
         var walks=new Dictionary<string,Vector3[]>();
         var towers=new List<Renderer>();
+        var crevasse=new List<Renderer>();
         var chips=new List<Renderer>();
         var blades=new List<Transform>();
         var names=new HashSet<string>();
@@ -316,6 +317,7 @@ public static partial class KagamiLayout
                     color=="BEE5EF"||color=="E7F6FC"||color=="ACECF0";
                 if(facet && name.StartsWith("Lab16_"))towers.Add(go.GetComponent<MeshRenderer>());
                 else if(facet && name.StartsWith("Glacier_"))chips.Add(go.GetComponent<MeshRenderer>());
+                else if(name.StartsWith("IceCut17_"))crevasse.Add(go.GetComponent<MeshRenderer>());
                 else ConfigureVisibility(go,name);
                 if(name.StartsWith("Pass"))passes.Add(name.Split('_')[0],verts);
                 if(name.StartsWith("Deck_") || name.StartsWith("Byway") || name.StartsWith("Pass"))
@@ -325,6 +327,7 @@ public static partial class KagamiLayout
                 }
             }
         }
+        IceBands(geo,"CP17 Crevasse",crevasse,305f,10);
         IceBands(geo,"CP16 Seracs",towers,339f);
         IceBands(geo,"CP16 Fragments",chips,177f);
         ObjectBands(geo);

@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study31')
+out=root/'work'/os.getenv('SHOOT','study32')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -727,6 +727,12 @@ if state=='both':
             dest=eye-Vector(f)*d+Vector((0,0,pitch))
             shot=views[tag]=camera('%02d • '%cp+tag,cp,(0,0,1.6),(0,1,1.6),lens)
             shot.location=eye;shot.rotation_euler=(dest-eye).to_track_quat('-Z','Y').to_euler()
+        if cp==17:
+            # Centred on the eleventh tread of the right-hand ladder.
+            shot=views['midspan']=camera('17 • midspan',17,(0,0,1.6),(0,1,1.6),17.537)
+            shot.location=Vector(origin+.322*r-1.395*f)+Vector((0,0,1.60))
+            direction=Vector(f+.46*r)+Vector((0,0,-1.14))
+            shot.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
     # Place the visitor on the actual centre of the plate exported from C#.
     row=next(csv.reader((root/'work/step11.tsv').open(),delimiter='\t'))
     assert row[1]=='Foot plate'

@@ -182,6 +182,87 @@ def shoulders(cp):
         assert v-e+t==1
     print('CP%02d four connected shoulders, %d triangles, no detached cap or interior holes'%(cp,len(tri)))
 
+def ice_seams():
+    """Work in the collider's frame, using the actual exported footbridge.
+    Join strips by exact points only. No rounding or search tolerance for seams.
+    """
+    from collections import Counter
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    floor,=[b for b in boxes if b.name=='Ice crossing']
+    origin=floor.p+UP*floor.extent[1]
+    def local(v):return (v-origin)@floor.rotation.T
+    barrier=geometry['Rampart17_7398AD'][0]
+    raw=local(barrier)
+    strips={n:v[f] for n,(v,f) in geometry.items() if n.startswith('IceCut17_')}
+    assert len(strips)==10
+    faces=np.concatenate(list(strips.values()))
+    assert len(faces)==1226
+    for n,tri in strips.items():
+        a,b,c=local(tri).transpose(1,0,2)
+        normals=np.cross(b-a,c-a)
+        assert np.min(np.linalg.norm(normals,axis=1))>.03
+        if n.endswith('BBD1DF'):
+            assert len(tri)==74 and (normals[:,1]>0).all()
+        else:
+            assert len(tri)==128 and (np.sign(a[:,2])*normals[:,2]<0).all()
+    points,idx=np.unique(faces.reshape(-1,3),axis=0,return_inverse=True)
+    tri=idx.reshape(-1,3)
+    edges=np.vstack([tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]]])
+    assert len(set(map(tuple,edges)))==len(edges)
+    links=Counter(tuple(sorted(e)) for e in edges)
+    assert max(links.values())==2
+    G=coo_matrix((np.ones(len(edges)),edges.T),shape=(len(points),)*2)
+    k,labels=connected_components(G,directed=False)
+    assert k==2
+    known={tuple(p):i for i,p in enumerate(points)}
+    for side,suffix in ((-1,'A'),(1,'B')):
+        path=geometry['Pass17'+suffix+'_BBD1DF'][0]
+        end=path[-2:] if side<0 else path[:2]
+        knots=np.unique(barrier[abs(raw[:,2]-side*4.65)<.001],axis=0)
+        knots=knots[np.argsort(local(knots)[:,0])]
+        assert len(knots)==6 and np.array_equal(knots[2:4],end[::-1])
+        border=[known[tuple(p)] for p in knots]
+        membership=labels[border[0]]
+        assert (labels[border]==membership).all()
+        assert all(links[tuple(sorted(pair))]==1 for pair in zip(border,border[1:]))
+        boundary=[e for e,n in links.items() if labels[e[0]]==membership and n==1]
+        assert len(boundary)==5+32+2*10
+        assert set(Counter(i for e in boundary for i in e).values())=={2}
+        v=np.count_nonzero(labels==membership)
+        e=sum(labels[i]==membership for i,j in links)
+        t=np.count_nonzero(labels[tri[:,0]]==membership)
+        assert v-e+t==1 and t==613
+    print('PASS 10 exact crevasse seams including both 4.24 m landings, 2 connected walls and 1226 well-wound faces.')
+    def sample(code,x0,y0,z0):
+        p=local(geometry['Cross17_'+code][0])
+        return p[(abs(p[:,0])<x0)&(abs(p[:,1])<y0)&(abs(p[:,2])<z0)]
+    pads=sample('283A43',.53,.013,4.65)
+    assert len(pads)==480
+    # The two parallel ladders each have three units of ten non-slip caps.
+    for d in (-1,1):
+        lane=pads[d*pads[:,0]>0]
+        assert len(lane)==240
+        for z in np.arange(30)*.31-4.495:
+            block=lane[abs(lane[:,2]-z)<.021]
+            assert len(block)==8
+            assert np.allclose(block.min(0),[d*.322-.195,-.012,z-.0195],atol=.0006)
+            assert np.allclose(block.max(0),[d*.322+.195,0,z+.0195],atol=.0006)
+    caps=sample('CFDEE4',.65,.095,4.79)
+    for sign in (-1,1):
+        for x in (-.607,-.037,.037,.607):
+            region=caps[(abs(caps[:,0]-x)<.037)&(caps[:,2]*sign>4.51)]
+            at=region[abs(region[:,1]-.016)<.0006]
+            assert len(at)==4
+            extent=at[:,2]*sign-4.65
+            assert extent.max()>.129 and extent.min()<-.129
+    for code in ('CFDEE4','FA7E25','FFD276','283A43'):
+        candidates=sample(code,.65,3.,4.80)
+        assert candidates[:,1].max()<.023
+    print('PASS 60 anti-slip pads within 0.6 mm of the bridge collider, 8 end shoes and under 23 mm of relief.')
+
+ice_seams()
+
 shoulders(17)
 shoulders(19)
 
