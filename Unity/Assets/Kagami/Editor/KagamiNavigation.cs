@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
 using UdonSharpEditor;
@@ -18,7 +19,50 @@ public static partial class KagamiLayout
         return m;
     }
 
-    static void Navigation(Transform[] pts,Transform misc,KagamiLog log)
+    static Vector3 Centre(Vector3[] points,int i)
+    {
+        return (points[2*i]+points[2*i+1])*.5f;
+    }
+
+    // 10 m along the main walk, then 56 samples per optional path.
+    // Each half of a crossing ends on the actual edge. Retain the break
+    // between halves so the two vertically stacked ledges cannot blur.
+    static void Trace(KagamiAtlas atlas,Dictionary<string,Vector3[]> walks)
+    {
+        var line=new Vector3[2401+5*56];
+        for(int cp=0;cp<32;cp++)
+        {
+            var deck=walks["Deck_"+cp.ToString("00")];
+            if(deck.Length!=602)throw new InvalidDataException("Invalid deck length");
+            for(int i=0;i<=75;i++)line[cp*75+i]=Centre(deck,4*i);
+        }
+        var ids=new[]{11,14,25,17,19};
+        var remaining=new float[280];
+        for(int k=0;k<5;k++)
+        {
+            int start=2401+k*56;
+            for(int j=0;j<56;j++)
+            {
+                if(k<3)line[start+j]=Centre(walks["Byway"+ids[k]],j*4);
+                else
+                {
+                    var part=walks["Pass"+ids[k]+(j<28?"A":"B")];
+                    line[start+j]=Centre(part,((part.Length/2-1)*(j%28)+13)/27);
+                }
+            }
+            float d=100f+Vector3.Distance(line[start+55],line[ids[k]*75+65]);
+            for(int j=55;j>=0;j--)
+            {
+                remaining[k*56+j]=d;
+                if(j>0)d+=Vector3.Distance(line[start+j],line[start+j-1]);
+            }
+        }
+        atlas.course=line;
+        atlas.sideCP=ids;
+        atlas.sideRemaining=remaining;
+    }
+
+    static void Navigation(Transform[] pts,Transform misc,KagamiLog log,Dictionary<string,Vector3[]> walks)
     {
         var bytes=File.ReadAllBytes(Source+"Atlas.bytes");
         if(bytes.Length!=2048*1024*4) throw new InvalidDataException("Route atlas size");
@@ -37,6 +81,7 @@ public static partial class KagamiLayout
         var root=Node("09   Personal navigation",misc,Vector3.zero);
         var atlas=root.AddUdonSharpComponent<KagamiAtlas>();
         atlas.log=log;
+        Trace(atlas,walks);
         atlas.destination=new TextMesh[9];
         atlas.available=new GameObject[9];
         atlas.targetPins=new Transform[9];
@@ -78,6 +123,8 @@ public static partial class KagamiLayout
         atlas.pointer=LocalBox(atlas.pocket.transform,"Position",Vector3.zero,new Vector3(.016f,.016f,.006f),coral).transform;
         var bar=LocalBox(atlas.pocket.transform,"Position strip",new Vector3(0,-.302f,0),new Vector3(1.08f,.064f,.006f),navy);
         atlas.reading=Label(bar.transform,"",Vector3.back*.006f,.0071f);
+        var info=LocalBox(atlas.pocket.transform,"Trail strip",new Vector3(0,-.365f,0),new Vector3(1.08f,.062f,.006f),Paint("17615C"));
+        atlas.guide=Label(info.transform,"",Vector3.back*.006f,.0067f);
         atlas.pocket.SetActive(false);
         UdonSharpEditorUtility.CopyProxyToUdon(atlas);
     }

@@ -243,6 +243,7 @@ public static partial class KagamiLayout
         var cp=Node("02   Stations",null,Vector3.zero).transform;
         var misc=Node("03   Signals",null,Vector3.zero).transform;
         var passes=new Dictionary<string,Vector3[]>();
+        var walks=new Dictionary<string,Vector3[]>();
         var blades=new List<Transform>();
         var names=new HashSet<string>();
         using(var r=new BinaryReader(File.OpenRead(Source+"Park.bytes")))
@@ -268,7 +269,11 @@ public static partial class KagamiLayout
                 if(name.StartsWith("Rotor_")) blades.Add(go.transform);
                 ConfigureVisibility(go,name);
                 if(name.StartsWith("Pass"))passes.Add(name.Split('_')[0],verts);
-                if(name.StartsWith("Deck_") || name.StartsWith("Byway") || name.StartsWith("Pass")) go.AddComponent<MeshCollider>().sharedMesh=mesh;
+                if(name.StartsWith("Deck_") || name.StartsWith("Byway") || name.StartsWith("Pass"))
+                {
+                    go.AddComponent<MeshCollider>().sharedMesh=mesh;
+                    walks.Add(name.StartsWith("Deck_")?name:name.Split('_')[0],verts);
+                }
             }
         }
         ObjectBands(geo);
@@ -333,7 +338,7 @@ public static partial class KagamiLayout
         BuildLink(pts,lamps,misc,log);
         GuardFurniture(pts);
         Weather(pts,geo,misc);
-        Navigation(pts,misc,log);
+        Navigation(pts,misc,log,walks);
         AssetDatabase.SaveAssets();
         if (!EditorSceneManager.SaveScene(scene,dest+"/Kagami.unity")) throw new IOException("Scene save failed.");
         Selection.activeTransform=start;

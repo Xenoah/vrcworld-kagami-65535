@@ -497,6 +497,56 @@ public class SceneTest
         atlas.OnPlayerRespawn(new VRCPlayerApi());Assert(atlas.pocket.activeSelf,"remote menu ignored");
         atlas.OnPlayerRespawn(player);Assert(!atlas.pocket.activeSelf,"local menu clears chart");
         player.headset=false;
+        int writesAtOpen=PlayerData.writes;
+        int checks=0;
+        string[] turn={"AHEAD","LEFT","BEHIND","RIGHT"};
+        for(int i=0;i<2400;i++)
+        {
+            player.pos=atlas.course[i];
+            var facing=Quaternion.LookRotation(atlas.course[i+1]-player.pos);
+            int next=1+i/75;
+            for(int j=0;j<4;j++)
+            {
+                player.facing=facing*Quaternion.Euler(0,j*90,0);
+                if(j==0)atlas._Toggle();else atlas._Pulse();
+                string expected="MAIN   /   UP "+turn[j]+"   /   CP"+next.ToString("00")+" ~"+(10*(75-i%75))+" m";
+                Assert(atlas.guide.text==expected,"main chart at "+i+" got "+atlas.guide.text+" expected "+expected);
+                checks++;
+            }
+            atlas._Toggle();
+        }
+        for(int k=1;k<=32;k++)
+        {
+            int j=k*75;
+            player.pos=atlas.course[j]*.75f+atlas.course[j-1]*.25f;
+            atlas._Toggle();
+            Assert(atlas.guide.text.EndsWith("CP"+k.ToString("00")+" <5 m"),"no early advance "+k+" "+atlas.guide.text);
+            atlas._Toggle();
+        }
+        player.pos=atlas.course[2400];
+        atlas._Toggle();Assert(atlas.guide.text.StartsWith("SUMMIT"),"no CP33");atlas._Toggle();
+        for(int k=0;k<5;k++)
+        {
+            int start=2401+56*k;
+            string letter="ABCDE".Substring(k,1);
+            for(int i=0;i<56;i++)
+            {
+                player.pos=atlas.course[start+i];
+                atlas._Toggle();
+                string text=atlas.guide.text;
+                Assert(text.StartsWith(letter+" "),"fork location "+k+" "+i+" got "+text);
+                if(k>=3 && (i==27 || i==28))
+                    Assert(text.Contains(k==3?"ICE BRIDGE":"CLIFF LADDER"),"use indicator");
+                else Assert(text.Contains("CP"+(atlas.sideCP[k]+1)),"rejoin destination "+text);
+                if(i>0)Assert(atlas.sideRemaining[k*56+i-1]>atlas.sideRemaining[k*56+i],"descending metres");
+                checks++;
+                atlas._Toggle();
+            }
+        }
+        player.pos=atlas.course[1400]+Vector3.up*10;
+        atlas._Toggle();Assert(atlas.guide.text.StartsWith("CHECK MARKERS"),"no advice away from path");atlas._Toggle();
+        Assert(PlayerData.writes==writesAtOpen,"read-only map");
+        Console.WriteLine("PASS "+checks+" trail readings, 32 pre-gate readings, head rotation, summit, off-trail and 4 crossing approaches.");
         Console.WriteLine("PASS "+tried+" camp choices, "+accepted+" returns with recovery, zero progress writes, 33 map poses, desktop and left grip handlers.");
     }
 

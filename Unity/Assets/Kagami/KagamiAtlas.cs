@@ -14,6 +14,10 @@ public class KagamiAtlas : UdonSharpBehaviour
     public GameObject pocket;
     public Transform pointer;
     public TextMesh reading;
+    public TextMesh guide;
+    public Vector3[] course;
+    public float[] sideRemaining;
+    public int[] sideCP;
     private int[] selected = new int[9];
     private int seen = -2;
     private float previousGrip = -1f;
@@ -69,6 +73,84 @@ public class KagamiAtlas : UdonSharpBehaviour
         if (pocket.activeSelf) Locate();
         SendCustomEventDelayedSeconds(nameof(_Pulse),.35f);
     }
+    // Resolve to a local path tangent, never a straight bearing to a CP.
+    // Distances in the chart do not grant checkpoint or portal credit.
+    private int leg;
+    private float fraction;
+    private float error;
+    private int branch;
+    private Vector3 fixedAt;
+    private bool located;
+
+    private void Match(Vector3 p,int begin,int end,int path)
+    {
+        for(int i=begin;i<end;i++)
+        {
+            if(path==4 && i==begin+27)continue;
+            Vector3 start=course[i];
+            Vector3 step=course[i+1]-start;
+            float t=Mathf.Clamp01(Vector3.Dot(p-start,step)/step.sqrMagnitude);
+            float d=(p-(start+step*t)).sqrMagnitude;
+            if(d<error)
+            {
+                leg=i;
+                fraction=t;
+                error=d;
+                branch=path;
+            }
+        }
+    }
+
+    private void Guide(VRCPlayerApi player,Vector3 p,int cp)
+    {
+        // A turn of the head updates the direction without walking the
+        // samples again. The chart is world anchored and closes after 3 m.
+        if(!located || (fixedAt-p).sqrMagnitude>.0625f)
+        {
+            fixedAt=p;
+            located=true;
+            error=999999f;
+            Match(p,Mathf.Max(0,(cp-1)*75),Mathf.Min(2400,(cp+1)*75),-1);
+            for(int k=0;k<5;k++)
+            {
+                if(cp!=sideCP[k] && cp!=sideCP[k]+1)continue;
+                int start=2401+56*k;
+                Match(p,start,start+55,k);
+            }
+        }
+        if(error>36f) { guide.text="CHECK MARKERS    /    NEAR "+Code(cp); return; }
+        string path="MAIN";
+        int next;
+        float metres;
+        if(branch<0)
+        {
+            float unit=leg+fraction;
+            if(unit>=2399.999f) { guide.text="SUMMIT    /    CP32    /    24 km"; return; }
+            next=Mathf.FloorToInt((unit+.001f)/75f)+1;
+            metres=(next*75-unit)*10f;
+        }
+        else
+        {
+            path=branch==0?"A":branch==1?"B":branch==2?"C":branch==3?"D":"E";
+            next=sideCP[branch]+1;
+            int j=leg-2401;
+            metres=sideRemaining[j]+fraction*(sideRemaining[j+1]-sideRemaining[j]);
+            int lip=2401+56*branch+27;
+            if(branch>=3 && (Vector3.Distance(p,course[lip])<6f || Vector3.Distance(p,course[lip+1])<6f))
+            {
+                guide.text=branch==3?"D    /    ICE BRIDGE    /    USE AT LIP":"E    /    CLIFF LADDER    /    USE AT LIP";
+                return;
+            }
+        }
+        Vector3 face=player.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).rotation*Vector3.forward;
+        if(face.x*face.x+face.z*face.z<.01f)face=player.GetRotation()*Vector3.forward;
+        Vector3 tangent=course[leg+1]-course[leg];
+        float forward=face.x*tangent.x+face.z*tangent.z;
+        float right=face.z*tangent.x-face.x*tangent.z;
+        string dir=Mathf.Abs(forward)>=Mathf.Abs(right)?(forward>=0?"AHEAD":"BEHIND"):(right>=0?"RIGHT":"LEFT");
+        string distance=metres<5f?"<5 m":"~"+(10*Mathf.RoundToInt(metres*.1f))+" m";
+        guide.text=path+"   /   UP "+dir+"   /   "+Code(next)+" "+distance;
+    }
     private void Locate()
     {
         VRCPlayerApi player=Networking.LocalPlayer;
@@ -83,6 +165,7 @@ public class KagamiAtlas : UdonSharpBehaviour
             if (d<best) { cp=i; best=d; }
         }
         pointer.localPosition=Pin(p,1.08f,-.009f);
+        Guide(player,p,cp);
         reading.text="NEAR "+Code(cp)+"    /    "+Altitude(p.y+5649f)+" m    /    "+(seen<0?"LOADING":"BEST "+Code(seen));
     }
     public void _Toggle()
@@ -97,6 +180,7 @@ public class KagamiAtlas : UdonSharpBehaviour
         if (ahead.sqrMagnitude<.0001f) return;
         Quaternion facing=Quaternion.LookRotation(ahead);
         // A world-anchored map avoids steering a viewer's head or hands.
+        located=false;
         atOpen=player.GetPosition();
         pocket.transform.rotation=facing;
         pocket.transform.position=view.position+facing*new Vector3(0,-.063f,.82f);

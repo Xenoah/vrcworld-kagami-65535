@@ -36,6 +36,8 @@ namespace UnityEngine
     {
         public float x,y,z;
         #if !LAYOUT
+        public static float Dot(Vector3 a,Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+        public static Vector3 operator *(Vector3 p,float n){return new Vector3(p.x*n,p.y*n,p.z*n);}
         public static Vector3 zero=new Vector3(),forward=new Vector3(0,0,1);
         #endif
         public Vector3(float a,float b,float c){x=a;y=b;z=c;}

@@ -45,7 +45,10 @@ public static class KagamiAudit
                     Vector3.Dot(box.transform.forward,log.stations[i].forward)>.999f,"gate alignment "+i);
         }
         var atlas=All<KagamiAtlas>().Single();
-        Require(atlas.log==log && atlas.pocket && !atlas.pocket.activeSelf && atlas.pointer && atlas.reading,"personal map");
+        Require(atlas.log==log && atlas.pocket && !atlas.pocket.activeSelf && atlas.pointer && atlas.reading && atlas.guide,"personal map");
+        Require(atlas.course.Length==2681 && atlas.sideRemaining.Length==280 && atlas.sideCP.SequenceEqual(new[]{11,14,25,17,19}),"course samples");
+        for(int i=0;i<33;i++)
+            Require(Vector3.Distance(atlas.course[75*i]+Vector3.up*.12f,log.stations[i].position)<.01f,"chart registration "+i);
         Require(atlas.destination.Length==9 && atlas.available.Length==9 && atlas.targetPins.Length==9,"map tables");
         for(int k=0;k<9;k++)
         {
