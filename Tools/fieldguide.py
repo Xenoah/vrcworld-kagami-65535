@@ -1,4 +1,4 @@
-"""Create the offline M12 field guide from the R2 route and Cycles views."""
+"""Create the offline M13 field guide from the R2 route and Cycles views."""
 import csv
 from html import escape
 import io
@@ -73,7 +73,7 @@ def field_guide(data,rev):
     seen=set()
     def photo(name,caption):
         qa=name in ['auto','reply']
-        path=('QA/' if qa else 'Blender/Views/')+'Kagami-M12-'+name+'.png'
+        path=('QA/' if qa else 'Blender/Views/')+'Kagami-M13-'+name+'.png'
         assert path in data and name not in seen
         seen.add(name)
         w,h=1920,1080
@@ -90,7 +90,7 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 02　 ·　 M12</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 02　 ·　 M13</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
 <p>本線 24 km の途中で見つかる観測装置と寄り道を、Blender Cycles で撮影しました。風景と操作の写真 37 枚、光の比較 2 枚はいずれも 1,920 × 1,080 です。Unity と VRChat での動作は未確認です。</p>
 </div>{photo('crest','本線 22.925 km 地点から眺める雪の稜線')}</div>
@@ -180,7 +180,7 @@ def field_guide(data,rev):
 <p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/hillside.txt">斜面の境界</a>　<a href="QA/seracs.txt">氷の柱</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)|{'auto','reply'}
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 8849　 /　 M12　 /　 ROUTE 2</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 8849　 /　 M13　 /　 ROUTE 2</div>
 <p>作品識別名の数字は旧版に由来します。この版の山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')

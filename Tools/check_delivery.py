@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 8849 M12 archive using the Python standard library.
+"""Read-only check of a KAGAMI 8849 M13 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M12.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M13.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -68,6 +68,8 @@ def check(source, expected=None):
     assert b'PASS 9880 trail readings, 32 pre-gate readings' in data['QA/entry.txt']
     assert b'PASS 194300 original triangles' in data['QA/massif.txt']
     assert b'PASS 10 massif pieces' in data['QA/entry.txt']
+    assert b'PASS 10 massif pieces with matching corner normals' in data['QA/blender.txt']
+    assert b'PASS 4 extracted surface-function variants' in data['QA/shader.txt']
     assert b'PASS 39 walking surfaces' in data['QA/blender.txt']
     assert b'PASS 268375 tread samples' in data['QA/treads.txt']
     assert b'PASS 9601 ambient poses' in data['QA/entry.txt']
@@ -100,8 +102,8 @@ def check(source, expected=None):
     for i in range(24):
         pose=data['QA/Positions/step%02d.tsv'%i]
         assert pose.count(b'Foot plate')==1 and ('UP   %d / 24'%(i+1)).encode() in pose
-    expected_images = {'Blender/Views/Kagami-M12-'+key+'.png' for key in VIEWS}
-    expected_images.update(['QA/Kagami-M12-auto.png', 'QA/Kagami-M12-reply.png'])
+    expected_images = {'Blender/Views/Kagami-M13-'+key+'.png' for key in VIEWS}
+    expected_images.update(['QA/Kagami-M13-auto.png', 'QA/Kagami-M13-reply.png'])
     assert len(images)==39 and images==expected_images
     for key in images:
         raw = data[key]
@@ -111,7 +113,7 @@ def check(source, expected=None):
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     for status in ['auto', 'reply']:
-        name = 'QA/Kagami-M12-' + status + '.png'
+        name = 'QA/Kagami-M13-' + status + '.png'
         assert struct.unpack('>II', data[name][16:24]) == (1920, 1080)
         assert ('href="' + name + '"').encode() in data['index.html']
     assert b'PASS paired Cycles frames' in data['QA/photometry.txt']
