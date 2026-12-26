@@ -94,8 +94,10 @@ def install(park):
             base=outer[i]-.218*right[i];axis=right[i]
             for high in (.78,1.03):park.box('FFCC7B',base+up*high,(.168,.168,.164 if i in (4,214) else .117))
             park.box('193643',base+up*.557,(.102,.102,1.114))
-        for i,d in [(4,1),(-5,-1)]:
-            a=outer[i]-.226*right[i]
+        # Reuse the two wide-band posts as the feet for the diagrams.
+        # The last post is six samples in from the upper mouth, not four.
+        for i,d in [(4,1),(214,-1)]:
+            a=outer[i]-.218*right[i]
             along=v(-right[i,1],right[i,0],0)*side*d
             axis=right[i]*side*d
             park.beam('193643',a+up,a+up*1.97,.097)

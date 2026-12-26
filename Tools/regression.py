@@ -57,6 +57,10 @@ def main():
     if args.study:
         run('waymarks',os.environ.get('BLENDER','blender'),'-b','--factory-startup','--disable-autoexec','-t','2',
             '--python-exit-code','1','-P',root/'Tests/waymarks.py')
+        run('mouths',os.environ.get('BLENDER','blender'),'-b','--factory-startup','--disable-autoexec','-t','2',
+            '--python-exit-code','1','-P',root/'Tests/mouths.py')
+        run('forkviews',os.environ.get('BLENDER','blender'),'-b','--factory-startup','--disable-autoexec','-t','2',
+            args.study.resolve(),'--python-exit-code','1','-P',root/'Generator/forkviews.py','--','check')
         run('blender',os.environ.get('BLENDER','blender'),'-b','--factory-startup','--disable-autoexec','-t','4',
             args.study.resolve(),'--python-exit-code','1','-P',root/'Tests/blender_entry.py','-P',root/'Tests/visitors.py')
     run('cost',python,'Tests/budget.py',*([args.reference.resolve()] if args.reference else []))
