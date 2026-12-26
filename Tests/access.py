@@ -1,6 +1,8 @@
 """Check standing and seated interaction from actual exported layout poses.
 Requires the offline C# layout exercise. Does not substitute for PhysX or VR.
 """
+from volume import corridor,intersects
+from itertools import product
 from sightlines import scene,stations,hit
 from pathlib import Path
 from types import SimpleNamespace
@@ -53,19 +55,30 @@ def obstacles(boxes):
 def check():
     points=path();tree=cKDTree(points)
     meshes=[(n,v,f,v.min(axis=0),v.max(axis=0)) for n,v,f in scene('Park.bytes')]
+    cells=corridor()
+    mid=cells.mean(axis=1)
+    radius=np.linalg.norm(cells-mid[:,None],axis=2).max()
+    strip=cKDTree(mid)
+    signs=np.array(list(product([-1,1],repeat=3)))
     reports=[]
     for state in ['layout','active']:
         boxes=list(objects(work/(state+'.tsv')))
         controls=[b for b in boxes if b.kind=='button']
         assert len(controls)==33
         minimum=1.e6
-        for b in obstacles(boxes):
+        fixtures=obstacles(boxes)
+        for b in fixtures:
+            verts=b.p+(signs*b.extent)@b.rotation
+            ids=strip.query_ball_point(b.p,np.linalg.norm(verts-b.p,axis=1).max()+radius+.0001)
+            if ids and intersects(cells[ids],verts[None],b.rotation).any():
+                reports.append((state,'continuous strip',station(b),b.name))
             subset=tree.query_ball_point(b.p,np.linalg.norm(b.extent)+2.25)
             if not subset:continue
             dist=effort(b,points[subset])
             minimum=min(minimum,dist.min())
             if dist.min()<.03:
                 reports.append((state,'trail',b.name,round(float(dist.min()),3),station(b)))
+        print(state,len(fixtures),'oriented boxes against the continuous 2.54 m strip')
         print(state,len(points),'samples, minimum spare distance around a 0.32 m horizontal disc: %.3f m'%minimum)
         for button in controls:
             cp=station(button)
