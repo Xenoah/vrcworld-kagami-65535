@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M18 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M19 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M18.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M19.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -11,7 +11,7 @@ import re
 import struct
 import zipfile
 from pathlib import Path
-from fieldguide import field_guide, VIEWS
+from fieldguide import field_guide, VIEWS, image_path
 
 
 def sha(data):
@@ -27,7 +27,7 @@ def read_checked(source, inner=False):
         assert 'SHA256.json' not in hashes
         expected = set(hashes) | {'SHA256.json'}
         if inner:
-            assert len(hashes) == 35
+            assert len(hashes) == 36
             expected.add('README.md')
             assert all(name.startswith('Assets/Kagami/') for name in hashes)
         assert expected == set(names)
@@ -114,7 +114,14 @@ def check(source, expected=None):
     for i in range(24):
         pose=data['QA/Positions/step%02d.tsv'%i]
         assert pose.count(b'Foot plate')==1 and ('UP   %d / 24'%(i+1)).encode() in pose
-    expected_images = {'Blender/Views/Kagami-'+('M18' if key in ('pocket','rungmap') else 'M16')+'-'+key+'.png' for key in VIEWS}
+    expected_images = {image_path(key) for key in VIEWS}
+    assert b'PASS 225 trail viewpoints and 202500 rays' in data['QA/vistas.txt']
+    assert b'PASS 7 cloud banks, 34992 triangles' in data['QA/clouds.txt']
+    assert b'PASS 7 cloud banks, 104976 UV corners' in data['QA/blender.txt']
+    assert b'PASS 7 cloud banks, 18275 UVs' in data['QA/entry.txt']
+    assert b'PASS corrupted cloud perimeter' in data['QA/entry.txt']
+    assert b'PASS 2 cloud fragment variants' in data['QA/shader.txt']
+    assert b'Shader "Kagami/Cloud"' in assets['Assets/Kagami/Cloud.shader']
     assert b'PASS 3960 independent' in data['QA/entry.txt']
     assert b'PASS both chart headings' in data['QA/heading.txt']
     for capture in ['pocket','climbmap']:
@@ -124,7 +131,7 @@ def check(source, expected=None):
     assert b'104790 contact checks' in data['QA/talus.txt']
     assert b'PASS 115 rock and ice meshes' in data['QA/blender.txt']
     assert b'PASS 106 scree and 9 layered ice meshes' in data['QA/entry.txt']
-    assert len(images)==5 and images==expected_images
+    assert len(images)==7 and images==expected_images
     for key in images:
         raw = data[key]
         assert raw[:8] == bytes.fromhex('89504e470d0a1a0a')
@@ -134,7 +141,7 @@ def check(source, expected=None):
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     assert data['index.html'].count(b'<svg ')==11
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 3, 9 sites, 5 Cycles views, 11 charts, 25 states, guide and Worlds payload')
+    print('Verified route 3, 9 sites, 7 Cycles views, 11 charts, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)

@@ -13,6 +13,8 @@ angles={
     'east':(22882.5,.12,29),
     'col':(17365,.14,25),
     'ravine':(1885,0,34),
+    'overlook':(9550,0,32),
+    'highcloud':(12600,0,32),
     'moraine':(11592.5,.1,28),
     'heath':(7015,-.18,33),
     'gallery':(11330,.19,33),
@@ -58,6 +60,9 @@ for label in args:
     # the horizon and allow the user to reproduce the same shot on foot.
     target=cross(i+round(lead/2.5))+Vector((0,0,.2))
     view=target-eye
+    if label in ('overlook','highcloud'):
+        yaw=math.radians(220 if label=='overlook' else 176)
+        view=Vector((math.sin(yaw),math.cos(yaw),-math.tan(math.radians(11))))
     cam=bpy.data.cameras.new('Bend '+label)
     cam.lens=21
     cam.sensor_width=36
@@ -70,7 +75,7 @@ for label in args:
     o.rotation_euler=view.to_track_quat('-Z','Y').to_euler()
     scene.camera=o
     assert abs(o.location.z-foot.z-1.60)<.001
-    name=dest/('Kagami-M16-'+label+'.png')
+    name=dest/('Kagami-M19-'+label+'.png')
     if os.getenv('CHECK_ONLY')=='1':
         print('CHECK',label,metres,round(foot.z+5649,2))
         continue
