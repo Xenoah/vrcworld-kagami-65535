@@ -17,7 +17,7 @@ for label,center,size in re.findall(r'solid\("([^"]+)",new Vector3\(([^)]+)\),ne
             center3=','.join([str(float(a)+float(b.split('*')[0])*side),y,z])
             boxes[label+str(side)]=(values(center3),values(size))
     else:boxes[label]=(values(center),values(size))
-assert len(boxes)==13 and all(n in boxes for n in ['Spur A','Spur B','Spur C','Summit marker'])
+assert len(boxes)==14 and all(n in boxes for n in ['Spur A','Spur B','Spur C','Summit marker'])
 assert 'new Vector3(28,.22f,8.02f)' in source
 boxes['Apron']=(np.array([0,-.23,4]),np.array([28,.22,8.02]))
 def path(offset):

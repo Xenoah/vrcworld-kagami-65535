@@ -167,7 +167,7 @@ def camp():
     lodge(-8.5,8.5)
     tent(8.1,7.8);tent(10.2,2.1)
     banner((-4.4,3,0),3.8,-1);banner((6.4,11.5,0))
-    mirror((2.8,9.75,0),.55)
+    mirror((4.03,9.75,0),.55)
     for s in [-1,1]:rail(s*13.4,-6,10,8)
     for i in range(-32,76):
         y=.24*i
@@ -251,7 +251,7 @@ def balcony():
         beam(iron,(x,-29,-8),(x,-37.65,-.26),.32)
         beam(gold,(x,-37.7,-.12),(x,-37.7,.21),.085)
     mirror((-20.35,-36.32,0),-.555)
-    banner((-18.5,-35.68,0),3.28,-1)
+    banner((-18.51,-32.56,0),3.28,1)
     for a in range(40):
         angle=tau*a/40
         d=v(cos(angle),sin(angle),0);q=v(-22.24,-36.57,.014)
@@ -455,7 +455,10 @@ def instruments():
         for side in [-1,1]:
             tube(navy,(x+side*1.55,1.66,1.1),(x+side*1.55,1.66,2.82),.065)
             tube(gold,(x+side*1.55,1.66,2.83),(x+side*1.55,1.66,2.97),.079)
-        box(navy,(x,1.66,2.63),(3.15,.16,.38))
+        box(navy,(x,.07 if cp==20 else 1.66,2.63),(3.15,.16,.38))
+        for side in [-1,1]:
+            box(gold,(x+side*.69,.075,.91),(.11,.28,.115))
+            if cp==20:beam(cedar,(x+side*1.49,.08,2.64),(x+side*1.49,1.64,2.64),.08)
         if cp==8:
             # Hollow fabric wind sock facing the lee side.
             for i in range(2):
@@ -632,6 +635,27 @@ def guides():
             box(amber,q+up*1.1,(.126,.109,.31))
             box(white,q+up*1.12,(.137,.116,.068))
             M=np.eye(3);O=np.zeros(3)
+def furniture():
+    # Racks bridge the switches to their displays; no geometry on the trail axis.
+    def frame_box(x,y,width,z,height):
+        box(navy,(x,y,z),(width,.074,height))
+        for k in [-1,1]:
+            pole=x+k*(width*.5-.142)
+            box(cedar,(pole,y+.07,(z+.14)*.5),(.09,.134,z+.14))
+            box(iron,(pole,y+.07,.087),(.205,.21,.174))
+            box(gold,(x,y-.01,z+k*height*.5),(width+.045,.113,.029))
+    frame(0,'Mount00')
+    frame_box(2.06,9.35,1.7,1.272,.98)
+    frame_box(2.94,3.17,3.08,1.32,.91)
+    frame(1200,'Mount04')
+    box(cedar,(2.72,-2.54,1.16),(2.22,.085,.41))
+    frame(9600,'Mount32')
+    frame_box(-19.18,-35.39,1.76,1.158,1.37)
+    for c in range(0,33,4):
+        frame(c*300,'Mount%02d'%c)
+        box(navy,(-2.91,-2.813,1.01),(1.46,.076,.81))
+        box(gold,(-2.91,-2.82,1.414),(1.57,.091,.046))
+
 def save():
     count=0;tri=0
     with OUT.open('wb') as f,(G/'Park.bin').open('rb') as src:
@@ -669,7 +693,7 @@ def save():
     print('Visibility meshes',len(detail))
     print('Park',count,'meshes',tri,'triangles',OUT.stat().st_size,'bytes')
 if __name__=='__main__':
-    camp();summit();falls();alpine();foothills();instruments();strata();guides();balcony();backcountry()
+    camp();summit();falls();alpine();foothills();instruments();strata();guides();balcony();backcountry();furniture()
     import lettering
     lettering.install(P[::300],frame,box,geom)
     save()

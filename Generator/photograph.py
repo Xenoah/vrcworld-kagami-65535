@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','field04')
+out=root/'work'/os.getenv('SHOOT','field06')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -97,6 +97,10 @@ with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
             for p in mesh.polygons:p.use_smooth=True
         if key in ('BC','Peak','Rotor','Falls') and col in ('CA873D','FFCC7B','193643','884932','384853'):
             b=o.modifiers.new('Fine edge','BEVEL');b.width=.009;b.segments=2;b.limit_method='ANGLE'
+if os.getenv('FIXTURES') in ('layout','active'):
+    sys.path.insert(0,str(root/'Generator'))
+    import fixtures
+    fixtures.install(root/'work'/(os.environ['FIXTURES']+'.tsv'),link,shader)
 points=list(csv.reader((root/'Generator/Stations.csv').open()))[1:]
 def camera(name,index,pos,target,lens):
     row=list(map(float,points[index]))
@@ -128,6 +132,17 @@ views['descent']=camera('19 • Descent',19,(-3.18,2.38,1.66),(-3.14,.08,1.51),3
 views['begin']=camera('00 • First waypoint',0,(-.58,-1.45,1.6),(-1.55,5.6,2.67),23)
 views['cloud']=camera('12 • Cloud shelf',12,(.33,-4.07,1.58),(3.72,.79,1.9),27)
 views['stars']=camera('20 • Stars',20,(2.11,-2.7,1.43),(3.65,.96,1.82),32)
+for cp,eye,target,lens in [
+    (0,(2.95,5.73,1.59),(2.85,9.56,1.45),26),
+    (4,(.61,-5.82,1.62),(3.74,-1.95,1.56),23),
+    (8,(1.02,-3.82,1.51),(2.31,1,1.76),25),
+    (12,(2.49,-3.41,1.55),(3.63,.97,1.59),29),
+    (16,(1.73,-3.42,1.65),(3.62,.87,1.68),27),
+    (20,(3.02,-3.35,1.48),(3.65,.96,1.72),31),
+    (24,(1.45,-3.34,1.57),(3.58,.83,1.63),26),
+    (28,(1.57,-3.38,1.59),(3.52,.85,1.62),27),
+    (32,(-20.32,-32.55,1.57),(-19.95,-35.76,1.39),23)]:
+    views['lab%02d'%cp]=camera('%02d • Visitor'%cp,cp,eye,target,lens)
 def softbox(view,delta,target,size,watts,color):
     data=bpy.data.lights.new('Soft light '+view,'AREA')
     data.energy=watts;data.color=color;data.shape='DISK';data.size=size

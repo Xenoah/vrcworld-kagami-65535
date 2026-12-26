@@ -123,6 +123,7 @@ public static partial class KagamiLayout
             solid("Lookout side",new Vector3(-22+3.84f*side,.39f,-35f),new Vector3(.12f,1.04f,5.9f));
             solid("Lookout shoulder",new Vector3(-22+3.04f*side,.39f,-32.13f),new Vector3(1.68f,1.04f,.12f));
         }
+        solid("Signal desk",new Vector3(-19.18f,.69f,-35.48f),new Vector3(1.61f,1.60f,.29f));
         var sign=LocalBox(t,"Mirror walk",new Vector3(-9,1.1f,3.52f),new Vector3(2.2f,.65f,.14f),Paint("173545"));
         Label(sign.transform,"<   SIGNAL MIRROR   50 m",Vector3.back*.084f,.019f);
         foreach(float x in new[]{-9.85f,-8.15f})
@@ -167,7 +168,7 @@ public static partial class KagamiLayout
         for(int i=0;i<9;i++)
         {
             var t=pts[32-4*i];
-            var offset=i==0?new Vector3(-22.24f,3.33f,-37.21f):i==8?new Vector3(2.8f,1.46f,9.75f):new Vector3(-3f,18f,0f);
+            var offset=i==0?new Vector3(-22.24f,3.33f,-37.21f):i==8?new Vector3(4.03f,1.46f,9.75f):new Vector3(-3f,18f,0f);
             var beacon=LocalBox(t,"Ridge beacon",offset,Vector3.one*.36f,Paint("FFD69B",true));
             beacon.SetActive(false);signal.distant[i]=beacon;
         }
@@ -178,7 +179,7 @@ public static partial class KagamiLayout
         signal.departure=Disc(misc,"SummitFlash",lake,lake+direction*720f,false);
         signal.arrival=Disc(misc,"LakeFlash",endpoint,endpoint-direction*675f,false);
         signal.replyFlash=Disc(misc,"LakeReply",endpoint,endpoint-direction*675f,true);
-        var desk=LocalBox(end,"Alignment",new Vector3(-19.11f,1.18f,-36.78f),new Vector3(1.61f,.86f,.12f),Paint("173545"));
+        var desk=LocalBox(end,"Alignment",new Vector3(-19.18f,1.26f,-35.25f),new Vector3(1.61f,.86f,.12f),Paint("173545"));
         desk.transform.Rotate(0,180,0);
         signal.summit=Label(desk.transform,"AIM",new Vector3(0,.22f,-.07f),.015f);
         var guide=Node("Reticle",end,desk.transform.position+desk.transform.rotation*new Vector3(0,-.115f,-.07f)).transform;
@@ -188,9 +189,9 @@ public static partial class KagamiLayout
         signal.sight=LocalBox(guide,"Pointer",Vector3.zero,new Vector3(.061f,.061f,.016f),Paint("FF851B",true)).transform;
         signal.ack=LocalBox(guide,"Blue return",new Vector3(-.51f,0,0),new Vector3(.12f,.24f,.04f),Paint("52BFFF",true));
         signal.ack.SetActive(false);
-        for(int i=0;i<3;i++) Button(guide,new Vector3((i-1)*.58f,-.54f,0),i==0?"X":i==1?"Y":"ASSIST",i,signal,null);
-        Button(start,new Vector3(2.8f,.91f,9.13f),"OPEN",3,signal,null);
-        var panel=LocalBox(start,"Receiver",new Vector3(1.58f,1.13f,9.24f),new Vector3(1.58f,.64f,.11f),Paint("173545"));
+        for(int i=0;i<3;i++) Button(guide,new Vector3((i-1)*.55f,-.54f,0),i==0?"X":i==1?"Y":"ASSIST",i,signal,null);
+        Button(start,new Vector3(2.06f,.853f,9.13f),"OPEN",3,signal,null);
+        var panel=LocalBox(start,"Receiver",new Vector3(2.06f,1.381f,9.24f),new Vector3(1.58f,.64f,.11f),Paint("173545"));
         signal.receiver=Label(panel.transform,"OPEN RECEIVER",Vector3.back*.066f,.019f);
         Museum(pts,signal);
     }
@@ -214,7 +215,7 @@ public static partial class KagamiLayout
         var renderer=go.GetComponent<MeshRenderer>();
         if(name.StartsWith("Massif")||name.StartsWith("Ridge")||name.StartsWith("Skirt"))
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-        if(name.StartsWith("Board")||name.StartsWith("Guides")||name.StartsWith("Rest")||name.StartsWith("BC_")||name.StartsWith("Falls_")||name.StartsWith("Peak_")||name.StartsWith("Lab"))
+        if(name.StartsWith("Mount")||name.StartsWith("Board")||name.StartsWith("Guides")||name.StartsWith("Rest")||name.StartsWith("BC_")||name.StartsWith("Falls_")||name.StartsWith("Peak_")||name.StartsWith("Lab"))
         {
             var level=go.AddComponent<LODGroup>();
             float reach=name.StartsWith("Board")?75f:name.StartsWith("Rest")?90f:350f;
@@ -283,6 +284,11 @@ public static partial class KagamiLayout
             float boardX=i==32?3.14f:-3.14f, boardZ=i==0?3.49f:.08f;
             var board=Node("Board support",t,t.TransformPoint(boardX,.89f,boardZ)).AddComponent<BoxCollider>();
             board.size=new Vector3(2.13f,2.03f,.19f);
+            if(i>0 && i<32)
+            {
+                var seat=Node("Bench",t,t.TransformPoint(-3.84f,.32f,-1.14f)).AddComponent<BoxCollider>();
+                seat.size=new Vector3(.625f,.88f,1.96f);
+            }
             if(i%4==0)
             {
                 var lamp=Block("Relay "+(i/4),misc,t.TransformPoint(boardX,2.2f,boardZ),t.rotation,Vector3.one*.44f,orange,false);
@@ -301,7 +307,7 @@ public static partial class KagamiLayout
         RenderSettings.ambientLight=new Color(.59f,.67f,.76f);
         RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=250;RenderSettings.fogEndDistance=13800;
         RenderSettings.fogColor=new Color(.65f,.78f,.9f);
-        var kiosk=Block("Resume",misc,start.position+new Vector3(2,1.2f,3),start.rotation,new Vector3(1.55f,.85f,.22f),navy,true);
+        var kiosk=Block("Resume",misc,start.position+new Vector3(2.32f,1.2f,3),start.rotation,new Vector3(1.55f,.85f,.22f),navy,true);
         var log=kiosk.AddUdonSharpComponent<KagamiLog>();
         log.stations=pts;log.board=Label(kiosk.transform,"LOADING...",Vector3.back*.12f,.021f);
         log.resumeLamp=Block("Ready",misc,kiosk.transform.position+Vector3.up*.54f,Quaternion.identity,new Vector3(1.3f,.1f,.1f),orange,false);

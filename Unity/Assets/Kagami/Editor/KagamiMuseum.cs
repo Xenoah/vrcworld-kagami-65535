@@ -30,7 +30,7 @@ public static partial class KagamiLayout
     static void Museum(Transform[] pts,KagamiSignal signal)
     {
         var start=pts[0];
-        var volume=LocalBox(start,"Local sound",new Vector3(3.43f,1.15f,3f),new Vector3(1.12f,.42f,.13f),Paint("183744"),true);
+        var volume=LocalBox(start,"Local sound",new Vector3(3.78f,1.15f,3f),new Vector3(1.12f,.42f,.13f),Paint("183744"),true);
         var sound=volume.AddUdonSharpComponent<KagamiSound>();
         sound.stations=pts;
         sound.display=Label(volume.transform,"AUDIO   /   ON",Vector3.back*.08f,.019f);
@@ -47,12 +47,14 @@ public static partial class KagamiLayout
         {
             int n=8+4*index;
             var t=pts[n];
+            var boundary=Node("Instrument housing",t,t.TransformPoint(3.65f,1.22f,.95f)).AddComponent<BoxCollider>();
+            boundary.size=new Vector3(3.21f,2.68f,1.67f);
             var key=LocalBox(t,titles[index],new Vector3(3.65f,.79f,-.055f),new Vector3(1.72f,.32f,.16f),Paint("3F5363"),true);
             Label(key.transform,titles[index],Vector3.back*.088f,.018f);
             var lab=key.AddUdonSharpComponent<KagamiInstrument>();
             lab.checkpoint=n;
             lab.rangeMeters=Mathf.RoundToInt(Vector3.Distance(t.position,pts[32].position));
-            lab.display=Label(t,"OBSERVE",new Vector3(3.65f,2.51f,1.56f),.021f);
+            lab.display=Label(t,"OBSERVE",new Vector3(3.65f,2.51f,n==20?-.034f:1.56f),.021f);
             var p=Node("Actuator",t,t.position).transform;
             var reveal=Node("Finding",t,t.position).transform;
             lab.actuator=p;lab.reveal=reveal.gameObject;

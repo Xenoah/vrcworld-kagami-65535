@@ -54,7 +54,7 @@ public static class KagamiAudit
         Require(floors.Length==32,"deck count");
         Physics.SyncTransforms();
         Vector3 left=Vector3.zero,right=Vector3.zero;
-        int hits=0;
+        int hits=0,clearance=0;
         for(int j=0;j<32;j++)
         {
             var floor=floors[j];
@@ -73,8 +73,44 @@ public static class KagamiAudit
                     RaycastHit hit;
                     if(!floor.Raycast(new Ray(pt+Vector3.up,Vector3.down),out hit,2f) || hit.normal.y<.91f || Mathf.Abs(pt.y-hit.point.y)>.12f)
                         throw new InvalidDataException("Deck ray at CP"+j+" + "+(k*2.5f+n*.25f)+" m");
+                    if(k<11 || k>=289)
+                    {
+                        var across=(v[k*2+1]-v[k*2]).normalized;
+                        foreach(float side in new[]{-.95f,0f,.95f})
+                        {
+                            var q=hit.point+side*across;
+                            if(Physics.CheckCapsule(q+.44f*Vector3.up,q+1.60f*Vector3.up,.32f,~0,QueryTriggerInteraction.Ignore))
+                                throw new InvalidDataException("Station clearance CP"+j+" at "+q);
+                            clearance++;
+                        }
+                    }
                     hits++;
                 }
+            }
+        }
+        var actions=All<KagamiControl>().Cast<Component>().Concat(labs.Cast<Component>())
+            .Concat(new Component[]{log,hydro,link,All<KagamiSound>().Single()}).ToArray();
+        Require(actions.Length==33,"interactables");
+        foreach(var action in actions)
+        {
+            var button=action.GetComponent<BoxCollider>();
+            Require(button && button.enabled && !button.isTrigger,"interact collider "+action.name);
+            var p=button.bounds.center;
+            var observer=p+(action==link?1.26f:-1.26f)*action.transform.forward;
+            RaycastHit support;
+            Require(Physics.Raycast(observer+Vector3.up,Vector3.down,out support,4f,~0,QueryTriggerInteraction.Ignore),
+                    "approach floor "+action.name);
+            var q=support.point;
+            Require(support.collider.name.StartsWith("Deck_") || support.collider.name=="Apron" ||
+                    support.collider.name=="Spur C","wrong approach floor "+action.name);
+            Require(!Physics.CheckCapsule(q+.4f*Vector3.up,q+1.6f*Vector3.up,.32f,~0,QueryTriggerInteraction.Ignore),
+                    "approach blocked "+action.name);
+            foreach(float height in new[]{1.1f,1.65f})
+            {
+                var eye=q+Vector3.up*height;
+                RaycastHit hit;
+                Require(Physics.Raycast(eye,p-eye,out hit,1.9f,~0,QueryTriggerInteraction.Ignore) &&
+                        hit.collider==button,"control not first collider "+action.name+" height "+height);
             }
         }
         var decks=All<BoxCollider>().Where(b=>b.name.StartsWith("Spur ") || b.name=="Apron").ToArray();
@@ -110,7 +146,7 @@ public static class KagamiAudit
                 }
             }
         }
-        Debug.Log("Kagami geometry pass: "+spurHits+" lookout rays, "+hits+" PhysX rays, 31 seams, 33 gates, 9 exhibits. Test the player and networking in Build & Test.");
+        Debug.Log("Kagami geometry pass: "+clearance+" clearance checks, 66 interactions, "+spurHits+" lookout rays, "+hits+" PhysX rays, 31 seams, 33 gates, 9 exhibits. Test the player and networking in Build & Test.");
     }
 
     public static void GenerateAndVerify()
