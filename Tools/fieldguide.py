@@ -1,5 +1,5 @@
-"""Create the offline M37 field guide from the R3 route and Cycles views."""
-import csv
+"""Create the offline M38 field guide from the R3 route and Cycles views."""
+import csv,math,struct,zipfile
 from html import escape
 import io
 import re
@@ -11,7 +11,79 @@ NEW={'bank':'powder','bend':'crestwalk','soil':'stonebed'}
 SIGNAL=['reply','auto','lowblue','lowauto','amber','standby']
 VIEWS+=LABS+list(NEW)+SIGNAL
 
+LOOPS=[('A',11,'岩場'),('B',14,'雪渓'),('D',17,'氷の裂け目'),('E',19,'岩壁'),('C',25,'雪の稜線')]
+FORKS=[k+d+suffix for k,_,_ in LOOPS for d in ('up','down') for suffix in ('','map')]
+VIEWS+=FORKS
+
+def side_paths(payload):
+    """Read the exact collision strips from the provided Worlds archive."""
+    with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
+        body=io.BytesIO(bundle.read('Assets/Kagami/Editor/Park.bytes'))
+    assert body.read(4)==b'KAG1'
+    traces={}
+    while h:=body.read(54):
+        key,_,n,t=struct.unpack('<40s6sii',h)
+        key=key.split(b'\x00')[0].decode().split('_')[0]
+        if key.startswith(('Byway','Pass')):
+            assert key not in traces and n%2==0 and 200<n<450
+            traces[key]=[((x+a)*.5,(z+c)*.5,(y+b)*.5)
+                for x,y,z,a,b,c in struct.iter_unpack('<6f',body.read(n*12))]
+        else:body.seek(n*12,1)
+        body.seek(t*12,1)
+    assert set(traces)=={'Byway11','Byway14','Byway25','Pass17A','Pass17B','Pass19A','Pass19B'}
+    return traces
+
+def fork_plan(route,paths,letter,cp):
+    """Rigid plan view, no exaggeration. Local chord runs left to right."""
+    line=[(float(row['x']),float(row['z']),float(row['y'])) for row in route[cp*300:cp*300+301]]
+    extra=letter in 'DE'
+    if extra:
+        low=paths[f'Pass{cp}A']
+        high=paths[f'Pass{cp}B']
+        loop=low+high
+        assert abs(math.dist(low[-1],high[0])-(9.30 if letter=='D' else 7.20))<.002
+    else:loop=paths['Byway'+str(cp)]
+    assert len(loop)=={'D':218,'E':222}.get(letter,221)
+    # Include the two short lateral walks between the centres at the
+    # junctions. The bridge and the vertical ladder count once each.
+    chain=[line[40]]+loop+[line[260]]
+    distance=200+sum(math.dist(p,q) for p,q in zip(chain,chain[1:]))
+    dx=line[-1][0]-line[0][0]
+    dz=line[-1][1]-line[0][1]
+    r=math.hypot(dx,dz)
+    assert r>100
+    dx,dz=dx/r,dz/r
+    def plane(p):
+        x,z,_=p
+        return x*dx+z*dz,x*dz-z*dx
+    allpoints=[plane(p) for p in line+loop]
+    a,b=zip(*allpoints)
+    scale=min(640/(max(a)-min(a)),184/(max(b)-min(b)))
+    def at(p):
+        x,y=plane(p)
+        return 388+(x-(max(a)+min(a))*.5)*scale,159+(y-(max(b)+min(b))*.5)*scale
+    def stroke(points,width,colour):
+        nums=' '.join('%.2f,%.2f'%at(p) for p in points)
+        return f'<polyline stroke-width="{width}" stroke="{colour}" stroke-linejoin="round" stroke-linecap="round" fill="none" points="{nums}"/>'
+    out=f'<svg viewBox="0 0 776 310" role="img" aria-label="{letter} の分岐。CP{cp:02d} から CP{cp+1:02d}。本線が緑、分岐が橙です。">'
+    out+='<rect width="776" height="310" fill="#e6ece5" rx="5"/>'
+    out+=f'<path d="M26 30h{100*scale:.2f}" stroke="#154e4a" stroke-width="3"/><text x="{36+100*scale:.2f}" y="37">100 m</text>'
+    out+=f'<text x="675" y="37">N</text><path d="M-21 0H21M10 -7L21 0L10 7" stroke="#154e4a" fill="none" stroke-width="3" transform="translate(731,32) rotate({math.degrees(math.atan2(-dx,dz)):.3f})"/>'
+    out+=stroke(line,5,'#135956')+stroke(chain,4,'#ad490c')
+    for i,pos in enumerate((line[0],line[-1])):
+        u,v=at(pos)
+        out+=f'<circle cx="{u:.2f}" cy="{v:.2f}" r="7" fill="white" stroke="#135956" stroke-width="3"/>'
+        out+=f'<text x="{u:.2f}" y="296" text-anchor="middle">CP{cp+i:02d}</text>'
+    for p in (line[40],line[260]):
+        u,v=at(p)
+        out+=f'<circle cx="{u:.2f}" cy="{v:.2f}" r="6" fill="#ad490c" stroke="white" stroke-width="2"/>'
+    if extra:
+        u,v=at(low[-1])
+        out+=f'<rect x="{u-6:.2f}" y="{v-6:.2f}" width="12" height="12" fill="#19446f" stroke="white" stroke-width="2"/>'
+    return out+'</svg>',round(distance)
+
 def image_path(name):
+    if name in FORKS:return 'Blender/Views/Kagami-M38-'+name+'.webp'
     if name in LABS:return 'Blender/Views/Kagami-M37-'+name+'.webp'
     if name in NEW or name in SIGNAL:return 'Blender/Views/Kagami-M37-'+NEW.get(name,name)+'.png'
     if name in ('powder','foot','crestwalk'):return 'Blender/Views/Kagami-M36-'+name+'.png'
@@ -101,6 +173,15 @@ th,td{padding:6px 4px;border-bottom:1px solid var(--line)}td:nth-child(n+2),th:n
 .plan{overflow-x:auto;margin:22px 0}.plan svg{min-width:770px}.plan text{font:bold 16px ui-monospace,monospace}.plan a:hover circle,.plan a:focus circle{fill:#ee8736}
 .post svg{border-radius:4px;background:#e6ece5}.post svg text{font:bold 14px ui-monospace,monospace}
 @media(max-width:680px){.post,.half,.tiles{grid-template-columns:1fr;gap:20px}.facts{grid-template-columns:repeat(2,1fr);gap:10px}section{padding:28px 0}header,footer{padding:23px 0}.post{gap:14px}.wrap,main{width:91%}details{padding:9px}th,td{padding:5px 2px}.camps a{font-size:.87rem}.camps span{font-size:.78rem}}
+.switches{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.switches a,.choice label{display:inline-block;background:#dfe9de;color:var(--ink);padding:9px 12px;border-radius:5px}
+.choice{display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);gap:26px;padding:28px 0;border-top:1px solid var(--line)}
+.choice:target{background:#eaf0e6;outline:8px solid #eaf0e6}
+.choice .pair{margin:0}.choice .pair label{padding:8px 10px;margin:5px 4px 10px 0}
+.choice .pair label:has(input:checked){background:var(--green);color:white}.choice input{accent-color:var(--orange)}
+.choice svg{margin:16px 0 8px}.choice svg text{font:700 25px ui-monospace,monospace;fill:#123435}
+.pair label:has(input[value="four"]:checked)~div:not(.reverse){display:none}
+@media(max-width:940px){.choice{grid-template-columns:1fr;gap:12px}}
 @media print{.post,figure{break-inside:avoid}nav{display:none}.wrap,main{width:100%}}
 """
 
@@ -172,7 +253,7 @@ def field_guide(data,rev):
         assert path in data and name not in seen
         seen.add(name)
         w,h=(1920,1080) if name in ('powder','foot','crestwalk','whitebend','quietbend','driftcrest','skyopen','stars','ahead','lowstep','icefall','lab16','bridge','oldice','core0','oldbridge','oldreturn','midspan','return','cedar','oldcedar','begin','lab00','cove','banks','barebank','oldstart','arrival','seated','register00','previous','kiosk','ready') else (1440,810) if navigation else (1280,720)
-        if name in LABS:w,h=1440,810
+        if name in LABS or name in FORKS:w,h=1440,810
         if name in NEW or name in SIGNAL:w,h=1920,1080
         lazy='' if name=='gallery' else ' loading="lazy"'
         return (f'<figure><a href="{path}"><img{lazy} src="{path}" width="{w}" height="{h}" '
@@ -187,11 +268,11 @@ def field_guide(data,rev):
 <title>鏡岳自然技術公園　6,553.5 m ｜ 登山と観測の手引き</title>
 <style>{STYLE}</style></head><body>
 <header id="top"><div class="wrap"><div class="hero">
-<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M37</div>
+<div><div class="stamp">KAGAMI　 /　 FIELD GUIDE　 03　 ·　 M38</div>
 <h1>鏡岳自然技術公園</h1><p>鏡湖から標高 6,553.5 m の頂へ。水車の電力を測り、氷の層をのぞき、最後は湖畔の仲間と光で合図を交わします。</p>
-<p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。足元の踏み跡、登りと下りの道標、谷の森、雲海、携帯地図を Blender Cycles で撮影しました。全 37 枚のうち雪の折り返しの 2 枚と鏡湖で座った 1 枚は目の高さ 1.10 m、ほかの写真は約 1.60 m です。Unity と VRChat の動作は未確認です。</p>
+<p>本線 24 km の道のりとキャンプごとの観測方法をまとめました。足元の踏み跡、登りと下りの道標、谷の森、雲海、携帯地図を Blender Cycles で撮影しました。撮影は計 {len(VIEWS)} 枚です。分岐の 10 か所では、同じ位置で地図を開く前と後を比べられます。Unity と VRChat の動作は未確認です。</p>
 </div>{photo('gallery','氷壁の間を通る本線　11.33 km・標高 '+altitude(route[4532])+' m')}</div>
-<nav aria-label="目次"><a href="#profile">行程</a><a href="#map">地図と移動</a><a href="#trail">沿道と分岐</a><a href="#ladder">梯子</a><a href="#labs">9 つの観測地点</a><a href="#signal">光の返信</a><a href="#files">導入と検査</a></nav>
+<nav aria-label="目次"><a href="#profile">行程</a><a href="#map">地図と移動</a><a href="#trail">沿道と分岐</a><a href="#forks">5 本の分岐</a><a href="#ladder">梯子</a><a href="#labs">9 つの観測地点</a><a href="#signal">光の返信</a><a href="#files">導入と検査</a></nav>
 </div></header><main><div class="facts"><div>出発<strong>2,449 m</strong></div><div>到着<strong>6,553.5 m</strong></div><div>高低差<strong>4,104.5 m</strong></div><div>本線の長さ<strong>24.00 km</strong></div></div>
 <section id="profile"><div class="stamp">01　 /　 PROFILE</div><h2>750 m ごとに道標を確認</h2>
 <p>橙の標識をたどると、3 km おきに観測キャンプに着きます。標識の反対側には下山方向と鏡湖までの距離が書かれています。図の下のキャンプを選ぶと、観測方法へ移動します。</p>
@@ -261,6 +342,39 @@ def field_guide(data,rev):
 <p>再参加時は鏡湖から始まります。保存記録の読み込み後に RESUME を選ぶと、順に通過した最高地点に戻れます。第 3 ルートの記録は旧版と別に保存します。キャンプ間の移動と梯子の使用で最高到達地点は変わりません。落下時は最後の有効な地点や梯子の足場へ戻ります。</p></section>'''
     page+='''<section id="trail"><div class="stamp">03　 /　 THE TRAIL</div><h2>林縁から雪の稜線へ</h2>
 <p>整備された路肩が途切れても、橙の杭を目印に進めます。金色の二本線の先は岩や雪の分岐道です。A は CP11 の先で右に入る岩場、B は CP14 の先で左に入る雪渓、C は CP25 の先で右に入る稜線です。どの道も次のチェックポイントの手前で本線に合流します。看板の残り距離は本線換算です。</p>'''
+    page+='''<h3 id="forks">どちらの入口から入る？</h3>
+<p>次の CP までの本線はすべて 750 m です。どの分岐も、本線をたどって最初の約 100 m で選べます。携帯地図の上端には、入口の約 60 m 手前から赤茶色の帯が出ます。FACING UP は山頂、FACING DOWN は鏡湖に向いたときの左右です。HERE が出たら足を止め、地図を閉じて標識を探してください。</p>
+<p>図では低い CP を左、高い CP を右にそろえました。緑が本線、橙が分岐、青の四角が梯子です。北の向きは図ごとに変わります。距離は両端の CP 間で、歩道の中心から分岐へ渡る短い横移動と梯子の長さを含む目安です。</p>
+<div class="switches" aria-label="分岐を選ぶ">'''
+    for k,cp,name in LOOPS:
+        page+=f'<a href="#fork{k}">{k}　{name}</a>'
+    page+='</div>'
+    paths=side_paths(data['Kagami-Worlds-Import.zip'])
+    for k,cp,name in LOOPS:
+        chart,metres=fork_plan(route,paths,k,cp)
+        above,below=('右','左') if k in 'ACE' else ('左','右')
+        advice={'A':'白い縦線と橙の回り道を描いた看板を探します。',
+            'B':'雪渓に沿って金色の目印をたどります。',
+            'C':'稜線の外側に立つ二本線の杭と看板が目印です。',
+            'D':'水色の三本線と梯子の絵が目印です。氷の裂け目を 9.30 m の梯子橋で渡ります。',
+            'E':'梯子の絵から進むと高さ 7.20 m の岩壁に着きます。24 段の足場で一段ずつ移動できます。'}[k]
+        page+=f'''<article id="fork{k}" class="choice"><div><div class="stamp">CP{cp:02d} – CP{cp+1:02d}　 /　 約 {metres} m</div>
+<h3>{k}　{name}</h3><p><strong>登りは{above}、下りは{below}。</strong>{advice}</p>{chart}
+<a href="#forks">分岐を選び直す</a></div><fieldset class="pair fork"><legend>入口の 10 m 手前、眼高 1.60 m</legend>'''
+        views=[('up','old','prior','登り'),('upmap','new','current','登りの地図'),('down','sky','haze','下り'),('downmap','four','reverse','下りの地図')]
+        for suffix,val,group,label in views:
+            chosen=' checked' if val=='old' else ''
+            page+=f'<label><input type="radio" name="fork{k}" value="{val}"{chosen}>{label}</label>'
+        for suffix,val,group,label in views:
+            climb=suffix.startswith('up')
+            offset=90 if climb else 660
+            station=cp if climb else cp+1
+            toward=above if climb else below
+            position=route[cp*300+offset*2//5]
+            caption=f'{label}　CP{station:02d} から本線を 90 m 進んだ地点、標高 {altitude(position)} m。{k} は進行方向の{toward}側です。'
+            page+=f'<div class="{group}">'+photo(k+suffix,caption)+'</div>'
+        page+='</fieldset></article>'
+    page+='<p><a href="QA/mouths.txt">分岐標識への視線検査</a>　<a href="QA/forkviews.txt">携帯地図の文字の大きさ</a></p>'
     page+='''<h3>足元の踏み跡と道幅</h3>
 <p>本線 10,020 m 地点で少し下を向き、石の間を通る踏み跡を見てください。土や岩が顔を出す区間でも足元には歩ける余裕があります。狭く見える跡に沿って一列で進む必要はありません。</p>
 <fieldset class="pair gravel"><legend>岩壁の手前で足元を比べる</legend>
@@ -423,7 +537,7 @@ def field_guide(data,rev):
 </fieldset></article>'''
     page+='''</section><section id="signal"><div class="stamp">06　 /　 LIGHT LINK</div>
 <h2>山頂から見た青い返信</h2>
-<p>湖畔と山頂の光路は約 13.06 km。山頂からの送信後 6.4 秒で湖畔の表示が変わります。15 秒になるまでに湖畔で OPEN を押すと山頂に青い光が届きます。返信がなければ自動受信となり、青は点きません。時間は展示用の演出です。</p>
+<p>湖畔と山頂の光路は約 13.06 km。山頂からの送信後 6.4 秒で湖畔の表示が変わります。湖畔で「受信しました」と出たら OPEN を押します。送信から 15 秒になる前に手動返信が受理されると、山頂の光と照準盤が青く点灯します。早く押した操作は予約されません。返信がなければ 8.8 秒で自動受信の表示に変わり、青は点きません。時間は展示用の演出です。</p>
 '''
 
     page+='''<p>写真を切り替える前に、中央から少し右下を探してみてください。点灯と消灯を見比べるには、画像を開いて原寸で見ると分かりやすくなります。</p>'''
@@ -444,7 +558,7 @@ def field_guide(data,rev):
 <p><a href="Design/Stations.csv">33 地点の座標</a>　<a href="QA/elevation.txt">標高と光路</a>　<a href="QA/entry.txt">操作と復帰</a>　<a href="QA/crossings.txt">梯子と足場</a>　<a href="QA/access.txt">通行と操作範囲</a>　<a href="QA/hillside.txt">斜面の境界</a>　<a href="QA/seracs.txt">氷の柱</a>　<a href="QA/trees.txt">木と斜面の接地</a>　<a href="QA/talus.txt">岩と氷の接地</a>　<a href="QA/arrivals.txt">着地点</a>　<a href="QA/heading.txt">方位表示</a>　<a href="QA/cost.txt">描画量の試算</a>　<a href="SHA256.json">ファイル照合表</a></p>
 <p>検証範囲は出力メッシュ、Blender、Mono による簡易 API 上での試験、SDK 公開情報との静的照合です。Unity の物理挙動、Udon への変換、Build &amp; Test、VRChat での同期と実機性能は未確認です。</p></section></main>'''
     assert seen==set(VIEWS)
-    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M37　 /　 ROUTE 3</div>
+    page+=f'''<footer><div class="wrap"><div class="stamp">KAGAMI 65535　 /　 M38　 /　 ROUTE 3</div>
 <p>作品識別名は KAGAMI 65535、山頂標高は 6,553.5 m です。</p>
 <p>ソース　{rev}</p><a href="#top">先頭へ戻る</a></div></footer></body></html>'''
     return page.encode('utf-8')

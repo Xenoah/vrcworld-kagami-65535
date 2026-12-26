@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M37 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M38 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M37.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M38.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -220,7 +220,7 @@ def check(source, expected=None):
     assert b'PASS 3600 snow profile corners' in data['QA/blender.txt']
     assert b'PASS snow impressions use the same four path reads' in data['QA/shader.txt']
     assert len(data['QA/snowsteps.tsv'].splitlines())==602
-    assert len(data['QA/Current-M37.tsv'].splitlines())==1001
+    assert len(data['QA/Current-M38.tsv'].splitlines())==1001
     assert b'PASS 2673 Japanese destination prompts' in data['QA/entry.txt']
     assert b'PASS 57792 bank normals' in data['QA/entry.txt']
     assert b'PASS 115200 trail and bank corners' in data['QA/blender.txt']
@@ -236,7 +236,20 @@ def check(source, expected=None):
             assert f'Blender/Views/Kagami-M37-{state}{cp:02d}.webp' in images
     for group in ('reply','amber','lowblue'):
         assert data['index.html'].count(f'name="{group}"'.encode())==2
-    assert len(images)==89 and images==expected_images
+    assert b'PASS 10 matched fork labels' in data['QA/mouths.txt']
+    assert b'PASS 20 junction frames' in data['QA/forkviews.txt']
+    assert b'PASS 9600 main map readings' in data['QA/entry.txt']
+    assert b'PASS 2808 late starts' in data['QA/mono.txt']
+    assert b'PASS four miswired optical' in data['QA/entry.txt']
+    for k in 'ABCDE':
+        assert data['index.html'].count(f'name="fork{k}"'.encode())==4
+        for d in ('up','down'):
+            table=data[f'QA/Positions/fork{k}{d}.tsv'].decode().splitlines()
+            assert len(table)==14 and 'Fork strip' in table[-2]
+            assert f'FACING {d.upper()}  /  {k}' in table[-1]
+            for suffix in ('','map'):
+                assert f'Blender/Views/Kagami-M38-{k}{d}{suffix}.webp' in images
+    assert len(images)==109 and images==expected_images
     for key in images:
         raw = data[key]
         if key.endswith('.webp'):
@@ -248,13 +261,13 @@ def check(source, expected=None):
         else:
             assert raw[:8]==bytes.fromhex('89504e470d0a1a0a')
             resolution=struct.unpack('>II',raw[16:24])
-        assert resolution == ((1440,810) if '-M37-' in key and key.endswith('.webp') else (1920,1080) if '-M37-' in key or '-M36-' in key or '-M35-' in key or '-M34-' in key or '-M33-' in key or '-M32-' in key or '-M31-' in key or '-M30-' in key or key.endswith('M29-icefall.webp') or '-M28-' in key or '-M27-' in key or '-M26-' in key or '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
+        assert resolution == ((1440,810) if '-M38-' in key or ('-M37-' in key and key.endswith('.webp')) else (1920,1080) if '-M37-' in key or '-M36-' in key or '-M35-' in key or '-M34-' in key or '-M33-' in key or '-M32-' in key or '-M31-' in key or '-M30-' in key or key.endswith('M29-icefall.webp') or '-M28-' in key or '-M27-' in key or '-M26-' in key or '-M24-' in key or '-M15-' in key else (1440,810) if '-M25-' in key or '-M18-' in key else (1280,720))
         assert data['index.html'].count(('src="' + key + '"').encode()) == 1
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
-    assert data['index.html'].count(b'<svg ')==11
+    assert data['index.html'].count(b'<svg ')==16
     assert field_guide(data, commit) == data['index.html'], 'Guide mismatch'
-    print('Verified route 3, 9 sites, 89 Cycles views, 11 charts, 25 states, guide and Worlds payload')
+    print('Verified route 3, 9 sites, 109 Cycles views, 16 charts, 25 states, guide and Worlds payload')
     print('Source revision', commit)
     print('Worlds SHA-256', sha(payload))
     print('Delivery SHA-256', digest)
