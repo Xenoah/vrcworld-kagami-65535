@@ -325,6 +325,9 @@ def save():
         while h:=src.read(54):
             name,col,n,t=struct.unpack('<40s6sii',h);data=src.read(12*(n+t))
             if name.startswith((b'Signal_',b'West_',b'East_')):continue
+            if name.startswith(b'Markers_'):
+                name=name.rstrip(bytes(1))+b'_'+col
+                h=struct.pack('<40s6sii',name,col,n,t)
             if name.startswith(b'Deck_'):
                 k=int(name.split(bytes(1))[0][-2:])
                 col=[b'93603B',b'906541',b'927956',b'888073',b'85939D',b'ABB9C4',b'BCCBD6',b'DDE9EE'][k//4]
