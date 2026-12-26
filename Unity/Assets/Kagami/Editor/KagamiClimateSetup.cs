@@ -6,7 +6,7 @@ using UdonSharpEditor;
 
 public static partial class KagamiLayout
 {
-    static void Weather(Transform[] pts,Transform geo,Transform misc)
+    static KagamiClimate Weather(Transform[] pts,Transform geo,Transform misc,Transform[] pads)
     {
         var root=Node("Personal weather",misc,Vector3.zero);
         var weather=root.AddUdonSharpComponent<KagamiClimate>();
@@ -26,7 +26,9 @@ public static partial class KagamiLayout
         if(!shader)throw new InvalidDataException("Import the Flurry shader first");
         var snow=new Material(shader);
         AssetDatabase.CreateAsset(snow,dest+"/Flurry.mat");
-        obj.GetComponent<ParticleSystemRenderer>().sharedMaterial=snow;
+        weather.flakes=obj.GetComponent<ParticleSystemRenderer>();
+        weather.flakes.sharedMaterial=snow;
+        weather.shelter=pts.Concat(pads).Select(p=>p.position).ToArray();
         weather.drift=obj;
         weather.optional=geo.GetComponentsInChildren<MeshRenderer>(true)
             .Where(x=>x.name.StartsWith("Crags")||x.name.StartsWith("Cloud"))
@@ -48,6 +50,6 @@ public static partial class KagamiLayout
                 UdonSharpEditorUtility.CopyProxyToUdon(button);
             }
         }
-        UdonSharpEditorUtility.CopyProxyToUdon(weather);
+        return weather;
     }
 }

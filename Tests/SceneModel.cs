@@ -184,6 +184,16 @@ namespace UnityEngine
     {
         public Rendering.ShadowCastingMode shadowCastingMode;
         public Material sharedMaterial;public bool enabled=true,receiveShadows;
+        private Material local;
+        public int copies;
+        public Material material
+        {
+            get
+            {
+                if(!local){local=new Material(sharedMaterial.shader);copies++;}
+                return local;
+            }
+        }
         public Bounds bounds {get{return GetComponent<MeshFilter>().sharedMesh.bounds;}}
     }
     public class MeshRenderer:Renderer{}
@@ -759,6 +769,99 @@ public class SceneTest
         Console.WriteLine("PASS "+cases+" crossings and near/far fall returns, no gate credit or automatic transfers.");
     }
 
+    static float SnowAt(KagamiClimate weather,Vector3 p)
+    {
+        Networking.LocalPlayer.pos=p;
+        weather._Follow();
+        if(!weather.drift.activeSelf)return 0;
+        Assert(Vector3.Distance(weather.drift.transform.position,p+new Vector3(-1.3f,6,0))<.001f,"emitter placement");
+        float weight=weather.flakes.material.GetFloat("_Visibility");
+        Assert(weight>0 && weight<=1,"invalid weather weight");
+        return weight;
+    }
+    static void CheckSnow(KagamiClimate weather,KagamiLog log,KagamiAtlas atlas,MeshCollider[] floors)
+    {
+        var user=Networking.LocalPlayer;
+        var save=user.pos;
+        double time=Networking.now;
+        int writes=PlayerData.writes,warps=user.warps;
+        bool open=atlas.pocket.activeSelf;
+        atlas.pocket.SetActive(false);
+        var ps=weather.drift.GetComponent<ParticleSystem>();
+        Assert(ps.main.maxParticles==220 && ps.emission.rateOverTime==46 && ps.main.startLifetime==4.5f &&
+               ps.main.simulationSpace==ParticleSystemSimulationSpace.World,"world space, particle cap and rate");
+        Networking.now=25;
+        var markers=log.stations.Concat(log.landings).ToArray();
+        foreach(var s in markers)
+            foreach(float x in new[]{-6f,0f,6f})foreach(float z in new[]{-6f,0f,6f})
+                Assert(SnowAt(weather,s.TransformPoint(x,-.12f,z))==0,"snow over arrival");
+        for(int i=0;i<=48;i++)
+        {
+            var bridge=Vector3.Lerp(log.landings[0].position,log.landings[1].position,i/48f);
+            var step=log.rungOrigin.position+Vector3.up*(.15f*i);
+            Assert(SnowAt(weather,bridge)==0 && SnowAt(weather,step)==0,"snow over span or ladder");
+        }
+        var origin=log.stations[20].position;
+        var test=origin+new Vector3(84,0,0);
+        for(int i=-800;i<=800;i++)
+        {
+            Networking.now=i*.4;
+            double phase=(i%400+400)%400*.4;
+            double expected=Math.Max(0,Math.Min(1,Math.Min(phase/6,(54-phase)/8)));
+            Assert(Math.Abs(SnowAt(weather,test)-expected)<.00001,"server envelope "+i);
+        }
+        Networking.now=25;
+        Assert(SnowAt(weather,origin)==0,"shelter");
+        for(int i=0;i<32;i++)Assert(SnowAt(weather,origin+Vector3.forward*(16.1f+2.7f*(i%2)))==0,"noise inside");
+        Assert(SnowAt(weather,origin+Vector3.forward*19.3f)>0,"leaving");
+        for(int i=0;i<32;i++)Assert(SnowAt(weather,origin+Vector3.forward*(16.1f+2.7f*(i%2)))>0,"noise outside");
+        Assert(SnowAt(weather,origin+Vector3.forward*15.9f)==0,"returning");
+        for(int j=0;j<=120;j++)
+        {
+            var p=test;
+            p.y=4188-5649+j*.5f;
+            Assert(Math.Abs(SnowAt(weather,p)-j/120f)<.00001f,"base fade");
+            p.y=6400-5649-j*.5f;
+            Assert(Math.Abs(SnowAt(weather,p)-j/120f)<.00001f,"peak fade");
+        }
+        Assert(SnowAt(weather,test)==1,"open sky");
+        Networking.LocalPlayer=null;weather._Follow();Networking.LocalPlayer=user;
+        Assert(!weather.drift.activeSelf,"player unavailable");
+        int tested=0,on=0,maps=0;
+        foreach(var m in floors)
+        {
+            var v=m.sharedMesh.vertices;
+            for(int j=0;j<v.Length;j+=2)
+            {
+                Vector3 here=.5f*(v[j]+v[j+1]);
+                float a=SnowAt(weather,here);
+                float altitude=here.y+5649;
+                float nearest=markers.Min(s=>Vector3.Distance(here,s.position));
+                if(altitude<=4188||altitude>=6400||nearest<=16)Assert(a==0,"quiet");
+                if(altitude>=4248 && altitude<=6340 && nearest>=40)Assert(a==1,"open");
+                if(a>0)
+                {
+                    on++;
+                    atlas.pocket.SetActive(true);
+                    Assert(SnowAt(weather,here)==0,"map in snow");
+                    atlas.pocket.SetActive(false);
+                    Assert(SnowAt(weather,here)==a,"restore after map");maps++;
+                }
+                tested++;
+            }
+        }
+        Assert(tested>10600 && on>4000 && maps==on,"weather sampling");
+        Assert(SnowAt(weather,test)==1,"snow at high elevation");
+        weather._Snow();Assert(!weather.drift.activeSelf && SnowAt(weather,test)==0,"local off");
+        weather._Vista();weather._Vista();Assert(SnowAt(weather,test)==0,"vista cannot unmute snow");
+        weather._Snow();Assert(SnowAt(weather,test)==1,"manual auto");
+        Assert(weather.flakes.copies==1 && weather.flakes.material!=weather.flakes.sharedMaterial,"one local material");
+        Assert(user.warps==warps && PlayerData.writes==writes,"personal weather affected the hike");
+        user.pos=save;Networking.now=time;atlas.pocket.SetActive(open);weather._Follow();
+        Console.WriteLine("PASS 333 arrival probes, 98 bridge and step probes, 1601 phase and 242 height samples, 64 boundary jitters.");
+        Console.WriteLine("PASS "+tested+" route sections, "+on+" open flurry reads and "+maps+" chart pauses. No Unity particle simulation.");
+    }
+
     static void CheckSound(KagamiSound sound,MeshCollider[] floors)
     {
         var user=Networking.LocalPlayer;
@@ -1109,6 +1212,14 @@ public class SceneTest
         cloud.uv=savedUV;
         KagamiAudit.CheckBindings();
         Console.WriteLine("PASS corrupted cloud perimeter detected, then verified after restoration.");
+        var weather=All<KagamiClimate>().Single();
+        weather.chart=weather.drift;
+        ExpectBroken("local flurries");weather.chart=atlas.pocket;
+        var point=weather.shelter[34];
+        weather.shelter[34]=point+Vector3.up*.01f;
+        ExpectBroken("shelter 34");weather.shelter[34]=point;
+        KagamiAudit.CheckBindings();
+        Console.WriteLine("PASS wrong chart and shifted snow shelter detected and restored.");
     }
     static void ExpectBroken(string target)
     {
@@ -1468,6 +1579,7 @@ public class SceneTest
             Assert(button.climate.notices.All(x=>x.text!=state),"linked comfort controls");
             button.Interact();
         }
+        CheckSnow(All<KagamiClimate>().Single(),log,atlas,floors);
         CheckSound(sound,floors);
         sound.Interact();Assert(sound.display.text.Contains("LOW"),"personal volume");
         hydro.Interact();hydro.Interact();hydro.Interact();

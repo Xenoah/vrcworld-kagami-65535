@@ -1,5 +1,9 @@
 Shader "Kagami/Flurry"
 {
+    Properties
+    {
+        _Visibility ("Local flurry strength", Range(0,1)) = 0
+    }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" }
@@ -13,6 +17,7 @@ Shader "Kagami/Flurry"
             #pragma fragment frag
             #pragma multi_compile_instancing
             #include "UnityCG.cginc"
+            half _Visibility;
             struct Vertex
             {
                 float4 vertex:POSITION;
@@ -34,7 +39,7 @@ Shader "Kagami/Flurry"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.pos=UnityObjectToClipPos(v.vertex);
                 o.uv=v.uv*2-1;
-                o.attenuation=smoothstep(1.25,3.0,o.pos.w)*.52;
+                o.attenuation=smoothstep(1.25,3.0,o.pos.w)*(.52*saturate(_Visibility));
                 return o;
             }
             fixed4 frag(Output i):SV_Target

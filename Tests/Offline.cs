@@ -15,6 +15,16 @@ namespace UnityEngine
     public struct Vector2 { public float x,y; public Vector2(float u,float v){x=u;y=v;} }
     #if !LAYOUT
     public class GameObject { public Transform transform=new Transform(); public bool active; public bool activeSelf {get{return active;}} public void SetActive(bool value){active=value;} }
+    public class Material
+    {
+        public float visibility;
+        public void SetFloat(string key,float value)
+        {
+            if(key!="_Visibility" || value<=0 || value>1) throw new Exception("flurry opacity");
+            visibility=value;
+        }
+    }
+    public class Renderer { public Material material=new Material(); }
     public class AudioClip {}
     public class AudioSource
     {
@@ -305,7 +315,7 @@ public class Offline
         Check(mix.beds.All(b=>b.volume==0),"immediate silence while playing");
         mix._Listen();
         Check(mix.radio.volume==0 && mix.chime.volume==0 && mix.beds.All(b=>b.volume==0),"local mute");
-        var climate=new KagamiClimate{drift=new GameObject(),optional=Lights(4),notices=new[]{new TextMesh()}};
+        var climate=new KagamiClimate{drift=new GameObject(),chart=new GameObject(),flakes=new Renderer(),shelter=new Vector3[]{new Vector3(200,-840,0)},optional=Lights(4),notices=new[]{new TextMesh()}};
         p.pos.y=-840; Networking.now=161;climate._Follow();
         Check(climate.drift.active,"mountain flurry");
         climate._Snow();climate._Follow();

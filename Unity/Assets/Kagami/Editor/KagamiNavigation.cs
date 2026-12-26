@@ -62,7 +62,7 @@ public static partial class KagamiLayout
         atlas.sideRemaining=remaining;
     }
 
-    static void Navigation(Transform[] pts,Transform misc,KagamiLog log,Dictionary<string,Vector3[]> walks)
+    static GameObject Navigation(Transform[] pts,Transform misc,KagamiLog log,Dictionary<string,Vector3[]> walks)
     {
         var bytes=File.ReadAllBytes(Source+"Atlas.bytes");
         if(bytes.Length!=2048*1024*4) throw new InvalidDataException("Route atlas size");
@@ -142,5 +142,6 @@ public static partial class KagamiLayout
         atlas.descent=Label(down.transform,"",Vector3.back*.006f,.0067f);
         atlas.pocket.SetActive(false);
         UdonSharpEditorUtility.CopyProxyToUdon(atlas);
+        return atlas.pocket;
     }
 }

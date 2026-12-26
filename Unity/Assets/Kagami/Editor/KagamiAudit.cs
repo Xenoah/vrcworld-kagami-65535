@@ -65,6 +65,12 @@ public static class KagamiAudit
         }
         var atlas=All<KagamiAtlas>().Single();
         Require(atlas.log==log && atlas.pocket && !atlas.pocket.activeSelf && atlas.pointer && atlas.reading && atlas.guide,"personal map");
+        var weather=All<KagamiClimate>().Single();
+        Require(weather.drift && !weather.drift.activeSelf && weather.chart==atlas.pocket &&
+            weather.flakes && weather.flakes==weather.drift.GetComponent<ParticleSystemRenderer>() &&
+            weather.flakes.sharedMaterial && weather.flakes.sharedMaterial.shader &&
+            weather.flakes.sharedMaterial.shader.name=="Kagami/Flurry" &&
+            weather.drift.GetComponentsInChildren<Collider>(true).Length==0,"local flurries");
         Require(atlas.descent && atlas.descent!=atlas.guide &&
             atlas.descent.transform.parent==atlas.pocket.transform && atlas.guide.transform.parent==atlas.pocket.transform &&
             Mathf.Abs(atlas.descent.transform.localPosition.y-atlas.guide.transform.localPosition.y+.062f)<.001f &&
@@ -155,6 +161,10 @@ public static class KagamiAudit
                         uv[i].y==uv[i+1].y,"trail profile "+mesh.name);
         }
         CheckTargets(log,floors);
+        var covers=log.stations.Concat(log.landings).ToArray();
+        Require(covers.Length==37 && weather.shelter!=null && weather.shelter.Length==covers.Length,"shelters");
+        for(int i=0;i<covers.Length;i++)
+            Require(Vector3.Distance(weather.shelter[i],covers[i].position)<.001f,"shelter "+i);
     }
 
     // Reconstruct the arrival from the end edge of the actual collider.

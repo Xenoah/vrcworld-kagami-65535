@@ -134,3 +134,27 @@ with tempfile.TemporaryDirectory() as temp:
         listing=subprocess.check_output(['spirv-dis',str(binary)]).decode()
         assert listing.count('OpImageSample')==1 and 'OpKill' in listing
 print('PASS 2 sedge variants with one texture read each and surrogate alpha test. No shadow pass or GPU test.')
+flurry=shader.with_name('Flurry.shader').read_text()
+assert 'ZWrite Off' in flurry and 'Blend SrcAlpha OneMinusSrcAlpha' in flurry
+assert 'smoothstep(1.25,3.0,o.pos.w)*(.52*saturate(_Visibility))' in flurry
+assert 'UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i)' in flurry
+header="""
+#define fixed4 float4
+#define UNITY_VERTEX_INPUT_INSTANCE_ID
+#define UNITY_VERTEX_OUTPUT_STEREO
+#define UNITY_SETUP_INSTANCE_ID(v)
+#define UNITY_INITIALIZE_OUTPUT(t,o) o=(t)0;
+#define UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o)
+#define UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i)
+float4 UnityObjectToClipPos(float4 v){return v;}
+"""
+with tempfile.TemporaryDirectory() as temp:
+    code=Path(temp)/'flurry.hlsl'
+    code.write_text(header+flurry[flurry.index('half _Visibility;'):flurry.index('ENDCG')])
+    binary=code.with_suffix('.spv')
+    for stage in ('vert','frag'):
+        subprocess.run(['glslangValidator','-D','-S',stage,'-e',stage,'--auto-map-bindings','-V',
+                        '-o',str(binary),str(code)],stdout=subprocess.PIPE,check=True)
+        subprocess.run(['spirv-val',str(binary)],check=True)
+        assert b'OpImageSample' not in subprocess.check_output(['spirv-dis',str(binary)])
+print('PASS flurry vertex and fragment HLSL with identity projection and stereo macros stubbed, no texture reads.')

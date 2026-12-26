@@ -391,8 +391,9 @@ public static partial class KagamiLayout
         BuildHydro(pts[4],blades);
         BuildLink(pts,lamps,misc,log);
         GuardFurniture(pts);
-        Weather(pts,geo,misc);
-        Navigation(pts,misc,log,walks);
+        var weather=Weather(pts,geo,misc,log.landings);
+        weather.chart=Navigation(pts,misc,log,walks);
+        UdonSharpEditorUtility.CopyProxyToUdon(weather);
         AssetDatabase.SaveAssets();
         if (!EditorSceneManager.SaveScene(scene,dest+"/Kagami.unity")) throw new IOException("Scene save failed.");
         Selection.activeTransform=start;
