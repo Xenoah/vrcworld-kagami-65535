@@ -240,19 +240,19 @@ def balcony():
             beam(iron,(x,y,-depth),(x,y-5,-.2),.16)
             beam(cedar,(x,y,-depth),(x,y+4.6,-.3),.17)
         beam(iron,(x,-29,-8),(x,-37.65,-.26),.32)
-        beam(gold,(x,-37.7,-.12),(x,-37.7,.21),.085)
-    # Keep the optic in its surveyed position. Two open spans accommodate
+        beam(gold,(x,-37.94,-.12),(x,-37.94,.21),.085)
+    # Keep the optic in its surveyed position. The high sight window accommodates
     # both seated and standing sight lines through the front guard.
     for x in (-27.44,-25.58,-18.42,-16.56):
-        box(navy,(x,-37.94,.636),(.095,.085,1.272))
-        box(gold,(x,-37.94,1.275),(.132,.136,.059))
-    for z,width in [(.117,.083),(1.277,.067)]:
+        box(navy,(x,-37.94,.838),(.095,.085,1.676))
+        box(gold,(x,-37.94,1.678),(.132,.136,.059))
+    for z,width in [(.117,.083),(1.678,.067)]:
         beam(iron,(-27.47,-37.94,z),(-16.53,-37.94,z),width)
     for x in [-27.44,-18.42]:
         for z in [.45,.87]:beam(iron,(x,-37.94,z),(x+1.86,-37.94,z),.039)
-    tube(navy,(-19.85,-36.10,.002),(-19.85,-36.10,.054),.68,.66,32)
-    tube(gold,(-19.85,-36.10,.054),(-19.85,-36.10,.064),.66,.65,32)
-    mirror((-19.85,-36.10,0),-.555)
+    tube(navy,(-19.85,-35.86,.002),(-19.85,-35.86,.054),.68,.66,32)
+    tube(gold,(-19.85,-35.86,.054),(-19.85,-35.86,.064),.66,.65,32)
+    mirror((-19.85,-35.86,0),-.555)
     banner((-16.86,-32.56,0),3.28,-1)
     for a in range(40):
         angle=tau*a/40

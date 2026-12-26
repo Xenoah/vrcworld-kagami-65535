@@ -1,4 +1,6 @@
-import bpy,struct
+import bpy,struct,csv
+import numpy as np
+from collections import Counter
 from pathlib import Path
 scene=bpy.context.scene
 allobjects=scene.objects
@@ -6,7 +8,7 @@ meshes={o.name:o for o in allobjects if o.type=='MESH'}
 cameras=[o for o in allobjects if o.type=='CAMERA']
 assert len([o for o in meshes if o.startswith("Deck_")])==32
 assert len(cameras)>=11 and not bpy.data.libraries
-checked=0
+checked=vertices=triangles=0
 with Path('Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
     assert f.read(4)==b'KAG1'
     while h:=f.read(54):
@@ -14,13 +16,17 @@ with Path('Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
         name=name.decode().strip(chr(0))
         mesh=meshes[name].data
         assert len(mesh.polygons)==k and len(mesh.vertices)==n
-        if name.startswith("Deck_"):
-            for i,(x,y,z) in enumerate(struct.iter_unpack('<fff',f.read(12*n))):
-                assert tuple(mesh.vertices[i].co)==(x,z,y)
-            for i,(a,b,c) in enumerate(struct.iter_unpack('<iii',f.read(12*k))):
-                assert tuple(mesh.polygons[i].vertices)==(a,c,b)
-        else:f.seek((n+k)*12,1)
-        checked+=1
+        # Compare every raw mesh before photography-only bevel modifiers.
+        points=np.empty(n*3,np.float32)
+        loops=np.empty(k*3,np.int32)
+        mesh.vertices.foreach_get('co',points)
+        mesh.loops.foreach_get('vertex_index',loops)
+        src=np.frombuffer(f.read(n*12),'<f4').reshape(n,3)
+        tri=np.frombuffer(f.read(k*12),'<i4').reshape(k,3)
+        assert np.array_equal(points.reshape(n,3),src[:,[0,2,1]]),name
+        assert np.array_equal(loops.reshape(k,3),tri[:,[0,2,1]]),name
+        assert meshes[name].matrix_world.is_identity,name
+        checked+=1;vertices+=n;triangles+=k
 assert checked==sum(1 for o in meshes.values() if not any(c.name in ('01 Arrival','02 Experiment') for c in o.users_collection))
 assert scene.camera.name=='00 • First waypoint'
 for title,hidden in [('01 Arrival',False),('02 Experiment',True)]:
@@ -29,9 +35,24 @@ for title,hidden in [('01 Arrival',False),('02 Experiment',True)]:
     text=[o.data.body for o in collection.objects if o.type=='FONT']
     assert ('REPLY SENT' in text)==hidden
     assert any('OPEN RECEIVER' in s for s in text)==(not hidden)
+    table=Path('work/active.tsv' if hidden else 'work/layout.tsv')
+    with table.open(encoding='utf8') as source:
+        rows=list(csv.reader(source,delimiter='\t'))
+    labels=[r[18].replace('|','\n') for r in rows if r[0]=='text']
+    assert Counter(text)==Counter(labels),title
+    expected=[r for r in rows if r[0] not in ['trigger','text'] and r[17]!='-']
+    drawn=[o for o in collection.objects if o.type=='MESH']
+    assert len(drawn)==len(expected)
+    # Match centres independently of Blender name suffixes or collection order.
+    centers=np.array([np.mean([tuple(q.co) for q in o.data.vertices],axis=0) for o in drawn])
+    for r in expected:
+        goal=np.array(r[2:5],float)[[0,2,1]]
+        d=np.linalg.norm(centers-goal,axis=1)
+        assert d.min()<.001,(title,r[1],d.min())
+        centers[d.argmin()]=np.inf
     print('POSE',title,len(collection.objects),'objects',len(text),'labels')
 assert any(area.spaces.active.region_3d.view_perspective=='CAMERA' for area in bpy.context.screen.areas if area.type=='VIEW_3D')
 assert not any(im.source=='FILE' and im.filepath and not im.packed_file for im in bpy.data.images)
 print('ENTRY',scene.camera.name,'no linked libraries or missing file textures')
-print('PASS Blender',bpy.app.version_string,'reopened',checked,'meshes and',len(cameras),'cameras, 32 walking meshes exactly matched')
+print('PASS Blender',bpy.app.version_string,'reopened',checked,'meshes and',len(cameras),'cameras,',vertices,'vertices and',triangles,'triangles exactly matched')
 print('Camera views',', '.join(c.name for c in cameras))

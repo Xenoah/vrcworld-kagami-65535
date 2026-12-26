@@ -6,12 +6,12 @@ from sightlines import local,scene,hit,folder
 import numpy as np
 from math import tan,radians,cos,sin,pi
 def unit(x):return x/np.linalg.norm(x)
-def segments():
+def segments(summit_z=-37.10,heights=(1.10,1.65)):
     a=local(0,0,1.7,0);b=local(32,-22.24,3.45,-37.21)
     axis=unit(b-a)
-    for cp,offset,z,base,distance in [(0,0,0,a,720),(0,2.8,7.5,a,720),(32,-22.24,-37.10,b,675)]:
+    for cp,offset,z,base,distance in [(0,0,0,a,720),(0,2.8,7.5,a,720),(32,-22.24,summit_z,b,675)]:
         center=base+distance*(axis if cp==0 else -axis)
-        for height in [1.10,1.65]:
+        for height in heights:
             for side in [-2.25,-1.5,-.75,0,.75,1.5,2.25]:
                 p=local(cp,offset+side,height,z)
                 view=unit(center-p)
@@ -22,24 +22,35 @@ def segments():
                         ang=i*pi/4
                         rays.append(center+distance*radius*(cos(ang)*right+sin(ang)*up))
                 yield (cp,offset,z,height,side),p,np.array(rays)
-def visibility():
-    paths=list(segments())
+def visibility(paths=None):
+    if paths is None:paths=list(segments())
     scenes=list(scene('Park.bytes'))+list(scene('Views.bytes'))
     blocked=[]
+    # Bound all rays from a given station once. This only prunes faces
+    # outside the union's bounding box, preserving the individual ray tests.
+    candidates={}
+    for cp in set(k[0] for k,_,_ in paths):
+        endpoints=np.concatenate([np.vstack([a,b]) for k,a,b in paths if k[0]==cp])
+        low,high=endpoints.min(axis=0),endpoints.max(axis=0)
+        candidates[cp]=[]
+        for name,pts,tri in scenes:
+            if (pts.min(axis=0)>high).any() or (pts.max(axis=0)<low).any():continue
+            faces=pts[tri]
+            left,right=faces.min(axis=1),faces.max(axis=1)
+            keep=((right>=low)&(left<=high)).all(axis=1)
+            if keep.any():candidates[cp].append((name,pts,tri[keep],left[keep],right[keep]))
     for (cp,x,z,h,d),start,targets in paths:
         paths_seen={}
         lo=np.minimum(targets.min(axis=0),start)
         hi=np.maximum(targets.max(axis=0),start)
-        for name,pts,tri in scenes:
-            if (pts.min(axis=0)>hi).any() or (pts.max(axis=0)<lo).any(): continue
-            faces=pts[tri]
-            mask=((faces.min(axis=1)<=hi)&(faces.max(axis=1)>=lo)).all(axis=1)
+        for name,pts,tri,left,right in candidates[cp]:
+            mask=((left<=hi)&(right>=lo)).all(axis=1)
             if not mask.any():continue
             clipped=tri[mask]
             for i,q in enumerate(targets):
                 if hit(start,q,pts,clipped) is not None:paths_seen[i]=name
         if paths_seen:blocked.append(((cp,x,z,h,d),len(paths_seen),paths_seen.get(0),list(set(paths_seen.values()))))
-    print('Observer positions',len(paths),'rays',len(paths)*17,'blocked groups',blocked)
+    print('Observer positions',len(paths),'rays',len(paths)*17,'blocked groups',len(blocked),blocked[:3])
     return blocked
 def projection():
     shader=(folder.parent/'Signal.shader').read_text()
