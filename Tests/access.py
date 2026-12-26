@@ -64,8 +64,9 @@ def check(combined=None):
     for state in (['combined'] if combined is not None else ['layout','active']):
         boxes=combined if combined is not None else list(objects(work/(state+'.tsv')))
         controls=[b for b in boxes if b.kind=='button']
-        assert len(controls)==73
+        assert len(controls)==75
         assert sum(b.name.startswith('Cross Pass') for b in controls)==4
+        assert sum(b.name.startswith('Steps Pass') for b in controls)==2
         minimum=1.e6
         fixtures=obstacles(boxes)
         for b in fixtures:
@@ -86,7 +87,7 @@ def check(combined=None):
             facing=-button.rotation[2]
             stand=button.p+facing*1.26
             stand[1]=stations[cp,2]
-            crossing=button.name.startswith('Cross Pass')
+            crossing=button.name.startswith(('Cross Pass','Steps Pass'))
             if crossing:stand[1]=button.p[1]-1.11
             normal=button.rotation[0]
             if cp==32 and button.name=='Summit | transmit':
@@ -130,5 +131,5 @@ def check(combined=None):
     unique=sorted(set(reports),key=str)
     print('Issues',len(unique),unique[:40],flush=True)
     assert not unique
-    print('PASS 73 controls at 2 eye heights. No player or Unity physics run.')
+    print('PASS 75 controls at 2 eye heights. No player or Unity physics run.')
 if __name__=='__main__':check()

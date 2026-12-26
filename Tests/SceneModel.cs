@@ -359,6 +359,7 @@ public class SceneTest
             foreach(var o in GameObject.objects)
             {
                 if(subtree && !o.transform.Within(subtree))continue;
+                if(!o.visible && o.name=="Foot plate")continue;
                 var b=o.GetComponent<BoxCollider>();
                 var m=o.GetComponent<TextMesh>();
                 var r=o.GetComponent<MeshRenderer>();
@@ -603,6 +604,102 @@ public class SceneTest
         Console.WriteLine("PASS "+cases+" crossings and near/far fall returns, no gate credit or automatic transfers.");
     }
 
+    static void CheckFlight(KagamiLog original,KagamiControl[] keys,string root)
+    {
+        var user=Networking.LocalPlayer;
+        var right=new VRC.Udon.Common.UdonInputEventArgs{handType=VRC.Udon.Common.HandType.RIGHT};
+        var left=new VRC.Udon.Common.UdonInputEventArgs{handType=VRC.Udon.Common.HandType.LEFT};
+        var update=typeof(KagamiLog).GetMethod("Update",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+        var plate=original.foothold;
+        var datum=original.rungOrigin;
+        var initial=original.landings;
+        PlayerData.available=true;
+        int stops=0,trips=0,faults=0;
+        foreach(int from in new[]{2,3})
+        {
+            var key=keys.Single(b=>b.mode==13+from);
+            Assert(key.crossing==original && key.GetComponent<BoxCollider>(),"rung control");
+            var lips=initial[from];
+            var start=key.transform.position-key.transform.forward*1.26f-Vector3.up*1.11f;
+            foreach(bool vr in new[]{false,true})
+            for(int saved=0;saved<33;saved++)
+            {
+                PlayerData.saved=saved;PlayerData.writes=0;
+                var log=new KagamiLog{stations=original.stations,landings=initial,
+                    rungOrigin=datum,foothold=plate,rungDisplay=original.rungDisplay};
+                log.OnPlayerRestored(user);
+                key.crossing=log;
+                user.headset=vr;user.grounded=true;
+                user.pos=original.stations[0].position;
+                int first=user.warps;
+                key.Interact();log._Board(from);log._Board(1);
+                user.pos=start;user.grounded=false;key.Interact();
+                Assert(user.warps==first && !plate.gameObject.activeSelf,"remote or midair boarding");
+                user.grounded=true;
+                key.Interact();
+                var facing=plate.forward;
+                for(int n=0;n<24;n++)
+                {
+                    int level=from==2?n:23-n;
+                    var dest=datum.position+Vector3.up*(.1815f+.3f*level);
+                    Assert(user.warps==first+n+1 && plate.gameObject.activeSelf &&
+                        Vector3.Distance(dest,plate.position)<.001f &&
+                        Vector3.Distance(dest+Vector3.up*.045f,user.pos)<.001f &&
+                        Vector3.Distance(user.facing.w,facing)<.001f && user.velocity.sqrMagnitude==0 &&
+                        log.rungDisplay.text.Contains((level+1)+" / 24"),"support, step count or facing");
+                    if(from==2 && !vr && saved==0)Export(root+"/step"+n.ToString("00")+".tsv",plate);
+                    if(n==7){ user.facing=Quaternion.LookRotation(plate.right); facing=plate.right; }
+                    user.pos=dest;log.CheckFooting();key.Interact();log._Cross(from);
+                    Input.step=true;update.Invoke(log,null);Input.step=false;
+                    Time.time+=2.11f;update.Invoke(log,null);
+                    log.InputGrab(false,right);log.InputGrab(true,left);log.InputGrab(false,left);
+                    if(!vr){log.InputGrab(true,right);log.InputGrab(false,right);}
+                    Assert(user.warps==first+n+1,"duplicate, stale or idle advance");
+                    if(vr)
+                    {
+                        log.InputGrab(true,right);Time.time+=.12f;log.InputGrab(false,right);
+                    }
+                    else { Input.step=true;update.Invoke(log,null);Input.step=false; }
+                    stops++;
+                }
+                var other=initial[5-from];
+                Assert(user.warps==first+25 && !plate.gameObject.activeSelf &&
+                       Vector3.Distance(user.pos,other.position)<.001f,"wrong exit");
+                log.CheckFooting();user.grounded=false;user.pos.y-=6.3f;log.CheckFooting();
+                Assert(user.warps==first+26 && Vector3.Distance(user.pos,other.position)<.001f,"far pad recovery");
+                trips++;
+                for(int fault=0;fault<6;fault++)
+                {
+                    user.pos=start;user.grounded=true;key.Interact();
+                    Assert(plate.gameObject.activeSelf,"reboard");
+                    // Exercise every rung in both directions, including an idle pause.
+                    for(int i=0;i<saved%24;i++)
+                    {
+                        Time.time+=.25f;
+                        Input.step=true;update.Invoke(log,null);Input.step=false;
+                    }
+                    int before=user.warps;
+                    Time.time+=.30f;
+                    if(fault==0 && vr) {log.InputGrab(true,right);Time.time+=1f;log.InputGrab(false,right);}
+                    if(fault==0 && !vr) {Input.back=true;update.Invoke(log,null);Input.back=false;}
+                    if(fault==1) {user.pos+=plate.right*.29f;update.Invoke(log,null);}
+                    if(fault==2) {user.pos.y-=.31f;update.Invoke(log,null);}
+                    if(fault==3) {user.pos=log.stations[0].position;log.OnPlayerRespawn(user);}
+                    if(fault==4) {user.pos=log.stations[0].position;update.Invoke(log,null);}
+                    if(fault==5) Assert(log._Travel(0),"camp exit");
+                    log.InputGrab(false,right);Input.step=true;update.Invoke(log,null);Input.step=false;
+                    Assert(!plate.gameObject.activeSelf && user.warps==before+(fault<3||fault==5?1:0) &&
+                        Vector3.Distance(user.pos,fault<3?lips.position:original.stations[0].position)<.001f,"abort "+fault);
+                    faults++;
+                }
+                Assert(log._Highest()==saved && PlayerData.saved==saved && PlayerData.writes==0,"step credit");
+            }
+            key.crossing=original;
+        }
+        user.headset=false;user.grounded=true;
+        Console.WriteLine("PASS "+trips+" manual flights, "+stops+" rung stops, "+faults+" interruptions and no saved credit.");
+    }
+
     static void CheckVisits(KagamiLog original,KagamiGate[] gates)
     {
         var player=Networking.LocalPlayer;
@@ -803,7 +900,7 @@ public class SceneTest
         Assert(floors.Count(m=>m.sharedMesh.name.StartsWith("Deck_"))==32,"solid decks");
         Assert(floors.Length==39 && new[]{"11","14","25"}.All(k=>floors.Count(m=>m.sharedMesh.name.StartsWith("Byway"+k+"_"))==1),"solid forks");
         Assert(floors.Count(m=>m.sharedMesh.name.StartsWith("Pass"))==4,"ladder approaches");
-        Assert(controls.Length==63 && labs.Length==6 && sound.beds.All(b=>b.clip),"wiring");
+        Assert(controls.Length==65 && labs.Length==6 && sound.beds.All(b=>b.clip),"wiring");
         local.pos=start.position;local.grounded=true;Networking.now=110;
         foreach(var behaviour in All<UdonSharpBehaviour>())
         {
@@ -813,9 +910,9 @@ public class SceneTest
         log.OnPlayerRestored(local);
         var actions=All<UdonSharpBehaviour>().Where(b=>b.GetComponent<BoxCollider>() &&
             !b.GetComponent<BoxCollider>().isTrigger).ToArray();
-        Assert(actions.Length==73 && actions.All(b=>!string.IsNullOrEmpty(b.InteractionText) &&
+        Assert(actions.Length==75 && actions.All(b=>!string.IsNullOrEmpty(b.InteractionText) &&
             b.InteractionText.Any(c=>c>0x3000)),"Japanese interaction hints");
-        Console.WriteLine("PASS 73 local interaction hints");
+        Console.WriteLine("PASS 75 local interaction hints");
         var atlas=All<KagamiAtlas>().Single();
         atlas._Pulse();
         Export(args[0]+"/layout.tsv");
@@ -886,6 +983,7 @@ public class SceneTest
         Export(args[0]+"/active.tsv");
         CheckAtlas(atlas,controls,log,gates,args[0]+"/pocket.tsv");
         CheckCrossings(log,controls);
+        CheckFlight(log,controls,args[0]);
         CheckVisits(log,gates);
         Console.WriteLine("PASS "+All<BoxCollider>().Length+" boxes, 33 gates and 9 science stations in the offline graph.");
         Console.WriteLine("No Unity import, SDK build, player physics, Udon translation or network transport.");

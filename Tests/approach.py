@@ -68,9 +68,10 @@ def check(combined=None):
     models=[(n,v,t,v.min(axis=0),v.max(axis=0)) for n,v,t in scene('Park.bytes')]
     poses={'combined':combined} if combined is not None else {key:list(objects(work/(key+'.tsv'))) for key in ['layout','active']}
     # The two ladder junctions are on ramps, far from the flat CP
-    # grid. Tests/crossings.py covers their four controls separately.
+    # grid. Tests/crossings.py covers the four transfers and two step controls separately.
     for key,items in poses.items():
         assert sum(b.kind=='button' and b.name.startswith('Cross Pass') for b in items)==4
+        assert sum(b.kind=='button' and b.name.startswith('Steps Pass') for b in items)==2
     total=0
     for cp in range(0,33,4):
         base=ground(cp,models)
@@ -90,7 +91,7 @@ def check(combined=None):
                 assert linked
             count=0
             for b in boxes:
-                if b.kind!='button' or b.name.startswith('Cross Pass'):continue
+                if b.kind!='button' or b.name.startswith(('Cross Pass','Steps Pass')):continue
                 stand=b.p+(1 if b.name=='Summit | transmit' else -1)*1.26*b.rotation[2]
                 stand[1]=stations[cp,2]
                 error,cell=tree.query(stand)

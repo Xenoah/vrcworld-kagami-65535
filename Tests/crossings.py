@@ -14,6 +14,41 @@ def slab(origin,x,z,w,first,last):
     footprint=np.array([origin+a*x+b*z for a,b in [(-w,first),(w,first),(w,last),(-w,last)]])
     probes.append(np.vstack([footprint+UP*LOW,footprint+UP*HIGH])[None])
 
+def shaft(lip,frame):
+    # Reconstruct the top of every rubber cap from the delivered ladder.
+    # The layout run dumps the active local support separately at every stop.
+    x,y,z=frame
+    assert np.allclose(y,UP,atol=.0001)
+    raw=(geometry['Cross19_283A43'][0]-lip)@frame.T
+    caps=raw[(abs(raw[:,0])<.28)&(abs(raw[:,2]+.38)<.021)]
+    assert len(caps)==24*8
+    caps=caps[np.argsort(caps[:,1])].reshape(24,8,3)
+    assert np.allclose(caps.min(1)[:,[0,2]],[-.275,-.4],atol=.001)
+    assert np.allclose(caps.max(1)[:,[0,2]],[.275,-.36],atol=.001)
+    top=caps.max(1)[:,1]
+    assert np.allclose(top,.1815+.3*np.arange(24),atol=.001)
+    assert all(b.name!='Foot plate' for b in boxes)
+    for k,h in enumerate(top):
+        local=list(objects(work/('step%02d.tsv'%k)))
+        foot,=[b for b in local if b.kind=='solid']
+        assert foot.name=='Foot plate'
+        assert np.allclose(foot.extent,[.66,.035,.66],atol=.0001)
+        assert np.allclose(foot.rotation,frame,atol=.0001)
+        p=foot.p+UP*foot.extent[1]
+        assert np.allclose((p-lip)@frame.T,[0,h,-1.34],atol=.001)
+        assert len(local)==6 and sum(b.name=='Plate trim' for b in local)==2
+        # A standing radius of .32 plus a .28 m displacement in any direction.
+        # All solid props must clear this envelope. The counter is off to the side.
+        for t in local:
+            if t.kind=='text' or t is foot:continue
+            assert np.allclose(t.rotation,frame,atol=.0001)
+            d=(t.p-p)@frame.T
+            assert np.linalg.norm(np.maximum(np.abs(d[[0,2]])-t.extent[[0,2]],0))>.6
+        slab(p,x,z,.60,-.60,.60)
+        # The plate sits inside this whole visible and physical envelope.
+        slab(p-.13*UP,x,z,.66,-.66,.66)
+    print('PASS 24 cap heights match the 24 local plates, 0.28 m drift plus 0.32 m radius clear.')
+
 def check(cp,side):
     route=geometry['Deck_%02d'%cp][0].reshape(301,2,3)
     boundaries=[]
@@ -62,6 +97,11 @@ def check(cp,side):
         # button at (+1.375, -2.31) with the full 32 cm radial envelope.
         slab(lip,x,z,.45,-7.04,0 if cp==17 else -.85)
         slab(lip+.6875*x,x,z,1.0075,-2.65,-1.98)
+        if cp==19:
+            step,=[b for b in boxes if b.name=='Steps '+key and b.kind=='button']
+            assert np.allclose((step.p-lip)@control.rotation.T,[-1.375,1.11,-1.05],atol=.002)
+            slab(lip-.6875*x,x,z,1.0075,-2.65,-1.98)
+            if approach:shaft(lip,control.rotation)
         boundaries.append(lip)
     a,b=boundaries
     if cp==17:

@@ -85,6 +85,12 @@ public static class KagamiAudit
             var button=All<KagamiControl>().Single(t=>t.mode==11+n);
             Require(button.crossing==log,"ladder reference");
         }
+        Require(log.foothold && log.rungOrigin && log.rungDisplay && !log.foothold.gameObject.activeSelf,"stowed foothold");
+        var plate=All<BoxCollider>().Single(s=>s.name=="Foot plate");
+        Require(plate.transform.parent==log.foothold && plate.enabled && !plate.isTrigger &&
+            Vector3.Distance(plate.transform.localScale,new Vector3(1.32f,.07f,1.32f))<.0001f,"foot plate");
+        foreach(int mode in new[]{15,16})
+            Require(All<KagamiControl>().Single(t=>t.mode==mode).crossing==log,"step access");
         Require(All<MeshCollider>().Count(x=>x.name.StartsWith("Pass") && x.enabled && !x.convex)==4,"climb approaches");
         Require(All<BoxCollider>().Count(x=>x.name=="Ice crossing" && x.enabled && !x.isTrigger)==1,"rung support");
         foreach(string trail in new[]{"11","14","25"})
@@ -192,7 +198,7 @@ public static class KagamiAudit
         int paths=SidePaths(), controlRays=0;
         var actions=All<KagamiControl>().Cast<Component>().Concat(labs.Cast<Component>())
             .Concat(new Component[]{log,hydro,link,All<KagamiSound>().Single()}).ToArray();
-        Require(actions.Length==73,"interactables");
+        Require(actions.Length==75,"interactables");
         foreach(var action in actions)
         {
             var button=action.GetComponent<BoxCollider>();
@@ -223,6 +229,12 @@ public static class KagamiAudit
                 floor.collider.name.StartsWith("Pass"),"unsupported dismount");
             Require(!Physics.CheckCapsule(floor.point+Vector3.up*.4f,floor.point+Vector3.up*1.60f,.32f,~0,QueryTriggerInteraction.Ignore),
                 "blocked dismount");
+        }
+        // Test the free shaft while the removable plate is stowed.
+        for(int i=0;i<24;i++)
+        {
+            var foot=log.rungOrigin.position+Vector3.up*(.1815f+.30f*i);
+            Require(!Physics.CheckCapsule(foot+.32f*Vector3.up,foot+1.68f*Vector3.up,.32f,~0,QueryTriggerInteraction.Ignore),"step "+i);
         }
         var decks=All<BoxCollider>().Where(b=>b.name.StartsWith("Spur ") || b.name=="Apron").ToArray();
         Require(decks.Length==5 && decks.All(b=>b.enabled && b.gameObject.activeInHierarchy && !b.isTrigger),"walkway support");

@@ -2,6 +2,7 @@ using UnityEngine;
 using UdonSharp;
 using VRC.SDKBase;
 using VRC.SDK3.Persistence;
+using VRC.Udon.Common;
 
 // One instance in the scene. No positional saves, and no automatic warp on entry.
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
@@ -20,6 +21,111 @@ public class KagamiLog : UdonSharpBehaviour
     // Route 2 has different physical gates and elevations. Leave the previous
     // record intact and start this route with an independent CP sequence.
     private const string Key = "kagami_route2_6553p5_highest";
+
+    // Opt-in, local-only rung traversal. Never immobilise a player, alter
+    // gravity, move a solid underneath them, or advance a trail gate here.
+    public Transform rungOrigin;
+    public Transform foothold;
+    public TextMesh rungDisplay;
+    private int rungFrom=-1;
+    private int rungIndex;
+    private float nextRung;
+    private float gripStart=-1f;
+
+    private void Stow()
+    {
+        if (rungFrom<0) return;
+        rungFrom=-1;
+        gripStart=-1f;
+        hasGround=false;
+        if (Utilities.IsValid(foothold)) foothold.gameObject.SetActive(false);
+    }
+
+    private void LeaveFlight(int pad)
+    {
+        Stow();
+        recovery=pad;
+        ReturnToStation();
+    }
+
+    private void PlaceRung(VRCPlayerApi p,bool first)
+    {
+        // Rubber caps on the 24 rungs are 31.5 mm above the axes.
+        Vector3 pos=rungOrigin.position+new Vector3(0f,.1815f+.30f*rungIndex,0f);
+        foothold.gameObject.SetActive(false);
+        foothold.position=pos;
+        rungDisplay.text=(rungFrom==2?"UP   ":"DOWN   ")+(rungIndex+1)+" / 24\nK   /   R TAP\nL / R HOLD  BACK";
+        p.SetVelocity(Vector3.zero);
+        p.TeleportTo(pos+new Vector3(0f,.045f,0f),first?foothold.rotation:p.GetRotation());
+        foothold.gameObject.SetActive(true);
+        nextRung=Time.time+.18f;
+        hasGround=false;
+    }
+
+    public void _Board(int from)
+    {
+        VRCPlayerApi p=Networking.LocalPlayer;
+        if (rungFrom>=0 || (from!=2 && from!=3) || !Utilities.IsValid(p) || !p.IsPlayerGrounded()) return;
+        if (landings==null || landings.Length!=4 || !Utilities.IsValid(landings[2]) ||
+            !Utilities.IsValid(landings[3]) || !Utilities.IsValid(foothold) ||
+            !Utilities.IsValid(rungOrigin) || !Utilities.IsValid(rungDisplay)) return;
+        if (Vector3.Distance(landings[from].position,p.GetPosition())>3f) return;
+        recovery=from;
+        rungFrom=from;
+        rungIndex=from==2?0:23;
+        gripStart=-1f;
+        PlaceRung(p,true);
+    }
+
+    private bool OnStep(VRCPlayerApi p)
+    {
+        if (rungFrom<0) return false;
+        if (!Utilities.IsValid(p)) { Stow(); return false; }
+        Vector3 d=p.GetPosition()-foothold.position;
+        // A respawn or an independent long teleport supersedes this activity.
+        if (d.sqrMagnitude>100f) { Stow(); recovery=-1; return false; }
+        if (Time.time<nextRung) return false;
+        if (d.x*d.x+d.z*d.z>.28f*.28f || d.y<-.15f || d.y>.42f)
+        {
+            LeaveFlight(rungFrom);
+            return false;
+        }
+        return true;
+    }
+
+    private void Advance()
+    {
+        VRCPlayerApi p=Networking.LocalPlayer;
+        if (!OnStep(p)) return;
+        rungIndex+=rungFrom==2?1:-1;
+        if (rungIndex<0 || rungIndex>23) LeaveFlight(5-rungFrom);
+        else PlaceRung(p,false);
+    }
+
+    private void Update()
+    {
+        if (rungFrom<0) return;
+        if (Input.GetKeyDown(KeyCode.L)) { LeaveFlight(rungFrom); return; }
+        if (!OnStep(Networking.LocalPlayer)) return;
+        if (Input.GetKeyDown(KeyCode.K)) Advance();
+    }
+
+    public override void InputGrab(bool value,UdonInputEventArgs args)
+    {
+        if (rungFrom<0 || args.handType!=HandType.RIGHT) return;
+        VRCPlayerApi p=Networking.LocalPlayer;
+        if (!Utilities.IsValid(p) || !p.IsUserInVR()) return;
+        if (value)
+        {
+            if (gripStart<0f) gripStart=Time.time;
+            return;
+        }
+        if (gripStart<0f) return;
+        float held=Time.time-gripStart;
+        gripStart=-1f;
+        if (held>=.8f) LeaveFlight(rungFrom);
+        else Advance();
+    }
 
     public override void OnPlayerRestored(VRCPlayerApi player)
     {
@@ -44,6 +150,7 @@ public class KagamiLog : UdonSharpBehaviour
     public void Reach(int index)
     {
         if (index < 0 || index >= stations.Length || index > unlocked + 1) return;
+        Stow();
         current = index;
         recovery=-1;
         if (index <= unlocked) return;
@@ -74,7 +181,7 @@ public class KagamiLog : UdonSharpBehaviour
     public void _Cross(int from)
     {
         VRCPlayerApi player=Networking.LocalPlayer;
-        if (!Utilities.IsValid(player) || landings==null || landings.Length!=4 || from<0 || from>=4) return;
+        if (rungFrom>=0 || !Utilities.IsValid(player) || landings==null || landings.Length!=4 || from<0 || from>=4) return;
         int target=from%2==0?from+1:from-1;
         if (!Utilities.IsValid(landings[from]) || !Utilities.IsValid(landings[target])) return;
         if (Vector3.Distance(landings[from].position,player.GetPosition())>3f) return;
@@ -93,6 +200,7 @@ public class KagamiLog : UdonSharpBehaviour
     }
     private void ReturnToStation()
     {
+        Stow();
         Transform t = stations[current];
         if (recovery>=0 && landings!=null && recovery<landings.Length) t=landings[recovery];
         if (!Utilities.IsValid(t) || !Utilities.IsValid(Networking.LocalPlayer)) return;
@@ -103,7 +211,7 @@ public class KagamiLog : UdonSharpBehaviour
 
     public override void OnPlayerRespawn(VRCPlayerApi player)
     {
-        if (player.isLocal) { current = 0; recovery=-1; hasGround = false; }
+        if (player.isLocal) { Stow(); current = 0; recovery=-1; hasGround = false; }
     }
 
     private void Start() { if (!ready) InteractionText="登山記録を読み込み中"; CheckFooting(); }
@@ -111,7 +219,7 @@ public class KagamiLog : UdonSharpBehaviour
     public void CheckFooting()
     {
         VRCPlayerApi p = Networking.LocalPlayer;
-        if (Utilities.IsValid(p))
+        if (rungFrom<0 && Utilities.IsValid(p))
         {
             float y = p.GetPosition().y;
             if (p.IsPlayerGrounded())

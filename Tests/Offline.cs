@@ -10,8 +10,8 @@ using VRC.SDK3.Persistence;
 namespace UnityEngine
 {
     public enum Space { Self }
-    public enum KeyCode { J }
-    public static class Input { public static bool pressed; public static bool GetKeyDown(KeyCode code){return code==KeyCode.J&&pressed;} }
+    public enum KeyCode { J,K,L }
+    public static class Input { public static bool pressed,step,back; public static bool GetKeyDown(KeyCode code){return code==KeyCode.J?pressed:code==KeyCode.K?step:back;} }
     public struct Vector2 { public float x,y; public Vector2(float u,float v){x=u;y=v;} }
     #if !LAYOUT
     public class GameObject { public Transform transform=new Transform(); public bool active; public bool activeSelf {get{return active;}} public void SetActive(bool value){active=value;} }

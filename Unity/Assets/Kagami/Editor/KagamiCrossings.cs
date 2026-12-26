@@ -36,6 +36,29 @@ public static partial class KagamiLayout
             var action=key.AddUdonSharpComponent<KagamiControl>();
             action.mode=n+11;action.crossing=log;
             UdonSharpEditorUtility.CopyProxyToUdon(action);
+            if (!bridge)
+            {
+                LocalBox(t,"Step post",new Vector3(-x,.52f,-.97f),new Vector3(.085f,1.04f,.085f),dark,true);
+                var step=LocalBox(t,"Steps "+id,new Vector3(-x,1.11f,-1.05f),new Vector3(.864f,.392f,.152f),tint,true);
+                Label(step.transform,exit?"24 STEP  v\nK / R GRIP":"24 STEP  ^\nK / R GRIP",Vector3.back*.085f,.0117f);
+                var board=step.AddUdonSharpComponent<KagamiControl>();
+                board.mode=n+13;board.crossing=log;
+                UdonSharpEditorUtility.CopyProxyToUdon(board);
+                if (!exit)
+                {
+                    var anchor=Node("Step datum",t,t.TransformPoint(0,0,-1.34f)).transform;
+                    var carriage=Node("Local foothold",t,anchor.position).transform;
+                    log.rungOrigin=anchor;log.foothold=carriage;
+                    // One local support. Keep it outside the walkable scene at rest.
+                    LocalBox(carriage,"Foot plate",new Vector3(0,-.035f,0),new Vector3(1.32f,.07f,1.32f),dark,true);
+                    for (int side=-1;side<=1;side+=2)
+                        LocalBox(carriage,"Plate trim",new Vector3(.633f*side,.002f,0),new Vector3(.042f,.004f,1.30f),color);
+                    LocalBox(carriage,"Counter post",new Vector3(-.63f,.564f,.61f),new Vector3(.043f,1.13f,.043f),dark);
+                    var meter=LocalBox(carriage,"Rung gauge",new Vector3(-.81f,1.24f,.63f),new Vector3(.68f,.344f,.054f),tint);
+                    log.rungDisplay=Label(meter.transform,"UP   1 / 24",Vector3.back*.036f,.0081f);
+                    carriage.gameObject.SetActive(false);
+                }
+            }
             // Invisible physical guides match the visible hand ropes.
             if(bridge && !exit)
             {

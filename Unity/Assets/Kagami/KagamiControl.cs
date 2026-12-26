@@ -24,6 +24,7 @@ public class KagamiControl : UdonSharpBehaviour
         if (mode==11 || mode==12) InteractionText="氷の裂け目を渡る ／ 対岸の足場へ移動";
         if (mode==13) InteractionText="梯子を上る ／ 崖上の足場へ移動";
         if (mode==14) InteractionText="梯子を下りる ／ 崖下の足場へ移動";
+        if (mode==15 || mode==16) InteractionText=(mode==15?"一段ずつ上る":"一段ずつ下る")+" ／ K・右握りで進む　L・右長握りで戻る";
         if (mode==10) InteractionText="自分の地形図を開閉 ／ J または左グリップを2回";
     }
 
@@ -32,6 +33,9 @@ public class KagamiControl : UdonSharpBehaviour
         if (mode>=11 && mode<=14 && VRC.SDKBase.Utilities.IsValid(VRC.SDKBase.Networking.LocalPlayer) &&
             UnityEngine.Vector3.Distance(transform.position,VRC.SDKBase.Networking.LocalPlayer.GetPosition())<3.15f)
             crossing._Cross(mode-11);
+        if ((mode==15 || mode==16) && VRC.SDKBase.Utilities.IsValid(VRC.SDKBase.Networking.LocalPlayer) &&
+            UnityEngine.Vector3.Distance(transform.position,VRC.SDKBase.Networking.LocalPlayer.GetPosition())<3.15f)
+            crossing._Board(mode-13);
         if (mode==0) signal._Horizontal();
         if (mode==1) signal._Vertical();
         if (mode==2) signal._Assist();
