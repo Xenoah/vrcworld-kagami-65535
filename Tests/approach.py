@@ -18,7 +18,7 @@ def ground(cp,meshes,fine=False):
     basis=np.array([[row[6],0,-row[5]],[0,1,0],[row[5],0,row[6]]])
     low=np.array([-28,-41] if cp==32 else [-9,-9])
     high=np.array([9,12])
-    if fine:low,high=np.array([-23,-37]),np.array([-18,-33])
+    if fine:low,high=np.array([-23,-37]),np.array([-16,-33])
     step=.01 if fine else STEP
     grid=np.indices(tuple(np.rint((high-low)/step).astype(int)+1)).transpose(1,2,0)
     offset=grid.reshape(-1,2)*step+low
@@ -78,9 +78,7 @@ def check():
             start=regions[tree.query(stations[cp,1:4])[1]]
             assert start,(cp,key,'CP centre blocked')
             if cp==32:
-                # At the summit the gap from the nominal probe to the rail or
-                # mirror stand approaches the 10 cm cell size. Trace the last
-                # few metres on a 1 cm grid connected at a shared free node.
+                # Require both 10 cm and 1 cm approaches, sharing a free node.
                 upper=flood(cp,fine,boxes)
                 centre=xyz[regions==start]
                 gaps,ids=fine[-1].query(centre)
@@ -91,12 +89,11 @@ def check():
                 if b.kind!='button':continue
                 stand=b.p+(1 if b.name=='Summit | transmit' else -1)*1.26*b.rotation[2]
                 stand[1]=stations[cp,2]
+                error,cell=tree.query(stand)
+                assert error<.072 and regions[cell]==start,(cp,key,b.name,error,regions[cell])
                 if cp==32 and stand[2]<stations[cp,3]-30:
                     gap,index=fine[-1].query(stand)
                     assert gap<.0072 and upper[index] in linked,(cp,key,b.name,gap,upper[index])
-                else:
-                    gap,index=tree.query(stand)
-                    assert gap<.072 and regions[index]==start,(cp,key,b.name,gap,regions[index])
                 count+=1
             print('CP%02d'%cp,key,count,'reachable interactions')
             total+=count

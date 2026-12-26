@@ -111,19 +111,20 @@ public static partial class KagamiLayout
         };
         solid("Spur A",new Vector3(-18f,-.22f,2.2f),new Vector3(12.8f,.2f,3.62f));
         solid("Spur B",new Vector3(-22f,-.22f,-15.8f),new Vector3(4.8f,.2f,32.42f));
-        solid("Spur C",new Vector3(-22f,-.22f,-35f),new Vector3(8,.2f,6.02f));
+        solid("Spur C",new Vector3(-22f,-.22f,-35f),new Vector3(11.2f,.2f,6.02f));
         solid("Summit marker",new Vector3(-4f,1.2f,2f),new Vector3(1.5f,2.65f,1.5f));
-        solid("View guard",new Vector3(-22f,.39f,-37.97f),new Vector3(8,1.04f,.06f));
+        solid("View guard",new Vector3(-22f,.53f,-37.94f),new Vector3(11.2f,1.30f,.09f));
         solid("West rail",new Vector3(-24.22f,.39f,-14.1f),new Vector3(.12f,1.04f,35.9f));
         solid("East rail",new Vector3(-19.77f,.39f,-15.8f),new Vector3(.12f,1.04f,32.4f));
         solid("North rail",new Vector3(-19f,.39f,3.81f),new Vector3(10,1.04f,.12f));
         solid("Return rail",new Vector3(-16.82f,.39f,.56f),new Vector3(5.75f,1.04f,.12f));
         foreach(int side in new[]{-1,1})
         {
-            solid("Lookout side",new Vector3(-22+3.84f*side,.39f,-35f),new Vector3(.12f,1.04f,5.9f));
-            solid("Lookout shoulder",new Vector3(-22+3.04f*side,.39f,-32.13f),new Vector3(1.68f,1.04f,.12f));
+            solid("Lookout side",new Vector3(-22+5.44f*side,.39f,-35f),new Vector3(.12f,1.04f,5.9f));
+            solid("Lookout shoulder",new Vector3(-22+3.84f*side,.39f,-32.13f),new Vector3(3.28f,1.04f,.12f));
         }
-        solid("Signal desk",new Vector3(-19.18f,.69f,-35.48f),new Vector3(1.61f,1.60f,.29f));
+        solid("Tripod base",new Vector3(-19.85f,.33f,-36.10f),new Vector3(1.28f,.9f,1.28f));
+        solid("Signal desk",new Vector3(-18.12f,.69f,-35.48f),new Vector3(1.61f,1.60f,.29f));
         var sign=LocalBox(t,"Mirror walk",new Vector3(-9,1.1f,3.52f),new Vector3(2.2f,.65f,.14f),Paint("173545"));
         Label(sign.transform,"<   SIGNAL MIRROR   50 m",Vector3.back*.084f,.019f);
         foreach(float x in new[]{-9.85f,-8.15f})
@@ -160,7 +161,7 @@ public static partial class KagamiLayout
     {
         var start=pts[0];var end=pts[32];
         Lookout(end);
-        var trigger=Node("Summit | transmit",end,end.TransformPoint(-20.35f,1.46f,-36.32f));
+        var trigger=Node("Summit | transmit",end,end.TransformPoint(-19.85f,1.46f,-36.10f));
         trigger.AddComponent<BoxCollider>().size=new Vector3(1f,1f,.64f);
         var signal=trigger.AddUdonSharpComponent<KagamiSignal>();
         signal.log=log;signal.lamps=lamps;
@@ -179,7 +180,7 @@ public static partial class KagamiLayout
         signal.departure=Disc(misc,"SummitFlash",lake,lake+direction*720f,false);
         signal.arrival=Disc(misc,"LakeFlash",endpoint,endpoint-direction*675f,false);
         signal.replyFlash=Disc(misc,"LakeReply",endpoint,endpoint-direction*675f,true);
-        var desk=LocalBox(end,"Alignment",new Vector3(-19.18f,1.26f,-35.25f),new Vector3(1.61f,.86f,.12f),Paint("173545"));
+        var desk=LocalBox(end,"Alignment",new Vector3(-18.12f,1.26f,-35.25f),new Vector3(1.61f,.86f,.12f),Paint("173545"));
         desk.transform.Rotate(0,180,0);
         signal.summit=Label(desk.transform,"AIM",new Vector3(0,.22f,-.07f),.015f);
         var guide=Node("Reticle",end,desk.transform.position+desk.transform.rotation*new Vector3(0,-.115f,-.07f)).transform;

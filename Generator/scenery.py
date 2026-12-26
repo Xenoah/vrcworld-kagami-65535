@@ -228,7 +228,7 @@ def backcountry():
 def balcony():
     frame(9600,'Lookout')
     # Real-scale side spur to a clear southward ray, off the main 24 km chain.
-    for x,y,w,l in [(-18,2.2,12.8,3.6),(-22,-15.8,4.8,32.4),(-22,-35,8,6)]:
+    for x,y,w,l in [(-18,2.2,12.8,3.6),(-22,-15.8,4.8,32.4),(-22,-35,11.2,6)]:
         box(navy,(x,y,-.185),(w,l,.29))
         n=round(l/.24)
         for i in range(n):
@@ -236,8 +236,8 @@ def balcony():
         for side in (-1,1):
             beam(iron,(x+side*(w*.5-.15),y-l*.5,-.34),(x+side*(w*.5-.15),y+l*.5,-.34),.21)
     rail(-24.22,-31.94,3.8,17);rail(-19.77,-31.94,.42,15)
-    rail(-25.84,-37.85,-32.12,3);rail(-18.16,-37.85,-32.12,3)
-    for x1,x2,y in [(-24.2,-13.82,3.81),(-19.72,-13.85,.56),(-25.79,-24.14,-32.13),(-19.94,-18.22,-32.13)]:
+    rail(-27.44,-37.85,-32.12,3);rail(-16.56,-37.85,-32.12,3)
+    for x1,x2,y in [(-24.2,-13.82,3.81),(-19.72,-13.85,.56),(-27.43,-24.14,-32.13),(-19.94,-16.57,-32.13)]:
         for z in (.48,1.09):tube(iron,(x1,y,z),(x2,y,z),.033)
     for y in (3.8,.56):box(cedar,(-14,y,.55),(.14,.14,1.10))
     for side in (-1,1):
@@ -250,8 +250,19 @@ def balcony():
             beam(cedar,(x,y,-depth),(x,y+4.6,-.3),.17)
         beam(iron,(x,-29,-8),(x,-37.65,-.26),.32)
         beam(gold,(x,-37.7,-.12),(x,-37.7,.21),.085)
-    mirror((-20.35,-36.32,0),-.555)
-    banner((-18.51,-32.56,0),3.28,1)
+    # Keep the optic in its surveyed position. Two open spans accommodate
+    # both seated and standing sight lines through the front guard.
+    for x in (-27.44,-25.58,-18.42,-16.56):
+        box(navy,(x,-37.94,.636),(.095,.085,1.272))
+        box(gold,(x,-37.94,1.275),(.132,.136,.059))
+    for z,width in [(.117,.083),(1.277,.067)]:
+        beam(iron,(-27.47,-37.94,z),(-16.53,-37.94,z),width)
+    for x in [-27.44,-18.42]:
+        for z in [.45,.87]:beam(iron,(x,-37.94,z),(x+1.86,-37.94,z),.039)
+    tube(navy,(-19.85,-36.10,.002),(-19.85,-36.10,.054),.68,.66,32)
+    tube(gold,(-19.85,-36.10,.054),(-19.85,-36.10,.064),.66,.65,32)
+    mirror((-19.85,-36.10,0),-.555)
+    banner((-16.86,-32.56,0),3.28,-1)
     for a in range(40):
         angle=tau*a/40
         d=v(cos(angle),sin(angle),0);q=v(-22.24,-36.57,.014)
@@ -659,7 +670,7 @@ def furniture():
     frame(1200,'Mount04')
     box(cedar,(2.72,-2.54,1.16),(2.22,.085,.41))
     frame(9600,'Mount32')
-    frame_box(-19.18,-35.39,1.76,1.158,1.37)
+    frame_box(-18.12,-35.39,1.76,1.158,1.37)
     for c in range(0,33,4):
         frame(c*300,'Mount%02d'%c)
         box(navy,(-2.91,-2.813,1.01),(1.46,.076,.81))
