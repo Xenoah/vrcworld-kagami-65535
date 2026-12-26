@@ -1,0 +1,35 @@
+"""Render real, named camera views from the reopened, dual-state study.
+Example: blender -b work/delivery5/Kagami-8849.blend -P Generator/gallery.py -- relay lab24
+"""
+import bpy,os,sys
+from pathlib import Path
+
+scene=bpy.context.scene
+assert scene.render.engine=='CYCLES'
+assert bpy.data.filepath and not bpy.data.libraries
+target=Path(bpy.data.filepath).parent
+views={'begin':'00 • First waypoint','direct':'24 • relay','relay':'24 • relay',
+       'spray':'04 • spray','cedar':'00 • cedar','terrace':'32 • terrace',
+       'flume':'04 • flume','moraine':'16 • moraine','wildflower':'08 • wildflower'}
+for cp in range(0,33,4):views['lab%02d'%cp]='%02d • Visitor'%cp
+default=['relay','lab24','flume','cedar','lab32','spray','begin','direct','terrace',
+         'lab00','lab04','lab08','lab12','lab16','lab20','lab28','moraine','wildflower']
+assert len(set(default))==len(views)==len(default)
+names=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else default
+assert names and all(name in views for name in names)
+scene.cycles.samples=int(os.getenv('SAMPLES','64'))
+scene.render.resolution_percentage=100
+for key in names:
+    output=target/('Kagami-M5-'+key+'.png')
+    if output.exists():raise FileExistsError(output.name)
+    initial=key in ('begin','direct')
+    for title,hide in [('01 Arrival',not initial),('02 Experiment',initial)]:
+        layer=bpy.data.collections[title]
+        layer.hide_viewport=layer.hide_render=hide
+    scene.camera=scene.objects[views[key]]
+    scene.render.filepath=str(output)
+    scene.view_settings.exposure=.08 if key in ('flume','spray','cedar','lab04') else -.25
+    print('VIEW',key,scene.camera.name,'arrival' if initial else 'experiment',flush=True)
+    bpy.ops.render.render(write_still=True)
+    assert output.stat().st_size>65536
+# No save: leave the file on disk in its original arrival state.
