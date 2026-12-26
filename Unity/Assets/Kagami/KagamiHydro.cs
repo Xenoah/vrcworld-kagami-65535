@@ -46,7 +46,7 @@ public class KagamiHydro : UdonSharpBehaviour
     }
 
     public override void OnDeserialization() { Apply(); }
-    private void Start() { InteractionText="水門を動かして流量を変える"; Apply(); _Distance(); }
+    private void Start() { Apply(); _Distance(); }
 
     public void _Distance()
     {
@@ -64,6 +64,7 @@ public class KagamiHydro : UdonSharpBehaviour
         int tenths = Mathf.RoundToInt(watts*10f);
         meter.text = "HEAD 5 m    EFF 60%\n" + step + " L/s   " + (tenths/10) + "." + (tenths%10) + " W\n"
                    + count + " / " + demand + "   x 25 W";
+        InteractionText="水門 "+step+" L/s　点灯 "+count+"/"+demand+" 灯 ／ "+(step==3 ? "閉じる" : "流量を増やす");
         gate.localPosition = new Vector3(0f, .14f * step, 0f);
         needle.localRotation = Quaternion.Euler(0f, 0f, (25f*demand-watts)*.85f);
     }

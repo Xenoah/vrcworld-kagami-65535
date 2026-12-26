@@ -1609,6 +1609,18 @@ public class SceneTest
         {
             var ice=labs[2];
             int sample=k%6;
+            int flow=k%4, demand=new[]{3,1,2}[(k/4)%3];
+            int lamps=Math.Min(flow,demand);
+            Assert(hydro.lamps.Count(l=>l.visible)==lamps &&
+                hydro.InteractionText=="水門 "+flow+" L/s　点灯 "+lamps+"/"+demand+" 灯 ／ "+(flow==3?"閉じる":"流量を増やす"),"sluice prompt");
+            Assert(labs[0].reveal.visible==(sample==3) &&
+                labs[0].InteractionText==(sample==3?"風上　風速 6 m/s ／ 60 度回す":
+                    "風向計 "+sample*60+" 度 ／ 60 度回して風上を探す"),"vane prompt");
+            Assert(labs[1].InteractionText=="雲の上の峰 "+(5-sample)+" 座 ／ "+(sample==5?"雲を下げる":"雲を上げる") &&
+                labs[1].display.text.Contains((5-sample)+" PEAKS"),"model prompt");
+            Assert(labs[5].rangeMeters==1979 && labs[5].reveal.visible==(sample==3) &&
+                labs[5].InteractionText==(sample==3?"山頂まで直線 1979 m ／ 次の目盛りへ":
+                    "測量器 "+(sample+1)+"/6 ／ 二つの照準を重ねる"),"range prompt");
             int bubbles=new[]{2,4,8,11,7,4}[sample];
             Assert(ice.checkpoint==16 && ice.display.text=="TRAPPED AIR   "+(sample+1)+"/6    "+bubbles+" BUBBLES" &&
                 ice.InteractionText.Contains("氷の模型 "+(sample+1)+"/6　気泡 "+bubbles+" 個") &&
@@ -1641,6 +1653,7 @@ public class SceneTest
             if(k%4==3)controls.Single(c=>c.mode==4).Interact();
         }
         Assert(states.Count==25 && levels.Count==12,"reticle and hydro states");
+        Console.WriteLine("PASS 100 Japanese hints at CP04, CP08, CP12 and CP28, including wraparound.");
         Console.WriteLine("PASS 25 star chart poses and both unlit images of Alcor. No collider on the reveal.");
         Console.WriteLine("PASS 25 ice-core detents, six model windows and paired lights");
         int[] counts={6,6,6,2,2,2};

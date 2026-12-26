@@ -18,11 +18,8 @@ public class KagamiInstrument : UdonSharpBehaviour
 
     private void Start()
     {
-        if (checkpoint==8) InteractionText="風向計を回して風上を探す";
-        if (checkpoint==12) InteractionText="雲の高さを変えて峰を数える";
         if (checkpoint==20) InteractionText="遮光板を開閉して星を探す";
         if (checkpoint==24) InteractionText="直接受信と中継を切り替える";
-        if (checkpoint==28) InteractionText="測量器の照準を合わせる";
         Apply(false);
     }
     public override void Interact() { phase=(phase+1)%6; Apply(true); }
@@ -33,11 +30,14 @@ public class KagamiInstrument : UdonSharpBehaviour
         {
             actuator.localRotation=Quaternion.Euler(0,phase*60f,0);
             reveal.SetActive(phase==3);
+            InteractionText=phase==3 ? "風上　風速 6 m/s ／ 60 度回す" :
+                "風向計 "+(phase*60)+" 度 ／ 60 度回して風上を探す";
             display.text=phase==3 ? "UPWIND   /   6 m/s" : "TURN TO WIND   " + (phase*60) + " deg";
         }
         if (checkpoint==12)
         {
             actuator.localPosition=new Vector3(3.65f,1.04f+.17f*phase,.94f);
+            InteractionText="雲の上の峰 "+(5-phase)+" 座 ／ "+(phase==5 ? "雲を下げる" : "雲を上げる");
             display.text="CLOUD BASE    " + (5-phase) + " PEAKS";
         }
         if (checkpoint==16)
@@ -72,6 +72,8 @@ public class KagamiInstrument : UdonSharpBehaviour
         {
             actuator.localPosition=new Vector3(3.65f+(phase-3)*.06f,1.59f,.167f);
             reveal.SetActive(phase==3);
+            InteractionText=phase==3 ? "山頂まで直線 "+rangeMeters+" m ／ 次の目盛りへ" :
+                "測量器 "+(phase+1)+"/6 ／ 二つの照準を重ねる";
             display.text=phase==3 ? "SLOPE RANGE   " + rangeMeters + " m" : "ALIGN THE TWO SIGHTS";
         }
     }

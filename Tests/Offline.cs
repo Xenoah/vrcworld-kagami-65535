@@ -301,7 +301,7 @@ public class Offline
         }
         var visitor=new KagamiHydro{lamps=Lights(3),rotor=new Transform(),gate=new Transform(),needle=new Transform(),meter=new TextMesh()};
         Transfer(hydro,visitor);visitor.OnDeserialization();
-        Check(visitor.meter.text==hydro.meter.text && visitor.lamps.Count(l=>l.active)==1,"turbine late join");
+        Check(visitor.meter.text==hydro.meter.text && visitor.InteractionText==hydro.InteractionText && visitor.lamps.Count(l=>l.active)==1,"turbine late join");
         Networking.owner=false;
         visitor.Advance();visitor.Load();
         Check(visitor.meter.text==hydro.meter.text && visitor.serializations==0,"hydrate without writes");
