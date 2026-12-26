@@ -16,12 +16,35 @@ public static partial class KagamiLayout
             name.StartsWith("Horizon") || name.StartsWith("Backbank") ||
             (name.StartsWith("Deck_") && hex=="706E64");
     }
+    static bool Trail(string name)
+    {
+        return name.StartsWith("Deck_") || name.StartsWith("Byway") || name.StartsWith("Pass");
+    }
+    // UV.x runs from -1 to 1 across each actual pair of floor vertices.
+    // UV.y widens the compacted tread at camps and tapers on wild traverses.
+    // The collider keeps the same mesh, winding and vertices.
+    static void TrailProfile(Mesh mesh,Vector3[] points,string hex)
+    {
+        if(points.Length%2!=0)throw new InvalidDataException("Unpaired trail vertices");
+        var uv=new Vector2[points.Length];
+        float compact=mesh.name.StartsWith("Deck_") && hex!="706E64"?.76f:.14f;
+        for(int i=0;i<points.Length;i+=2)
+        {
+            float width=Vector3.Distance(points[i],points[i+1])*.5f;
+            float widen=Mathf.Clamp01((width-2.7f)/1.9f);
+            float amount=compact+(1f-compact)*widen*widen*(3f-2f*widen);
+            uv[i]=new Vector2(-1f,amount);
+            uv[i+1]=new Vector2(1f,amount);
+        }
+        mesh.uv=uv;
+    }
     static Material Ground(string name,string hex)
     {
         bool leaves=name.StartsWith("Meadow") || name.StartsWith("Flora") || name.StartsWith("MidFlora");
         bool ice=name.StartsWith("IceCut") || name.StartsWith("Glacier") || name.StartsWith("Lab16");
-        bool slope=Alpine(name,hex);
-        string key=(leaves?"Grass":ice?"Serac":slope?"Relief":"Track")+hex;
+        bool path=Trail(name);
+        bool slope=path||Alpine(name,hex);
+        string key=path?"Footpath":(leaves?"Grass":ice?"Serac":slope?"Relief":"Track")+hex;
         if(palette.TryGetValue(key,out var existing))return existing;
         if(!terrainField)
         {
@@ -40,6 +63,7 @@ public static partial class KagamiLayout
         var mat=new Material(shader);
         ColorUtility.TryParseHtmlString("#"+hex,out var c);mat.color=c;
         mat.SetTexture("_Field",terrainField);
+        if(path) mat.EnableKeyword("KAGAMI_PATH");
         mat.SetFloat("_Ice",ice?1:0);
         mat.SetFloat("_Alpine",slope?1:0);
         mat.SetFloat("_Scale",slope ? .073f : leaves ? .71f : ice ? .45f : 1.34f);

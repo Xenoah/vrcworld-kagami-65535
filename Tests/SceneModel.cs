@@ -227,7 +227,10 @@ namespace UnityEngine
     public class Material:Object
     {
         public Color color;public Shader shader;
+        HashSet<string> keywords=new HashSet<string>();
         public Material(Shader s){shader=s;}
+        public void EnableKeyword(string name){keywords.Add(name);}
+        public bool IsKeywordEnabled(string name){return keywords.Contains(name);}
         public void SetTexture(string key,Texture2D data){if(!data)throw new Exception(key);}
         public void SetFloat(string x,float f){}
         public void SetVector(string x,Vector4 v){}
@@ -920,6 +923,26 @@ public class SceneTest
         Assert(floors.Count(m=>m.sharedMesh.name.StartsWith("Deck_"))==32,"solid decks");
         Assert(floors.Length==39 && new[]{"11","14","25"}.All(k=>floors.Count(m=>m.sharedMesh.name.StartsWith("Byway"+k+"_"))==1),"solid forks");
         Assert(floors.Count(m=>m.sharedMesh.name.StartsWith("Pass"))==4,"ladder approaches");
+        var footway=floors.Select(o=>o.GetComponent<MeshRenderer>().sharedMaterial).Distinct().Single();
+        Assert(footway.IsKeywordEnabled("KAGAMI_PATH") && All<MeshRenderer>().Count(r=>r.sharedMaterial==footway)==39,
+            "one walking material on exactly the 39 walk surfaces");
+        using(var file=new StreamWriter(args[0]+"/treads.tsv"))
+        {
+            int count=0;
+            foreach(var surface in floors.OrderBy(o=>o.sharedMesh.name,StringComparer.Ordinal))
+            {
+                var m=surface.sharedMesh;
+                var uv=m.uv;
+                Assert(uv.Length==m.vertices.Length,"complete path profile");
+                for(int i=0;i<uv.Length;i+=2)
+                {
+                    Assert(uv[i].x==-1f && uv[i+1].x==1f && uv[i].y==uv[i+1].y,"signed tread");
+                    file.WriteLine(m.name+"\t"+(i/2)+"\t"+uv[i].y.ToString("R",CultureInfo.InvariantCulture));
+                    count+=2;
+                }
+            }
+            Console.WriteLine("PASS 39 floors with shared trail material and "+count+" paired vertex coordinates.");
+        }
         Assert(controls.Length==65 && labs.Length==6 && sound.beds.All(b=>b.clip),"wiring");
         local.pos=start.position;local.grounded=true;Networking.now=110;
         foreach(var behaviour in All<UdonSharpBehaviour>())

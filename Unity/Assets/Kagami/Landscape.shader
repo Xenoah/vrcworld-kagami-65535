@@ -16,11 +16,19 @@ Shader "Kagami/Landscape"
         CGPROGRAM
         #pragma target 3.0
         #pragma surface surf Lambert noforwardadd
+        #pragma shader_feature_local _ KAGAMI_PATH
         sampler2D _Field;
         fixed4 _Color;
         float _Scale;
         half _Ice, _Alpine;
-        struct Input { float3 worldPos; float3 worldNormal; };
+        struct Input
+        {
+            float3 worldPos;
+            float3 worldNormal;
+            #if defined(KAGAMI_PATH)
+                float2 uv_Field;
+            #endif
+        };
         void surf(Input i,inout SurfaceOutput o)
         {
             float3 w=i.worldPos*_Scale;
@@ -54,6 +62,30 @@ Shader "Kagami/Landscape"
                 v=.41+.56*broad.r+.47*grain.g+.25*grain.a;
             }
             o.Albedo=saturate(tint*v);
+            #if defined(KAGAMI_PATH)
+                // Continue the elevation bands from the banks onto the tread.
+                // One extra sample only for paths, from the existing mip chain.
+                float2 field=i.worldPos.xz+float2(.051,-.087)*i.worldPos.y;
+                half4 chips=tex2D(_Field,field*.219);
+                half wear=saturate(i.uv_Field.y);
+                half crossfall=abs(i.uv_Field.x);
+                half edge=clamp(.43+.34*wear+.43*(grain.r-.5)+.31*(chips.r-.5)+.14*(chips.a-.5),.34,.83);
+                half filled=1.-smoothstep(edge-.17,edge+.157,crossfall);
+                half amount=filled*lerp(.69,.982,wear);
+                // Meltwater darkens the packed surface, with pale flecks
+                // on the smaller, high-frequency stones.
+                float hTread=i.worldPos.y+5649.+(broad.r-.5)*176.+(grain.g-.5)*59.;
+                half3 ground=lerp(half3(.479,.319,.207),half3(.635,.507,.359),smoothstep(2600.,3330.,hTread));
+                ground=lerp(ground,half3(.371,.373,.366),smoothstep(3350.,3840.,hTread));
+                ground=lerp(ground,half3(.469,.566,.603),smoothstep(3930.,4520.,hTread));
+                ground=lerp(ground,half3(.706,.786,.838),smoothstep(4530.,6400.,hTread));
+                #ifndef UNITY_COLORSPACE_GAMMA
+                    ground=GammaToLinearSpace(ground);
+                #endif
+                half flecks=smoothstep(.74,.96,chips.g);
+                half patina=.61+.35*chips.r+.24*chips.g+.17*chips.a+.26*flecks;
+                o.Albedo=lerp(o.Albedo,saturate(ground*patina),amount);
+            #endif
             o.Emission=.065*_Ice*o.Albedo;
             o.Alpha=1;
         }

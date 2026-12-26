@@ -262,6 +262,7 @@ public static partial class KagamiLayout
                 for(int i=0;i<tris.Length;i++) tris[i]=r.ReadInt32();
                 var mesh=new Mesh { name=name, indexFormat=n<65535?UnityEngine.Rendering.IndexFormat.UInt16:UnityEngine.Rendering.IndexFormat.UInt32 };
                 mesh.vertices=verts;mesh.triangles=tris;mesh.RecalculateNormals();mesh.RecalculateBounds();
+                if(Trail(name)) TrailProfile(mesh,verts,color);
                 AssetDatabase.CreateAsset(mesh,dest+"/"+name+".asset");
                 var go=Node(name,geo,Vector3.zero);
                 go.AddComponent<MeshFilter>().sharedMesh=mesh;

@@ -1,0 +1,46 @@
+"""Optional HLSL portability check of Landscape's surf function.
+Use glslangValidator plus spirv-val and spirv-dis on PATH. Inputs and
+Unity's lighting library are stand-ins. This does not run the Unity importer.
+"""
+from pathlib import Path
+import subprocess,tempfile
+shader=Path(__file__).resolve().parents[1]/'Unity/Assets/Kagami/Landscape.shader'
+src=shader.read_text()
+assert '#pragma shader_feature_local _ KAGAMI_PATH' in src
+assert src.count('CGPROGRAM')==src.count('ENDCG')==1
+body=src[src.index('sampler2D _Field;'):src.index('ENDCG')]
+header="""
+#define fixed4 float4
+struct SurfaceOutput { half3 Albedo; half3 Emission; half Alpha; };
+half3 GammaToLinearSpace(half3 value) { return pow(saturate(value),2.2); }
+"""
+wrapper="""
+float4 main(float3 p:TEXCOORD0,float3 n:TEXCOORD1,float2 uv:TEXCOORD2):SV_Target
+{
+    Input i;
+    i.worldPos=p;
+    i.worldNormal=n;
+    #if defined(KAGAMI_PATH)
+        i.uv_Field=uv;
+    #endif
+    SurfaceOutput o;
+    surf(i,o);
+    return float4(o.Albedo+o.Emission,o.Alpha);
+}
+"""
+with tempfile.TemporaryDirectory() as temp:
+    code=Path(temp)/'terrain.frag.hlsl'
+    binary=Path(temp)/'check.spv'
+    code.write_text(header+body+wrapper)
+    for gamma in [False,True]:
+        for path in [False,True]:
+            keywords=(['-DUNITY_COLORSPACE_GAMMA=1'] if gamma else [])+(['-DKAGAMI_PATH=1'] if path else [])
+            test=subprocess.run(['glslangValidator','-D','-S','frag','-e','main','--hlsl-dx9-compatible',
+                '--auto-map-bindings','-V',*keywords,'-o',str(binary),str(code)],capture_output=True)
+            if test.returncode:raise RuntimeError(test.stdout.decode()+test.stderr.decode())
+            subprocess.run(['spirv-val',str(binary)],check=True)
+            listing=subprocess.check_output(['spirv-dis',str(binary)]).decode()
+            reads=listing.count('OpImageSample')
+            assert reads==(4 if path else 3),reads
+            print('gamma',gamma,'tread',path,'texture sample instructions',reads)
+print('PASS 4 extracted surface-function variants, glslang and SPIR-V validation. No Unity shader import.')

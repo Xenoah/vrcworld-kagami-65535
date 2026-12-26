@@ -98,8 +98,19 @@ public static class KagamiAudit
             var fork=All<MeshCollider>().Single(x=>x.name.StartsWith("Byway"+trail+"_"));
             Require(fork.sharedMesh!=null && !fork.convex && fork.sharedMesh.vertices.Length==442,"fork "+trail);
         }
-        foreach(var deck in floors)
-            Require(deck.GetComponent<MeshRenderer>().sharedMaterial.shader.name=="Kagami/Landscape","trail material");
+        foreach(var deck in All<MeshCollider>())
+        {
+            var mesh=deck.sharedMesh;
+            if(!(mesh.name.StartsWith("Deck_") || mesh.name.StartsWith("Byway") || mesh.name.StartsWith("Pass")))continue;
+            var mat=deck.GetComponent<MeshRenderer>().sharedMaterial;
+            Require(mat.shader.name=="Kagami/Landscape" && mat.IsKeywordEnabled("KAGAMI_PATH"),"trail material");
+            Require(deck.GetComponent<MeshFilter>().sharedMesh==mesh,"trail renderer and walking surface");
+            var uv=mesh.uv;
+            Require(uv.Length==mesh.vertices.Length && uv.Length%2==0,"trail coordinates");
+            for(int i=0;i<uv.Length;i+=2)
+                Require(uv[i].x==-1f && uv[i+1].x==1f && uv[i].y>=.13f && uv[i].y<=1.00001f &&
+                        uv[i].y==uv[i+1].y,"trail profile "+mesh.name);
+        }
     }
 
     // Follow all optional paths on the generated MeshColliders. The cliff lip

@@ -21,6 +21,7 @@ def main():
     parser.add_argument('--rebuild',action='store_true',help='Regenerate all park data before checking')
     parser.add_argument('--reference',type=Path,help='Earlier budget.tsv for per-site comparison')
     parser.add_argument('--study',type=Path,help='Dual-state Blender file to inspect')
+    parser.add_argument('--shader',action='store_true',help='Validate the Landscape surf function with glslang and SPIR-V Tools')
     parser.add_argument('--sdk',nargs=2,type=Path,metavar=('WORLDS','BASE'),help='SDK zip files for the optional static surface check')
     args=parser.parse_args()
     if not __debug__ or os.getenv('PYTHONOPTIMIZE'):
@@ -42,6 +43,8 @@ def main():
         run('compile',*compiler,'-out:'+str(exe),'Tests/Offline.cs',*sorted((root/'Unity/Assets/Kagami').glob('*.cs')))
         run('mono',runtime,exe)
     run('entry',python,'Tests/import_entry.py')
+    run('treads',python,'Tests/treads.py')
+    if args.shader:run('shader',python,'Tests/terrain_shader.py')
     if args.sdk:run('sdk',python,'Tests/sdk_surface.py',*[p.resolve() for p in args.sdk])
     if args.study:
         run('blender',os.environ.get('BLENDER','blender'),'-b','--factory-startup','--disable-autoexec','-t','4',
