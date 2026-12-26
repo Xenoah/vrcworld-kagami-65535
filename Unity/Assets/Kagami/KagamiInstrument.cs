@@ -1,0 +1,62 @@
+using UdonSharp;
+using UnityEngine;
+
+// Each visitor can experiment independently. These displays never gate the public trail.
+[UdonBehaviourSyncMode(BehaviourSyncMode.None)]
+public class KagamiInstrument : UdonSharpBehaviour
+{
+    public int checkpoint;
+    public int rangeMeters;
+    public Transform actuator;
+    public GameObject reveal;
+    public TextMesh display;
+    public AudioSource tone;
+    public AudioClip direct;
+    public AudioClip relay;
+    private int phase;
+
+    private void Start() { Apply(false); }
+    public override void Interact() { phase=(phase+1)%6; Apply(true); }
+
+    private void Apply(bool sound)
+    {
+        if (checkpoint==8)
+        {
+            actuator.localRotation=Quaternion.Euler(0,phase*60f,0);
+            reveal.SetActive(phase==3);
+            display.text=phase==3 ? "UPWIND   /   6 m/s" : "TURN TO WIND   " + (phase*60) + " deg";
+        }
+        if (checkpoint==12)
+        {
+            actuator.localPosition=new Vector3(3.65f,1.04f+.17f*phase,.94f);
+            display.text="CLOUD BASE    " + (5-phase) + " PEAKS";
+        }
+        if (checkpoint==16)
+        {
+            actuator.localPosition=new Vector3(2.56f+.436f*phase,1.44f,.455f);
+            reveal.SetActive(phase==2 || phase==3);
+            display.text=phase==2 || phase==3 ? "TRAPPED AIR    /    LAYERS" : "SLIDE LIGHT   " + (phase+1) + " / 6";
+        }
+        if (checkpoint==20)
+        {
+            bool dark=phase%2==1;
+            actuator.localPosition=new Vector3(3.65f,dark?2.19f:1.07f,.58f);
+            reveal.SetActive(dark);
+            display.text=dark ? "SHADE CLOSED   /   FAINT STARS" : "CLOSE THE SHADE";
+        }
+        if (checkpoint==24)
+        {
+            bool linked=phase%2==1;
+            actuator.localRotation=Quaternion.Euler(0,0,linked?-40f:35f);
+            reveal.SetActive(linked);
+            display.text=linked ? "RELAY   /   TWO PULSES" : "DIRECT   /   SIGNAL LOST";
+            if (sound) tone.PlayOneShot(linked?relay:direct);
+        }
+        if (checkpoint==28)
+        {
+            actuator.localPosition=new Vector3(3.65f+(phase-3)*.06f,1.59f,.167f);
+            reveal.SetActive(phase==3);
+            display.text=phase==3 ? "SLOPE RANGE   " + rangeMeters + " m" : "ALIGN THE TWO SIGHTS";
+        }
+    }
+}

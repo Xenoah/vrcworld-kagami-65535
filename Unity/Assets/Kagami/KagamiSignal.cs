@@ -7,6 +7,7 @@ using VRC.SDK3.UdonNetworkCalling;
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
 public class KagamiSignal : UdonSharpBehaviour
 {
+    public AudioSource chime;
     public GameObject[] lamps;
     public GameObject[] distant;
     public GameObject test;
@@ -50,6 +51,7 @@ public class KagamiSignal : UdonSharpBehaviour
     public void _Assist() { yaw=0; pitch=0; Aim(); }
     private void Aim()
     {
+        if (yaw==0 && pitch==0 && chime!=null && !chime.isPlaying) chime.Play();
         sight.localPosition = new Vector3(.105f*yaw, .105f*pitch, -.028f);
         summit.text = (yaw==0 && pitch==0) ? "LAKE LOCKED\nTOUCH MIRROR" : "ALIGN   X " + yaw + "   Y " + pitch;
     }

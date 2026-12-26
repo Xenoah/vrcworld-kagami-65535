@@ -11,6 +11,14 @@ namespace UnityEngine
 {
     public enum Space { Self }
     public class GameObject { public bool active; public void SetActive(bool value){active=value;} }
+    public class AudioClip {}
+    public class AudioSource
+    {
+        public float volume;
+        public bool isPlaying;
+        public void Play(){ isPlaying=true; }
+        public void PlayOneShot(AudioClip clip){}
+    }
     public class TextMesh { public string text; }
     public class Transform
     {
@@ -23,12 +31,16 @@ namespace UnityEngine
         public float x,y,z;
         public Vector3(float a,float b,float c){x=a;y=b;z=c;}
         public static Vector3 operator -(Vector3 a,Vector3 b){return new Vector3(a.x-b.x,a.y-b.y,a.z-b.z);}
+        public static float Distance(Vector3 a,Vector3 b){return (float)Math.Sqrt((a-b).sqrMagnitude);}
         public float sqrMagnitude {get{return x*x+y*y+z*z;}}
     }
     public struct Quaternion { public static Quaternion Euler(float x,float y,float z){return new Quaternion();} }
     public static class Time { public static float deltaTime=.01f; }
     public static class Mathf
     {
+        public static float Min(float a,float b){return Math.Min(a,b);}
+        public static float Clamp01(float a){return Math.Min(1f,Math.Max(0f,a));}
+        public static float InverseLerp(float a,float b,float x){return Clamp01((x-a)/(b-a));}
         public static int Max(int a,int b){return Math.Max(a,b);}
         public static int Min(int a,int b){return Math.Min(a,b);}
         public static int RoundToInt(float a){return (int)Math.Round(a);}
@@ -146,6 +158,15 @@ public class Offline
             Check(hydro.lamps.Count(l=>l.active)==(j+1)%4 && hydro.meter.text.Contains(power[j]),"flow step "+j);
         }
         hydro.Advance();hydro.Advance();hydro.Load();Check(hydro.lamps.Count(l=>l.active)==1,"load limit");
+        foreach(int cp in new[]{8,12,16,20,24,28})
+        {
+            var lab=new KagamiInstrument{checkpoint=cp,actuator=new Transform(),reveal=new GameObject(),display=new TextMesh(),tone=new AudioSource()};
+            for(int j=0;j<3;j++) lab.Interact();
+            Check(cp==12?lab.display.text.Contains("2 PEAKS"):lab.reveal.active,"instrument "+cp);
+        }
+        var mix=new KagamiSound{stations=log.stations,radio=new AudioSource(),chime=new AudioSource(),display=new TextMesh(),beds=Enumerable.Range(0,5).Select(i=>new AudioSource()).ToArray()};
+        mix.Interact();mix.Interact();mix._Listen();
+        Check(mix.radio.volume==0 && mix.chime.volume==0 && mix.beds.All(b=>b.volume==0),"local mute");
         Console.WriteLine("PASS "+checks+" offline assertions. SDK, Udon VM, real time and network transport not exercised.");
     }
 }

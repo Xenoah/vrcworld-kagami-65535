@@ -10,7 +10,7 @@ using UdonSharpEditor;
 using VRC.SDK3.Components;
 using Object = UnityEngine.Object;
 
-public static class KagamiLayout
+public static partial class KagamiLayout
 {
     const string Source = "Assets/Kagami/Editor/";
     static string dest;
@@ -131,7 +131,7 @@ public static class KagamiLayout
         Button(start,new Vector3(2.8f,.91f,9.13f),"OPEN",3,signal,null);
         var panel=LocalBox(start,"Receiver",new Vector3(1.58f,1.13f,9.24f),new Vector3(1.58f,.64f,.11f),Paint("173545"));
         signal.receiver=Label(panel.transform,"OPEN RECEIVER",Vector3.back*.066f,.019f);
-        UdonSharpEditorUtility.CopyProxyToUdon(signal);
+        Museum(pts,signal);
     }
 
     static void GuardFurniture(Transform[] pts)
@@ -151,7 +151,7 @@ public static class KagamiLayout
         var renderer=go.GetComponent<MeshRenderer>();
         if(name.StartsWith("Massif")||name.StartsWith("Ridge")||name.StartsWith("Skirt"))
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-        if(name.StartsWith("Flora")||name.StartsWith("Rest")||name.StartsWith("BC_")||name.StartsWith("Falls_")||name.StartsWith("Peak_"))
+        if(name.StartsWith("Flora")||name.StartsWith("Rest")||name.StartsWith("BC_")||name.StartsWith("Falls_")||name.StartsWith("Peak_")||name.StartsWith("Lab"))
         {
             var level=go.AddComponent<LODGroup>();
             float reach=name.StartsWith("Rest")?90f:350f;
