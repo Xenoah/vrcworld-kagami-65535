@@ -983,7 +983,23 @@ public class SceneTest
         KagamiLayout.Create();
         KagamiAudit.CheckBindings();
         CheckImportGuards();CheckMeshWidths();
-        Assert(Texture2D.generated==2,"shared terrain data");
+        Assert(Texture2D.generated==3,"shared terrain data");
+        var foliage=All<MeshRenderer>().Where(r=>r.name.StartsWith("Flora") && r.sharedMaterial.shader.name=="Kagami/Bough").ToArray();
+        int shoots=0;
+        var maps=new HashSet<Material>();
+        foreach(var tree in foliage)
+        {
+            var branch=tree.GetComponent<MeshFilter>().sharedMesh;
+            var uv=branch.uv;
+            Assert(branch.name.StartsWith("Flora") && uv!=null && uv.Length==branch.vertices.Length,"branch texture coordinates");
+            Assert(uv.Length%4==0 && branch.triangles.Length*2==uv.Length*3,"two triangles per limb");
+            Assert(!tree.GetComponent<MeshCollider>(),"fir collision");
+            for(int j=0;j<uv.Length;j++)Assert(uv[j].x==(j%4==0?.5f:.5f*(j%4-1)) && uv[j].y==(j%4==0?0:1),"limb UV");
+            maps.Add(tree.sharedMaterial);
+            shoots+=uv.Length/4;
+        }
+        Assert(shoots==21612 && maps.Count==8,"fir inventory");
+        Console.WriteLine("PASS "+shoots+" folded boughs in "+foliage.Length+" meshes, 8 shared tints and no colliders.");
         Console.WriteLine("PASS terrain and chart texture byte counts and request to generate mipmaps. No GPU upload.");
         var log=All<KagamiLog>().Single();
         var gates=All<KagamiGate>().OrderBy(g=>g.number).ToArray();

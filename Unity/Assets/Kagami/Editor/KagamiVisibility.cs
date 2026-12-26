@@ -8,7 +8,47 @@ using UnityEngine.Rendering;
 
 public static partial class KagamiLayout
 {
-    static Texture2D terrainField;
+    static Texture2D terrainField, boughField;
+    static bool Needles(string name,string hex)
+    {
+        return name.StartsWith("Flora") && (hex=="123737" || hex=="1F5141" ||
+            hex=="1B4241" || hex=="336047" || hex=="284840" || hex=="426A51" ||
+            hex=="754225" || hex=="D68A32");
+    }
+    static void FoldUV(Mesh mesh,int n)
+    {
+        if(n%4!=0)throw new InvalidDataException("Broken bough cross section");
+        var data=new Vector2[n];
+        for(int i=0;i<n;++i)data[i]=new Vector2(i%4==0?.5f:.5f*(i%4-1),i%4==0?0f:1f);
+        mesh.uv=data;
+    }
+    static Material Foliage(string hex)
+    {
+        string key="Fir"+hex;
+        if(palette.TryGetValue(key,out var existing))return existing;
+        if(!boughField)
+        {
+            var data=File.ReadAllBytes(Source+"Bough.bytes");
+            if(data.Length!=256*256*4)throw new InvalidDataException("Bough detail size");
+            boughField=new Texture2D(256,256,TextureFormat.RGBA32,true,true);
+            boughField.name="Bough";
+            boughField.wrapMode=TextureWrapMode.Clamp;
+            boughField.filterMode=FilterMode.Trilinear;
+            boughField.anisoLevel=2;
+            boughField.SetPixelData<byte>(data,0);
+            boughField.Apply(true,false);
+            AssetDatabase.CreateAsset(boughField,dest+"/Bough.asset");
+        }
+        var shader=Shader.Find("Kagami/Bough");
+        if(!shader)throw new InvalidDataException("Missing bough shader");
+        var mat=new Material(shader);
+        ColorUtility.TryParseHtmlString("#"+hex,out var c);
+        mat.color=c;
+        mat.SetTexture("_Bough",boughField);
+        AssetDatabase.CreateAsset(mat,dest+"/"+key+".mat");
+        palette[key]=mat;
+        return mat;
+    }
     static bool Alpine(string name,string hex)
     {
         return name.Contains("Skirt") || name.Contains("Ridge") || name.StartsWith("Massif") ||
@@ -75,6 +115,7 @@ public static partial class KagamiLayout
 
     static Material Surface(string name,string hex)
     {
+        if(Needles(name,hex))return Foliage(hex);
         if(name.StartsWith("Deck_") || name.StartsWith("Meadow") || name.StartsWith("IceCut") || name.StartsWith("Glacier") ||
            Alpine(name,hex) || name.Contains("Flora") ||
            (name.StartsWith("Lab16") && (hex=="2C627C"||hex=="5CABC5"||hex=="438AA9"||hex=="6EC5D9"||
@@ -206,10 +247,11 @@ public static partial class KagamiLayout
             var lod=band.root.gameObject.AddComponent<LODGroup>();
             // Conservative margins cover the tile boundary, even when looking backwards.
             float span=100f;
-            // The new buried stems expand bounds. Keep the 65 m near margin
-            // for vegetation independent of the heavier rock and skirt LODs.
-            float near=(relief?460f:plants?65f:70f)+radius;
-            float medium=(relief?2180f:350f)+radius;
+            // The folded tips increase plant bounds by up to 3.04 m.
+            // Reserve five metres of both vegetation margins for this
+            // change. The rock, shoulder and hillside tiers are independent.
+            float near=(relief?460f:plants?60f:70f)+radius;
+            float medium=(relief?2180f:plants?345f:350f)+radius;
             var tiers=new List<LOD>();
             tiers.Add(new LOD(span/(2f*near),band.byLevel[0].ToArray()));
             if(band.byLevel[1].Count>0)tiers.Add(new LOD(span/(2f*medium),band.byLevel[1].ToArray()));

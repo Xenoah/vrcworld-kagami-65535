@@ -44,6 +44,7 @@ def main():
         run('mono',runtime,exe)
     run('entry',python,'Tests/import_entry.py')
     run('treads',python,'Tests/treads.py')
+    run('needles',python,'Tests/needles.py')
     run('massif',python,'Tests/massif.py')
     run('alignment',python,'Tests/alignment.py')
     if args.shader:run('shader',python,'Tests/terrain_shader.py')

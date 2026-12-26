@@ -44,3 +44,31 @@ with tempfile.TemporaryDirectory() as temp:
             assert reads==(4 if path else 3),reads
             print('gamma',gamma,'tread',path,'texture sample instructions',reads)
 print('PASS 4 extracted surface-function variants, glslang and SPIR-V validation. No Unity shader import.')
+fir=shader.with_name('Bough.shader').read_text()
+assert 'alphatest:_Cutoff addshadow' in fir and 'Cull Off' in fir and 'ZWrite On' in fir
+assert 'Queue"="AlphaTest' in fir
+body=fir[fir.index('sampler2D _Bough;'):fir.index('ENDCG')]
+wrapper="""
+float4 main(float2 uv:TEXCOORD0) : SV_Target
+{
+    Input i;
+    i.uv_Bough=uv;
+    SurfaceOutput o;
+    surf(i,o);
+    clip(o.Alpha-.4);
+    return float4(o.Albedo+o.Emission,o.Alpha);
+}
+"""
+with tempfile.TemporaryDirectory() as temp:
+    code=Path(temp)/'fir.frag.hlsl'
+    binary=Path(temp)/'fir.spv'
+    code.write_text(header+body+wrapper)
+    for gamma in [False,True]:
+        options=['-DUNITY_COLORSPACE_GAMMA=1'] if gamma else []
+        test=subprocess.run(['glslangValidator','-D','-S','frag','-e','main','--hlsl-dx9-compatible',
+            '--auto-map-bindings','-V',*options,'-o',str(binary),str(code)],capture_output=True)
+        if test.returncode:raise RuntimeError(test.stdout.decode()+test.stderr.decode())
+        subprocess.run(['spirv-val',str(binary)],check=True)
+        listing=subprocess.check_output(['spirv-dis',str(binary)]).decode()
+        assert listing.count('OpImageSample')==1 and 'OpKill' in listing
+print('PASS 2 bough variants with one texture read each and surrogate alpha test. No shadow pass or GPU test.')

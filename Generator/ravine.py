@@ -39,9 +39,40 @@ def crown(g,p,h,k,near,widths,root_drop=0.):
     n=16 if near else (14 if dense else (8 if approach or (g.group=='BC' and abs(p[0])>85) else 10))
     drift=g.v(rng.uniform(-.044,.058),rng.uniform(-.047,.038),0)*h
     tree=lambda t:p+g.up*(t*h)+drift*t*t
-    g.tube('553D32',p-g.up*root_drop,tree(.88),h*.019,h*.005,5)
+    if not g.group.startswith('Flora'):
+        g.tube('553D32',p-g.up*root_drop,tree(.88),h*.019,h*.005,5)
     phase=rng.random()*tau
     scale=rng.uniform(.84,1.13) if k!=3 else .81
+    if g.group.startswith('Flora'):
+        # A folded branch has a dark central spine, two drooping sides
+        # and two triangles. Use the previous triangle budget per tree.
+        # Only the near trail LOD changes. Keep the original terminal bud
+        # in both the close mesh and the simplified distant silhouette.
+        top=(whorls-1)/whorls
+        tip=tree(min(1.01,.138+.81*top+((.162-.061*top)*9/whorls if dense else .245-.098*top)))
+        foot=p-g.up*root_drop
+        g.tube('553D32',foot,tip,h*.017,h*.0015,5)
+        count=whorls*n
+        step=tau*.38196601125
+        for j in range(count):
+            t=j/(count-1)
+            angle=phase+j*step+rng.uniform(-.11,.11)
+            d=g.v(cos(angle),sin(angle),0)
+            r=g.v(-sin(angle),cos(angle),0)
+            w=h*(.206-.170*t**1.2)*scale*widths[j%len(widths)]
+            z=.216+.055*rng.random()
+            z=z+(1-z)*t
+            # Root every bough on the stem axis, including the leader.
+            delta=(p[2]+(tip[2]-p[2])*z-foot[2])/(tip[2]-foot[2])
+            spine=foot+delta*(tip-foot)
+            curl=w*(.46+.39*t+rng.uniform(-.05,.21))
+            end=spine+d*w+r*rng.uniform(-.15,.15)*w-g.up*curl
+            left=end-r*rng.uniform(.98,1.28)*w-g.up*(.34*w)
+            right=end+r*rng.uniform(.98,1.28)*w-g.up*(.34*w)
+            verts=[spine,left,end,right]
+            color=colors[1 if j==count-1 or (j%3 and t>.07) else 0]
+            g.geom(color,verts,[(0,2,3),(0,1,2)])
+        return tip
     for j in range(whorls):
         t=j/whorls
         distance=(.138+.81*t)

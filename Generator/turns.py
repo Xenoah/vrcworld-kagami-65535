@@ -68,7 +68,7 @@ for label in args:
     o.rotation_euler=view.to_track_quat('-Z','Y').to_euler()
     scene.camera=o
     assert abs(o.location.z-foot.z-1.60)<.001
-    name=dest/('Kagami-M14-'+label+'.png')
+    name=dest/('Kagami-M15-'+label+'.png')
     if os.getenv('CHECK_ONLY')=='1':
         print('CHECK',label,metres,round(foot.z+5649,2))
         continue

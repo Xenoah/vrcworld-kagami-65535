@@ -52,6 +52,27 @@ tile.pixels.foreach_get(values)
 raw=np.fromfile('Unity/Assets/Kagami/Editor/Strata.bytes',np.uint8)
 assert np.array_equal(np.rint(values*255),raw),'packed field bytes'
 print('PASS 39 walking surfaces share one tread material with matching coordinates and all four packed channels.')
+sprays=0
+for o in meshes.values():
+    m=o.data
+    if not o.name.startswith('Flora') or not m.materials[0].name.startswith('fir '):continue
+    layer=m.uv_layers['Needles']
+    indices=np.empty(len(m.loops),np.int32)
+    m.loops.foreach_get('vertex_index',indices)
+    uv=np.empty(len(m.loops)*2,dtype=np.float32)
+    layer.data.foreach_get('uv',uv)
+    assert np.array_equal(uv[::2],np.array([.5,0,.5,1])[indices%4])
+    assert np.array_equal(uv[1::2],(indices%4>0))
+    assert len(m.vertices)%4==0 and len(m.loops)*2==len(m.vertices)*3
+    sprays+=len(m.vertices)//4
+assert sprays==21612
+tile=bpy.data.images['KAGAMI • fir']
+assert tile.packed_file and tile.colorspace_settings.name=='Non-Color' and tile.alpha_mode=='CHANNEL_PACKED'
+packed=np.empty(256*256*4,np.float32)
+tile.pixels.foreach_get(packed)
+tex=np.fromfile('Unity/Assets/Kagami/Editor/Bough.bytes',np.uint8)
+assert np.array_equal(np.rint(packed*255),tex)
+print('PASS 21612 drooping boughs, UV matches on all corners, texture channels intact.')
 # Reopen the actual corner normals. Blender encodes custom normals at
 # finite precision. Compare them with the shared grid used by the importer.
 def check_grid(group,title,depth,west,south,step,count,corners):

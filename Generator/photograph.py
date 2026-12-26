@@ -4,7 +4,7 @@ from mathutils import Vector
 from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
-out=root/'work'/os.getenv('SHOOT','study14')
+out=root/'work'/os.getenv('SHOOT','study15')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -177,11 +177,44 @@ def mountain(bs,add,wire,c,tread=False):
     bs.inputs['Emission Color'].default_value=rgb('BED9EC')
     wire(*mist,bs,'Emission Strength')
 
+leafcolors={'123737','1F5141','1B4241','336047','284840','426A51','754225','D68A32'}
+def fir_surface(bs,add,wire,color):
+    import numpy as np
+    image=bpy.data.images.get('KAGAMI • fir')
+    if not image:
+        data=np.fromfile(root/'Unity/Assets/Kagami/Editor/Bough.bytes',np.uint8)
+        image=bpy.data.images.new('KAGAMI • fir',256,256,alpha=True)
+        image.alpha_mode='CHANNEL_PACKED'
+        image.colorspace_settings.name='Non-Color'
+        image.pixels.foreach_set(data.astype('f')/255.)
+        image.update();image.pack()
+    uv=add('UVMap');uv.uv_map='Needles'
+    tile=add('TexImage');tile.image=image;tile.extension='EXTEND';tile.interpolation='Linear'
+    wire(uv,0,tile,0)
+    sample=add('SeparateXYZ');wire(tile,'Color',sample,0)
+    mask=add('Math',operation='GREATER_THAN')
+    wire(tile,'Alpha',mask,0);mask.inputs[1].default_value=.4
+    wire(mask,0,bs,'Alpha')
+    light=add('Math',operation='MULTIPLY_ADD')
+    wire(sample,0,light,0);light.inputs[1].default_value=1.16;light.inputs[2].default_value=.58
+    base=add('VectorMath',operation='SCALE')
+    base.inputs[0].default_value=color[:3];wire(light,0,base,'Scale')
+    bud=add('VectorMath',operation='SCALE')
+    bud.inputs[0].default_value=tuple(i*j for i,j in zip(color,(.48,.35,.12)))
+    wire(sample,2,bud,'Scale')
+    tint=add('VectorMath',operation='ADD')
+    wire(base,0,tint,0);wire(bud,0,tint,1)
+    bark=add('MixRGB');wire(sample,1,bark,0);wire(tint,0,bark,1)
+    bark.inputs[2].default_value=rgb('523C2D')
+    wire(bark,0,bs,'Base Color');wire(bark,0,bs,'Emission Color')
+    bs.inputs['Emission Strength'].default_value=.065
+
 materials={}
 def shader(col,name):
     kind='gravel' if name.startswith('Deck_') else 'meadow' if name.startswith('Meadow') else 'ice' if name.startswith(('Glacier','Lab16','IceCut')) and col not in ['CA873D','193643','884932','384853','FFCC7B','FF691D','F2F6F8'] else 'water' if name=='Lake' else 'wood' if col in ['9B6245','AC7953','A26B48','B27D55','955B3D','884932'] else 'relief' if name.startswith(('Massif','Skirt','Flora','Ridge')) else 'solid'
     alpine=name.startswith(('Ridge','Skirt','Massif','Berm','Byway','Pass','Rampart','Scarp','Crags','Backbank','Horizon')) or (name.startswith('Deck_') and col=='706E64')
     if alpine:kind='alpine'
+    if name.startswith('Flora') and col in leafcolors:kind='fir'
     if name.startswith(('Deck_','Byway','Pass')):kind,col='tread','93603B'
     if name.startswith('Falls_') and col in ('87CEDE','9CCFDE','C3EBF5','DAF5FF'):kind='cascade'
     if name.startswith('Falls_') and col in ('354841','364143','2A4840','505C52','567643'):kind='relief'
@@ -207,6 +240,7 @@ def shader(col,name):
     if kind=='ice':
         inp['Roughness'].default_value=.32;inp['Metallic'].default_value=.085
         inp['Subsurface Weight'].default_value=.085
+    if kind=='fir':fir_surface(bs,add,wire,c)
     if kind in ('alpine','tread'):
         mountain(bs,add,wire,c,kind=='tread')
     if kind in ('wood','water','relief','meadow','gravel','ice','cascade'):
@@ -288,6 +322,12 @@ with (root/'Unity/Assets/Kagami/Editor/Park.bytes').open('rb') as f:
         mesh=bpy.data.meshes.new(name)
         mesh.from_pydata(verts,[],faces);mesh.update()
         mesh.materials.append(shader(col,name))
+        if name.startswith('Flora') and col in leafcolors:
+            assert len(verts)%4==0
+            layer=mesh.uv_layers.new(name='Needles')
+            for loop in mesh.loops:
+                j=loop.vertex_index
+                layer.data[loop.index].uv=((.5,0),(0,1),(.5,1),(1,1))[j%4]
         key=name.split('_')[0].rstrip('0123456789')
         if name.startswith(('Deck_','Byway','Pass')):
             # Keep one UV pair per loop; use only the vertex index to

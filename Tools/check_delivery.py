@@ -1,6 +1,6 @@
-"""Read-only check of a KAGAMI 65535 M14 archive using the Python standard library.
+"""Read-only check of a KAGAMI 65535 M15 archive using the Python standard library.
 
-python Tools/check_delivery.py /path/to/Kagami-6553p5-M14.zip
+python Tools/check_delivery.py /path/to/Kagami-6553p5-M15.zip
 Use a trusted copy of this script. Check the independent outer digest as well.
 """
 import argparse
@@ -27,7 +27,7 @@ def read_checked(source, inner=False):
         assert 'SHA256.json' not in hashes
         expected = set(hashes) | {'SHA256.json'}
         if inner:
-            assert len(hashes) == 33
+            assert len(hashes) == 35
             expected.add('README.md')
             assert all(name.startswith('Assets/Kagami/') for name in hashes)
         assert expected == set(names)
@@ -79,6 +79,11 @@ def check(source, expected=None):
     assert b'PASS 39 hillside tiles' in data['QA/hillside.txt']
     assert b'PASS 160 ice formations' in data['QA/seracs.txt']
     assert b'PASS 39 hills with smooth terrain' in data['QA/blender.txt']
+    assert len(assets['Assets/Kagami/Editor/Bough.bytes'])==256*256*4
+    assert b'PASS 21612 folded boughs' in data['QA/needles.txt']
+    assert b'PASS 21612 folded boughs' in data['QA/entry.txt']
+    assert b'PASS 21612 drooping boughs' in data['QA/blender.txt']
+    assert b'PASS 2 bough variants' in data['QA/shader.txt']
     assert b'PASS 446 pairs of terrain-rooted trees' in data['QA/trees.txt']
     assert b'PASS two signal rounds' in data['QA/mono.txt']
     assert b'PASS 3168 ladder chart openings and automatic closures' in data['QA/entry.txt']
@@ -104,8 +109,8 @@ def check(source, expected=None):
     for i in range(24):
         pose=data['QA/Positions/step%02d.tsv'%i]
         assert pose.count(b'Foot plate')==1 and ('UP   %d / 24'%(i+1)).encode() in pose
-    expected_images = {'Blender/Views/Kagami-M14-'+key+'.png' for key in VIEWS}
-    expected_images.update(['QA/Kagami-M14-auto.png', 'QA/Kagami-M14-reply.png'])
+    expected_images = {'Blender/Views/Kagami-M15-'+key+'.png' for key in VIEWS}
+    expected_images.update(['QA/Kagami-M15-auto.png', 'QA/Kagami-M15-reply.png'])
     assert len(images)==39 and images==expected_images
     for key in images:
         raw = data[key]
@@ -115,7 +120,7 @@ def check(source, expected=None):
     assert b'PASS 3 complete loops' in data['QA/forks.txt']
     assert b'PASS 31 guarded rest stops' in data['QA/rests.txt']
     for status in ['auto', 'reply']:
-        name = 'QA/Kagami-M14-' + status + '.png'
+        name = 'QA/Kagami-M15-' + status + '.png'
         assert struct.unpack('>II', data[name][16:24]) == (1920, 1080)
         assert ('href="' + name + '"').encode() in data['index.html']
     assert b'PASS paired Cycles frames' in data['QA/photometry.txt']

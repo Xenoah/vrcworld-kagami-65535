@@ -238,7 +238,7 @@ public static partial class KagamiLayout
         if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         dest=AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets","KagamiStudy"));
-        palette.Clear();terrainField=null;
+        palette.Clear();terrainField=null;boughField=null;
         var geo=Node("01   Relief + walkway",null,Vector3.zero).transform;
         var cp=Node("02   Stations",null,Vector3.zero).transform;
         var misc=Node("03   Signals",null,Vector3.zero).transform;
@@ -263,6 +263,7 @@ public static partial class KagamiLayout
                 var mesh=new Mesh { name=name, indexFormat=n<65535?UnityEngine.Rendering.IndexFormat.UInt16:UnityEngine.Rendering.IndexFormat.UInt32 };
                 mesh.vertices=verts;mesh.triangles=tris;mesh.RecalculateNormals();mesh.RecalculateBounds();
                 if(Trail(name)) TrailProfile(mesh,verts,color);
+                if(Needles(name,color)) FoldUV(mesh,n);
                 AssetDatabase.CreateAsset(mesh,dest+"/"+name+".asset");
                 var go=Node(name,geo,Vector3.zero);
                 go.AddComponent<MeshFilter>().sharedMesh=mesh;
