@@ -1,4 +1,5 @@
 # 鏡岳自然技術公園　KAGAMI 65535　山頂 6,553.5 m
+> **M39 Unity導入時の補足:** 公開済みのM39 ZIPではUdonSharp Program Assetが不足し、シーン生成がKagamiLogで停止しました。ZIPを使う場合は[準備用スクリプト](Unity/Assets/Kagami/Editor/KagamiProgramAssets.cs)をRawで保存し、プロジェクトの `Assets/Kagami/Editor` に追加してください。mainのソースには含まれます。Unityで `Tools > Kagami > Prepare Udon Programs`、次に `Compile All UdonSharp Programs` を実行してからシーンを生成してください。Unity 2022.3.22f1 / Worlds SDK 3.10.7で、手動作成1件とツール作成9件のコンパイル後、シーン生成・幾何検証・ClientSimでの前進を確認しました。ネットワークとVRChat実機は未検証です。
 
 **第 3 ルート　M39**　標高 2,449 m の鏡湖から山頂 6,553.5 m まで、高低差 4,104.5 m、斜面に沿った本線 24 km の VRChat 向け制作プロジェクトです。直前のコースは [第 2 ルート最終版](https://github.com/Xenoah/vrcworld-kagami-65535/tree/27eaf2966e97a46e3dfb69226ff8bbdaf1fa201d) に保存しました。旧名称の KAGAMI 8849 は [以前の標高を使う版](https://github.com/Xenoah/vrcworld-kagami-65535/tree/51d388fff9ee61eb92506f8cb77320d78828ee34) に残っています。
 
