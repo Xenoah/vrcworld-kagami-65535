@@ -124,6 +124,14 @@ namespace VRC.SDKBase
         }
         public bool isLocal,grounded; public Vector3 pos; public int warps; public Quaternion facing;
         public bool headset;
+        public float jumpImpulse;
+        public int jumpWrites;
+        public float GetJumpImpulse(){return jumpImpulse;}
+        public void SetJumpImpulse(float value)
+        {
+            if(!isLocal)throw new Exception("non-local jump write");
+            jumpImpulse=value;jumpWrites++;
+        }
         public Vector3 velocity;
         public void SetVelocity(Vector3 value){velocity=value;}
         public bool IsUserInVR(){return headset;}
@@ -350,8 +358,52 @@ public class Offline
         Console.WriteLine("PASS two signal rounds with reordered requests, owner transfer, late join, duplicate reply and timeouts.");
     }
 
+    static void JumpChecks()
+    {
+        var original=Networking.LocalPlayer;
+        var start=typeof(KagamiLog).GetMethod("Start",BindingFlags.NonPublic|BindingFlags.Instance);
+        foreach(bool vr in new[]{false,true})
+        {
+            var p=Networking.LocalPlayer=new VRCPlayerApi{isLocal=true,headset=vr,grounded=true};
+            var visitor=new VRCPlayerApi();
+            var log=new KagamiLog();
+            start.Invoke(log,null);
+            Check(p.jumpImpulse==3f && p.jumpWrites==1,"jump at spawn before persistence");
+            log.OnPlayerJoined(p);
+            log.OnPlayerJoined(visitor);
+            log.OnPlayerRespawn(visitor);
+            Check(p.jumpWrites==1 && visitor.jumpWrites==0,"local only, duplicate notification");
+            p.grounded=false;p.pos.y=.45f;p.velocity=new Vector3(0,2,0);
+            log.CheckFooting();
+            Check(p.warps==0 && p.velocity.y==2 && p.jumpWrites==1,"airborne motion untouched");
+            p.jumpImpulse=0;
+            log.CheckFooting();
+            Check(p.jumpImpulse==0,"do not continuously overwrite locomotion");
+            log.OnPlayerRespawn(p);
+            Check(p.jumpImpulse==3f && p.jumpWrites==2 && p.warps==0,"respawn restores jumping");
+            p.jumpImpulse=4.25f;
+            log.OnPlayerRespawn(p);
+            start.Invoke(new KagamiLog(),null);
+            Check(p.jumpImpulse==4.25f && p.jumpWrites==2,"preserve custom jump strength");
+            var late=new KagamiLog();
+            Networking.LocalPlayer=null;
+            start.Invoke(late,null);
+            late.OnPlayerJoined(visitor);
+            Networking.LocalPlayer=p;p.jumpImpulse=0;
+            late.CheckFooting();
+            Check(p.jumpImpulse==3f && p.jumpWrites==3,"delayed local player");
+            p.jumpImpulse=0;
+            var joined=new KagamiLog();
+            joined.OnPlayerJoined(p);
+            Check(p.jumpImpulse==3f && p.jumpWrites==4,"local join before Start");
+        }
+        Networking.LocalPlayer=original;
+        Console.WriteLine("PASS jump initialization on desktop and VR mocks, respawn, late local, custom impulse and remote isolation.");
+    }
+
     public static void Main()
     {
+        JumpChecks();
         var p=Networking.LocalPlayer;
         var log=new KagamiLog{stations=Enumerable.Range(0,33).Select(i=>new Transform{position=new Vector3(0,i*100,0)}).ToArray(),board=new TMP_Text(),resumeLamp=new GameObject()};
         var gate=new KagamiGate{log=log,number=1};

@@ -26,6 +26,10 @@ namespace UnityEngine
         public static implicit operator bool(Object o){return o!=null;}
         public static void DestroyImmediate(Component c){c.gameObject.components.Remove(c);}
     }
+    public class ScriptableObject:Object
+    {
+        public static T CreateInstance<T>() where T:ScriptableObject,new(){return new T();}
+    }
     public class Component:Object
     {
         public GameObject gameObject;
@@ -337,18 +341,56 @@ namespace VRC.SDK3.Components
         public Transform[] spawns;public float spawnRadius,RespawnHeightY;public GameObject ReferenceCamera;
     }
 }
+namespace UdonSharp
+{
+    public class UdonSharpProgramAsset:ScriptableObject {public UnityEditor.MonoScript sourceCsScript;}
+}
 namespace UnityEditor
 {
+    public class MonoScript
+    {
+        public Type scriptType;
+        public Type GetClass(){return scriptType;}
+    }
     public class MenuItem:Attribute {public MenuItem(string n){}}
     public static class EditorApplication {public static bool isPlayingOrWillChangePlaymode,isCompiling;}
     public static class EditorUtility {public static void SetDirty(object asset){}}
     public static class AssetDatabase
     {
-        public static string CreateFolder(string a,string b){return a+"/"+b;}
+        public static string CreateFolder(string a,string b){folders.Add(a+"/"+b);return a+"/"+b;}
         public static string GUIDToAssetPath(string s){return s;}
-        public static T LoadAssetAtPath<T>(string path) where T:class,new(){return File.Exists(path)?new T():null;}
+        // Tiny in-memory registry for the same Prepare menu as a fresh import.
+        static readonly Dictionary<string,object> registry=new Dictionary<string,object>();
+        static readonly HashSet<string> folders=new HashSet<string>();
+        public static bool IsValidFolder(string path){return folders.Contains(path);}
+        public static string GenerateUniqueAssetPath(string path)
+        {
+            if(paths.Contains(path))throw new Exception("duplicate asset "+path);
+            return path;
+        }
+        public static void Refresh(){}
+        public static string[] FindAssets(string filter,string[] roots=null)
+        {
+            if(filter=="t:UdonSharpProgramAsset")
+                return registry.Keys.Where(k=>registry[k] is UdonSharpProgramAsset).ToArray();
+            if(filter!="t:MonoScript") throw new Exception(filter);
+            var files=Directory.GetFiles(roots.Single(),"*.cs",SearchOption.AllDirectories);
+            foreach(var key in files)
+                if(!registry.ContainsKey(key))
+                    registry[key]=new MonoScript{scriptType=typeof(KagamiLog).Assembly.GetType(Path.GetFileNameWithoutExtension(key))};
+            return files;
+        }
+        public static T LoadAssetAtPath<T>(string path) where T:class,new()
+        {
+            if(registry.ContainsKey(path))return registry[path] as T;
+            return File.Exists(path)?new T():null;
+        }
         public static HashSet<string> paths=new HashSet<string>();
-        public static void CreateAsset(object o,string path){if(o==null||!paths.Add(path))throw new Exception(path);}
+        public static void CreateAsset(object o,string path)
+        {
+            if(o==null||!paths.Add(path))throw new Exception(path);
+            if(o is UdonSharpProgramAsset)registry.Add(path,o);
+        }
         public static void SaveAssets(){}
     }
     public class SceneView
@@ -1449,6 +1491,9 @@ public class SceneTest
     public static void Main(string[] args)
     {
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+        KagamiProgramAssets.Prepare();
+        KagamiProgramAssets.Prepare();
+        Assert(UnityEditor.AssetDatabase.FindAssets("t:UdonSharpProgramAsset").Length==10,"prepare all programs exactly once");
         KagamiLayout.Create();
         KagamiAudit.CheckBindings();
         CheckImportGuards();CheckMeshWidths();
@@ -1579,6 +1624,9 @@ public class SceneTest
         var local=Networking.LocalPlayer;
         var labs=All<KagamiInstrument>().OrderBy(l=>l.checkpoint).ToArray();
         var start=All<VRCSceneDescriptor>().Single().spawns.Single();
+        typeof(KagamiLog).GetMethod("Start",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(log,null);
+        Assert(local.jumpImpulse==3f && local.jumpWrites==1 && local.warps==0,"jump at CP00");
+        Console.WriteLine("PASS prepared ten Udon program entries twice without duplicates, CP00 jump impulse 3 (offline).");
         Assert(Mathf.Abs(log.stations[32].position.y-904.62f)<.001f &&
                Mathf.Abs(log.stations[0].position.y+3199.88f)<.001f,"new physical altitude anchors");
         Assert(start.name=="CP00" && log.stations.Length==33 && gates.Length==33,"entrance");

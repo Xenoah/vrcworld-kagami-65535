@@ -19,6 +19,7 @@ public class KagamiLog : UdonSharpBehaviour
     private int current;
     private float groundedY;
     private bool hasGround;
+    private bool jumpInitialized;
     // Route 3 moves the gates but keeps the elevations. Leave each earlier
     // record intact and start this route with an independent CP sequence.
     private const string Key = "kagami_route3_6553p5_highest";
@@ -232,9 +233,25 @@ public class KagamiLog : UdonSharpBehaviour
         Networking.LocalPlayer.TeleportTo(t.position, t.rotation);
     }
 
+    // Our generated VRCWorld is a bare descriptor. Match the SDK prefab's
+    // jump impulse when unset, without overriding a custom positive value.
+    private void EnableJump(VRCPlayerApi player)
+    {
+        if (!Utilities.IsValid(player) || !player.isLocal) return;
+        if (player.GetJumpImpulse() <= 0f) player.SetJumpImpulse(3f);
+        jumpInitialized = true;
+    }
+
+    public override void OnPlayerJoined(VRCPlayerApi player)
+    {
+        EnableJump(player);
+    }
+
     public override void OnPlayerRespawn(VRCPlayerApi player)
     {
-        if (player.isLocal) { Stow(); current = 0; recovery=-1; hasGround = false; }
+        if (!Utilities.IsValid(player) || !player.isLocal) return;
+        EnableJump(player);
+        Stow(); current = 0; recovery=-1; hasGround = false;
     }
 
     private void Start() { if (!ready) InteractionText="登山記録を読み込み中"; CheckFooting(); }
@@ -242,6 +259,8 @@ public class KagamiLog : UdonSharpBehaviour
     public void CheckFooting()
     {
         VRCPlayerApi p = Networking.LocalPlayer;
+        // Start calls this immediately. Retry only until LocalPlayer exists.
+        if (!jumpInitialized) EnableJump(p);
         if (rungFrom<0 && Utilities.IsValid(p))
         {
             float y = p.GetPosition().y;

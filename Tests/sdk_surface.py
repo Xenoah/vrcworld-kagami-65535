@@ -49,7 +49,7 @@ for key,methods,fields in [
     ('VRC.SDK3.Persistence.PlayerData',[('SetInt',2),('TryGetInt',3)],[]),
     ('VRC.SDK3.Components.VRCSceneDescriptor',[('.ctor',0)],[]),
     ('VRC.SDKBase.VRC_SceneDescriptor',[],['spawns','spawnRadius','ReferenceCamera','RespawnHeightY']),
-    ('VRC.SDKBase.VRCPlayerApi',[('GetPlayers',1),('GetPlayerCount',0),('get_playerId',0),('GetPosition',0),('GetTrackingData',1),('GetRotation',0),('SetVelocity',1),('IsUserInVR',0),('TeleportTo',2),('IsPlayerGrounded',0)],['isLocal','displayName']),
+    ('VRC.SDKBase.VRCPlayerApi',[('GetPlayers',1),('GetPlayerCount',0),('get_playerId',0),('GetPosition',0),('GetTrackingData',1),('GetRotation',0),('SetVelocity',1),('GetJumpImpulse',0),('SetJumpImpulse',1),('IsUserInVR',0),('TeleportTo',2),('IsPlayerGrounded',0)],['isLocal','displayName']),
     ('VRC.SDKBase.Networking',[('get_LocalPlayer',0),('IsOwner',1),('GetServerTimeInSeconds',0)],[]),
     ('VRC.SDKBase.Utilities',[('IsValid',1)],[]),
     ('VRC.Udon.Common.UdonInputEventArgs',[],['handType']),
@@ -64,7 +64,8 @@ for key,methods,fields in [
 for lib,expected_nodes in {
     'VRC.Udon.VRCGraphModules':{
         'VRCSDKBaseVRCPlayerApi':['GetPlayerCount__SystemInt32','GetPlayers__VRCSDKBaseVRCPlayerApiArray__VRCSDKBaseVRCPlayerApiArray',
-            'get_displayName__SystemString','get_playerId__SystemInt32','get_isLocal__SystemBoolean','GetPosition__UnityEngineVector3']},
+            'get_displayName__SystemString','get_playerId__SystemInt32','get_isLocal__SystemBoolean','GetPosition__UnityEngineVector3',
+            'GetJumpImpulse__SystemSingle','SetJumpImpulse__SystemSingle__SystemVoid']},
     'VRC.Udon.Graph':{
         'TMProTMP_Text':['get_text__SystemString','set_text__SystemString__SystemVoid','set_fontSize__SystemSingle__SystemVoid'],
         'UnityEngineMeshRenderer':['set_enabled__SystemBoolean__SystemVoid'],

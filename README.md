@@ -1,5 +1,13 @@
 # 鏡岳自然技術公園　KAGAMI 65535　山頂 6,553.5 m
-> **M39 Unity導入時の補足:** 公開済みのM39 ZIPではUdonSharp Program Assetが不足し、シーン生成がKagamiLogで停止しました。ZIPを使う場合は[準備用スクリプト](Unity/Assets/Kagami/Editor/KagamiProgramAssets.cs)をRawで保存し、プロジェクトの `Assets/Kagami/Editor` に追加してください。mainのソースには含まれます。Unityで `Tools > Kagami > Prepare Udon Programs`、次に `Compile All UdonSharp Programs` を実行してからシーンを生成してください。Unity 2022.3.22f1 / Worlds SDK 3.10.7で、手動作成1件とツール作成9件のコンパイル後、シーン生成・幾何検証・ClientSimでの前進を確認しました。ネットワークとVRChat実機は未検証です。
+## M39b　ジャンプ修正
+
+鏡岳ではシーン記述子を直接作成します。[VRChat公式の移動設定](https://creators.vrchat.com/worlds/udon/players/player-forces/)に従い、入場時とリスポーン時に本人のジャンプ力が 0 以下なら標準プレハブと同じ 3 に設定します。既存の正の値を保ち、移動速度や重力は変更しません。
+
+- **生成済みのシーン**　Unity の再生を止めて、既存の `Assets/Kagami/KagamiLog.cs` だけを同じ場所に上書きします。`.meta` とプログラムアセットは残してください。`Compile All UdonSharp Programs` を実行し、コンパイルの完了後に再生し直します。シーン再生成は不要です。既存のVRChatインスタンスには自動反映されません。
+- **新規導入**　M39b の Unity 用 ZIP を展開し、`Assets` を Worlds プロジェクトに入れます。`Tools > Kagami > Prepare Udon Programs`、`Compile All UdonSharp Programs`、`Tools > Kagami > Create new trail study` の順です。M39 初版で不足していた準備用スクリプトを同梱しました。
+- **実機での確認**　ClientSim と SDK の Build & Test で、CP00 の平地で接地した状態からデスクトップは Space、VR は割り当てたジャンプ操作で離地・着地します。リスポーン後、ポータル移動後、再入場後にも確認します。崖の梯子上では従来どおり専用の段移動を使います。保存済み CP が変化しないことも確認します。
+
+M39 のシーン生成・幾何検証・ClientSim 前進は Unity 2022.3.22f1 と Worlds SDK 3.10.7 でプログラム準備後に確認されたものです。M39b のジャンプ検査はオフラインの呼び出し試験と SDK の静的照合です。Unity、Udon VM、VRChat 実機での離地・着地は未検証です。
 
 **第 3 ルート　M39**　標高 2,449 m の鏡湖から山頂 6,553.5 m まで、高低差 4,104.5 m、斜面に沿った本線 24 km の VRChat 向け制作プロジェクトです。直前のコースは [第 2 ルート最終版](https://github.com/Xenoah/vrcworld-kagami-65535/tree/27eaf2966e97a46e3dfb69226ff8bbdaf1fa201d) に保存しました。旧名称の KAGAMI 8849 は [以前の標高を使う版](https://github.com/Xenoah/vrcworld-kagami-65535/tree/51d388fff9ee61eb92506f8cb77320d78828ee34) に残っています。
 
@@ -38,7 +46,7 @@
 
 1. Git から再生成した場合は `python3 Tools/package.py`、`python3 Tests/import_entry.py --party`、`python3 Tests/party_projection.py` を順に実行します。Mono 用の代替 API で配布 ZIP を開き、実際のシーン生成、9 か所の MAP、J・P・N・B、両手の入力コールバックを試します。0/1/4/80/128/129 人、参加・退出・順序変更、同位置、長い名前、無効座標、標高、梯子、ワープ、消去を検査します。正面で瞳孔間隔 64 mm と仮定した 8,043 投影の選択輪と案内枠の最小間隔は約 36 mm です。
 2. `blender -b --factory-startup --disable-autoexec -t 4 --python-exit-code 1 -P Tests/party_render.py` で 3 枚の確認画像を作れます。模擬操作後の C# メッシュと UI 配置、架空の表示名を使います。Blender ではフォントとシェーダーを近似します。Linux 以外では環境変数 MAP_FONT で手元の TrueType フォントを指定してください。
-3. 新規 Worlds プロジェクトで TMP Essential Resources とフォントを準備し、UdonSharp のコンパイル後に Create new trail study、Verify generated trail、SDK Builder の順でエラーを確認してください。未対応の文字は欠けるため、日本語を含む表示名には利用許諾を確認した日本語対応の TMP フォントを TMP Settings のフォールバックに設定してください。地図専用に `Assets/Resources/KagamiNameFont.asset` という TMP Font Asset も指定できます。日本語・長い名前・同名・記号を両目で確認します。
+3. 新規 Worlds プロジェクトで TMP Essential Resources とフォントを準備し、Prepare Udon Programs と UdonSharp のコンパイル後に Create new trail study、Verify generated trail、SDK Builder の順でエラーを確認してください。未対応の文字は欠けるため、日本語を含む表示名には利用許諾を確認した日本語対応の TMP フォントを TMP Settings のフォールバックに設定してください。地図専用に `Assets/Resources/KagamiNameFont.asset` という TMP Font Asset も指定できます。日本語・長い名前・同名・記号を両目で確認します。
 4. ローカルの Build & Test で同一インスタンスに 2 クライアント以上を起動し、最初は全員 CP00 に置きます。別々の表示名が順送りできること、一方で地図を閉じても他方に影響しないこと、退出後に旧名が消えて再参加者に切り替わることを確認します。別インスタンスからの表示がないことも確認します。
 5. テスト専用シーンで 1 人を CP16、次に CP32 の歩行面へ置き、鏡湖から 4,219.0 m、6,553.5 m 付近へ移ること、上下移動、選択、CP 復帰が一致することを調べます。通常霧、左右数歩の移動、密集、入口と分岐、ポータル、梯子を実機で再確認します。最大予定人数で地図開閉時の CPU/GPU 時間、GC、追従遅延を測ります。VRChat へのアップロードは行いません。
 
@@ -287,13 +295,13 @@ M15 と同じ本線・進捗・地形を使います。変更箇所は導入時�
 
 - 制作一式の ZIP を展開し、`index.html` を開くと、9 地点の観測方法と Blender Cycles の写真をオフラインで確認できます。Git から取得したソースには画像や生成済みファイルを含めていません。
 - `Blender/Kagami-6553p5.blend` は新版の地形、到着時・操作後の展示、CP14 の携帯地図、E の 12 段目の足場と地図、98 台のカメラを含みます。ガイドには出発地点、地図、草原と稜線、氷河、梯子などの Cycles 撮影 109 枚を収録しました。M36・M37 の歩道と光通信の 12 枚は PNG、今回の分岐 20 枚、M37 の観測装置の 18 枚と過去の 59 枚は縦横の画素数を保った WebP 圧縮版です。M35 までの PNG は M35 の一式に残しています。
-- `Kagami-Worlds-Import.zip` は Worlds 用の 40 ファイルを含みます。新規シーンの作成と検査は下記の手順で行います。展開した `Source/Tests` の検査用クラスは Unity にコピーしないでください。
+- `Kagami-Worlds-Import.zip` は M39b で Worlds 用の 44 ファイルを含みます。新規シーンの作成と検査は下記の手順で行います。展開した `Source/Tests` の検査用クラスは Unity にコピーしないでください。
 
 ## Worlds プロジェクトへの導入
 
 1. 既存の Unity が起動中なら、その作業が終わるまで待ちます。VCC で新規の Worlds プロジェクトを一つ用意します。設計の参照版は Unity 2022.3.22f1、Worlds SDK 3.10.7 です。Unity 本体と SDK は同梱していません。
 2. **インポート用 ZIP** は展開した `Assets/Kagami` を新規プロジェクトの `Assets` にコピーします。**Git からの取得** は下記の再生成を済ませ、`Unity/Assets/Kagami` を使います。どちらも `Assets/Kagami/Editor/Park.bytes`、同階層の `Views.bytes`、`Strata.bytes`、`Gravel.bytes`、`Bough.bytes`、`Atlas.bytes`、`Stations.csv`、`Assets/Kagami/Sound/Lake.wav` など 8 点の WAV が必要です。
-3. M39 では Window → TextMeshPro → Import TMP Essential Resources を未導入の場合に実行し、TMP Settings の Default Font Asset を確認します。UdonSharp の初回インポート後、Console でエラーを確認します。Tools → Kagami → Create new trail study を実行すると、新しいフォルダとシーンを生成します。既存のシーンを保存するかの確認が出た場合は作業を保護してください。
+3. M39 では Window → TextMeshPro → Import TMP Essential Resources を未導入の場合に実行し、TMP Settings の Default Font Asset を確認します。UdonSharp の初回インポート後、Tools → Kagami → Prepare Udon Programs、Compile All UdonSharp Programs を順に実行し、Console でエラーを確認します。Tools → Kagami → Create new trail study を実行すると、新しいフォルダとシーンを生成します。既存のシーンを保存するかの確認が出た場合は作業を保護してください。
 4. Tools → Kagami → Verify generated trail は 32 枚の MeshCollider に対する中心線付近の 96,000 本のレイ、31 境界、33 ゲート、スポーン、各装置の参照、各ゲート前後のカプセルの空間、操作部 75 個に対する目高 1.10 m と 1.65 m のレイ、脇道と梯子の接続面 7 枚、橋を横切る 93 点、崖の 24 段の頭上、展望歩廊の床を検査します。Unity のメインスレッドで処理するため、少し時間がかかります。新規プロジェクトのバッチ検査用入口は `-batchmode -projectPath <project> -executeMethod KagamiAudit.GenerateAndVerify -quit -logFile <path>` です。
 5. VRChat SDK の Builder で指摘を確認し、ClientSim とローカルの Build & Test で試します。自動公開・アップロード処理はありません。既存のワールド ID は使いません。
 
