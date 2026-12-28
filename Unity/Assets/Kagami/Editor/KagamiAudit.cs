@@ -26,6 +26,9 @@ public static class KagamiAudit
     public static void CheckBindings()
     {
         KagamiTerrain.Check(SceneManager.GetActiveScene().GetRootGameObjects().Single(o=>o.name=="01   Relief + walkway").transform);
+#if UNITY_EDITOR
+        KagamiLeaves.Verify(SceneManager.GetActiveScene().GetRootGameObjects().Single(o=>o.name=="01   Relief + walkway").transform);
+#endif
         var desc=All<VRCSceneDescriptor>().Single();
         Require(desc.spawns.Length==1 && desc.spawns[0].name=="CP00" && desc.spawnRadius==0 &&
                 Mathf.Abs(desc.RespawnHeightY+3300)<.01f,"entry point");

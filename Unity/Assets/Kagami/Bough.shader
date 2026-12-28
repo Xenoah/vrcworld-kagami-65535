@@ -79,9 +79,11 @@ Shader "Kagami/Bough"
                     h+=dot(h,h.yzx+33.33);
                     float2 seed=frac((h.xx+h.yz)*h.zy);
                     float2 cell=frac(q)-.5;
-                    half width=cell.y+(seed.x-.5)*cell.x*.93;
-                    half taper=(1.-smoothstep(.24+.14*seed.y,.5,abs(cell.x)))*
+                    half variation=frac((h.y+h.z)*h.x);
+                    half width=cell.y+(seed.x-.5)*cell.x*.93+(variation-.5)*.22;
+                    half taper=(1.-smoothstep(.16,.32+.18*seed.y,abs(cell.x)))*
                         (1.-smoothstep(.29,.5,abs(cell.y)));
+                    taper*=lerp(.42,1.,saturate(6.*abs(variation-.5)));
                     half crown=saturate(1.-abs(width)*3.3);
                     half facet=saturate(.5-2.55*width);
                     half strand=crown*(.31+.68*facet+.38*seed.y)-.232;

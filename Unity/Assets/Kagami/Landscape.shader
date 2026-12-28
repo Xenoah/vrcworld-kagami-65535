@@ -49,6 +49,7 @@ Shader "Kagami/Landscape"
         };
         void surf(Input i,inout SurfaceOutput o)
         {
+            o=(SurfaceOutput)0;
             #if defined(KAGAMI_FIRN)
                 // Ice layers cross the material seams of the three separate
                 // bands. Keep the metre-scale projection in full precision.
