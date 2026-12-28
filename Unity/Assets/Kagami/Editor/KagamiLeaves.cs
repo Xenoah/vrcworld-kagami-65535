@@ -177,7 +177,7 @@ public static class KagamiLeaves
         obj.AddComponent<MeshFilter>().sharedMesh=mesh;
         var renderer=obj.AddComponent<MeshRenderer>();
         renderer.sharedMaterial=material;
-        renderer.shadowCastingMode=ShadowCastingMode.Off;
+        renderer.shadowCastingMode=key.EndsWith("_Near")?ShadowCastingMode.On:ShadowCastingMode.Off;
         renderer.receiveShadows=true;
         renderer.lightProbeUsage=LightProbeUsage.Off;
         renderer.reflectionProbeUsage=ReflectionProbeUsage.Off;

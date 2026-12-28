@@ -515,7 +515,7 @@ public class SceneTest
     {
         var player=Networking.LocalPlayer;
         var p=session.stations;
-        int tried=0,accepted=0;
+        int tried=0,accepted=0,firstVisits=0,repeatVisits=0,earned=0;
         string[] titles={"鏡湖","裏見の滝","風の草原","白雲デッキ","氷河の書庫","星見峠","雷鳥無線局","測量の鞍部","鏡岳山頂"};
         int labels=0;
         var grip=new VRC.Udon.Common.UdonInputEventArgs{handType=VRC.Udon.Common.HandType.LEFT};
@@ -530,8 +530,18 @@ public class SceneTest
             Assert(!log._Travel(0) && log._Highest()==-1,"locked until restore");
             for(int i=0;i<9;i++) Assert(atlas.destination[i].text.Contains("LOADING") && !atlas.available[i].activeSelf,"empty until ready");
             Assert(atlas.warpKeys.Length==9 && atlas.warpKeys.All(b=>b.InteractionText=="登山記録を読み込み中"),"loading prompts");
+            int beforeLoad=player.warps;
+            foreach(var warp in atlas.warpKeys)
+            {
+                player.pos=warp.transform.position;
+                warp.Interact();
+            }
+            Assert(player.warps==beforeLoad && log._Visits()==0,"no travel or visit before restoration");
             log.OnPlayerRestored(player);
+            atlas.warpKeys[8].Interact();
             atlas._Pulse();
+            Assert(player.warps==beforeLoad && log._Visits()==0,"loading input must never be queued");
+            int visits=0;
             Assert(!log._Travel(-4) && !log._Travel(36) && !log._Travel(1),"reject invalid or intermediate slot");
             for(int camp=0;camp<9;camp++)
             {
@@ -540,7 +550,13 @@ public class SceneTest
                 var confirm=actions.Single(a=>a.mode==9 && a.camp==camp);
                 var map=actions.Single(a=>a.mode==10 && a.camp==camp);
                 player.pos=confirm.transform.position;
-                previous.Interact();
+                // A previous arrival primes the destination's return key.
+                // Exercise PREV until this station is selected.
+                for(int n=0;n<9;n++)
+                {
+                    previous.Interact();
+                    if(atlas.destination[camp].text.Contains("HERE")) break;
+                }
                 Assert(atlas.destination[camp].text.Contains("HERE") && !atlas.available[camp].activeSelf,"home camp");
                 choose.Interact();
                 for(int slot=0;slot<9;slot++)
@@ -548,11 +564,14 @@ public class SceneTest
                     int k=((camp+1+slot)%9)*4;
                     player.pos=confirm.transform.position;
                     int before=player.warps;
-                    bool can=k<=saved && k!=camp*4;
-                    string state=k==camp*4?"HERE":can?"OPEN":"LOCKED";
+                    Time.time+=.5f;
+                    bool can=k!=camp*4;
+                    bool visited=(visits&(1<<(k/4)))!=0;
+                    string state=!can?"HERE":k<=saved?"DONE":visited?"VISIT":"NEW";
                     Assert(atlas.destination[camp].text.EndsWith(state) && atlas.available[camp].activeSelf==can,"travel display");
                     Assert(atlas.destination[camp].text.Contains(">  CP"+(k<10?"0":"")+k+" "),"target CP");
-                    string prompt="CP"+k.ToString("00")+" "+titles[k/4]+(can?" へ移動":k==4*camp?" ／ 現在地":" ／ 未訪問");
+                    string prompt="CP"+k.ToString("00")+" "+titles[k/4]+(!can?" ／ 現在地":
+                        k<=saved?" へ移動 ／ 到達済み":visited?" へ移動 ／ 今回訪問済み・記録対象外":" へ移動 ／ 未訪問・記録対象外");
                     if(saved==32 && slot==0)
                         typeof(KagamiControl).GetMethod("Start",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(confirm,null);
                     Assert(atlas.warpKeys[camp]==confirm && confirm.InteractionText==prompt,"warp hint "+camp+" "+prompt);
@@ -561,16 +580,34 @@ public class SceneTest
                     Vector3 pin=atlas.targetPins[camp].localPosition;
                     Assert(Mathf.Abs(pin.x-p[k].position.z*2.68f/13920)<.0001f &&
                            Mathf.Abs(pin.y-(.035f-p[k].position.x/13920)*2.68f)<.0001f,"portal map projection");
+                    player.pos=confirm.transform.position+Vector3.up*4;
                     confirm.Interact();
-                    Assert(player.warps==before+(can?1:0),"only explicit travel to open camp");
+                    Assert(player.warps==before && log._Visits()==visits,"distant WARP ignored");
+                    player.pos=confirm.transform.position;
+                    confirm.Interact();
+                    Assert(player.warps==before+(can?1:0),"explicit travel to any other camp");
                     if(can)
                     {
                         accepted++;
+                        if(k<=saved) earned++;
+                        else if(visited) repeatVisits++;
+                        else firstVisits++;
+                        visits|=1<<(k/4);
                         Assert(Vector3.Distance(player.pos,p[k].position)<.001f && player.velocity.sqrMagnitude==0,"arrival and momentum");
-                        gates[k].log=log;gates[k].OnPlayerTriggerEnter(player);gates[k].log=session;
+                        Assert(log._Visits()==visits && atlas.destination[k/4].text.Contains(">  CP"+(4*camp).ToString("00")+" ") &&
+                            atlas.available[k/4].activeSelf,"local visit and return destination");
+                        // Simulate a repeated button press before the client has moved the avatar.
+                        player.pos=confirm.transform.position;
+                        confirm.Interact();
+                        Assert(player.warps==before+1,"duplicate WARP ignored");
+                        player.pos=p[k].position;
+                        gates[k].log=log;gates[k].OnPlayerTriggerEnter(player);
+                        Assert(log.AtSummit()==(k==32 && saved==32),"portal cannot unlock summit");
                         player.grounded=true;log.CheckFooting();
                         player.grounded=false;player.pos.y-=6.12f;log.CheckFooting();
                         Assert(Vector3.Distance(player.pos,p[k].position)<.001f && player.warps==before+2,"fall after transfer");
+                        gates[k].OnPlayerTriggerEnter(player);
+                        gates[k].log=session;
                         player.grounded=true;
                     }
                     Assert(log._Highest()==saved && PlayerData.saved==saved && PlayerData.writes==0,"no portal progress");
@@ -586,8 +623,10 @@ public class SceneTest
                 map.Interact();Assert(!atlas.pocket.activeSelf,"distant kiosk rejected");
             }
         }
-        Assert(labels==2673,"all Japanese portal states");
+        Assert(labels==2673 && accepted==2376 && firstVisits==144 && repeatVisits==1008 && earned==1224,
+               "all Japanese portal states");
         Console.WriteLine("PASS 2673 Japanese destination prompts, 297 loading labels and nine delayed starts.");
+        Console.WriteLine("PASS 144 first visits, 1008 repeat visits, 1224 earned destinations, 2376 return selectors and duplicate press guards.");
         atlas.log=session;atlas._Pulse();
         for(int k=0;k<33;k++)
         {

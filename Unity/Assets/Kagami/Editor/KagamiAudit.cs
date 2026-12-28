@@ -27,7 +27,11 @@ public static class KagamiAudit
     {
         KagamiTerrain.Check(SceneManager.GetActiveScene().GetRootGameObjects().Single(o=>o.name=="01   Relief + walkway").transform);
 #if UNITY_EDITOR
-        KagamiLeaves.Verify(SceneManager.GetActiveScene().GetRootGameObjects().Single(o=>o.name=="01   Relief + walkway").transform);
+        var reliefRoot=SceneManager.GetActiveScene().GetRootGameObjects().Single(o=>o.name=="01   Relief + walkway").transform;
+        KagamiLeaves.Verify(reliefRoot);
+        KagamiMeadow.Verify(reliefRoot);
+        KagamiObstacle.Verify(reliefRoot);
+        KagamiSun.Verify(reliefRoot);
 #endif
         var desc=All<VRCSceneDescriptor>().Single();
         Require(desc.spawns.Length==1 && desc.spawns[0].name=="CP00" && desc.spawnRadius==0 &&

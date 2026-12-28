@@ -186,6 +186,65 @@ public static class KagamiJourney
         Require(user.warps==(path==0?0:path==1?4:52),"manual transfers only");
         Console.WriteLine("Path "+path+" offset "+drift+" m, ascent on foot "+ascent.ToString("F2")+" m, 65 entries, 32 writes, "+user.warps+" selected relocations.");
     }
+    // Use the same real trigger boxes, without running the walking counters
+    // for manually selected transfers. This is separate from all five walks.
+    static void Arrival(int expected)
+    {
+        int hits=0;
+        for(int i=0;i<gate.Length;i++)
+        {
+            Vector3 q=rotation[i]*(user.pos+Vector3.up-origin[i]);
+            Vector3 r=radius[i];
+            if(Math.Abs(q.x)>r.x || Math.Abs(q.y)>r.y || Math.Abs(q.z)>r.z) continue;
+            Require(i==expected,"unexpected overlap on transfer");
+            gate[i].OnPlayerTriggerEnter(user);
+            hits++;
+        }
+        Require(hits==1,"one destination trigger");
+    }
+    static void ReturnTrips(KagamiLog model)
+    {
+        var atlas=All<KagamiAtlas>().Single();
+        var next=All<KagamiControl>().Single(b=>b.mode==8 && b.camp==0);
+        user=Networking.LocalPlayer=new VRCPlayerApi{isLocal=true,grounded=true};
+        log=new KagamiLog{stations=model.stations};
+        atlas.log=log;
+        typeof(KagamiAtlas).GetMethod("Start",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(atlas,null);
+        for(int k=4;k<=32;k+=4)
+        {
+            log=new KagamiLog{stations=model.stations};
+            atlas.log=log;
+            foreach(var g in gate) g.log=log;
+            PlayerData.saved=k-1;
+            PlayerData.writes=0;
+            log.OnPlayerRestored(user);
+            atlas._Pulse();
+            user.pos=next.transform.position;
+            if(k>4) next.Interact();
+            Require(atlas.destination[0].text.EndsWith("NEW"),"unvisited camp at best+1");
+            Time.time+=1;
+            atlas.warpKeys[0].Interact();
+            Arrival(k);
+            user.grounded=true;log.CheckFooting();
+            user.grounded=false;user.pos.y-=6.25f;log.CheckFooting();
+            Arrival(k);
+            user.grounded=true;
+            Require(!log.AtSummit() && PlayerData.writes==0 && PlayerData.saved==k-1,"no credit on arrival or recovery");
+            var back=atlas.warpKeys[k/4];
+            user.pos=back.transform.position;
+            Time.time+=1;
+            back.Interact();
+            Arrival(0);
+            Require(atlas.destination[0].text.EndsWith("VISIT"),"return board remembers local visit");
+            user.pos=next.transform.position+Vector3.up*10;
+            Time.time+=1;
+            log.Interact();
+            Arrival(k-1);
+            Require(log._Highest()==k-1 && PlayerData.saved==k-1 && PlayerData.writes==0,"resume honours last earned point");
+        }
+        Require(user.warps==32,"eight outward trips, falls, returns and resumes");
+        Console.WriteLine("PASS 8 best+1 portal trips via real controls, 32 single gate overlaps, fall recovery, return, resume, zero writes.");
+    }
     public static void Main()
     {
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
@@ -217,6 +276,7 @@ public static class KagamiJourney
         Require(steps==48 && crosses==8 && visits>750000,"coverage");
         Console.WriteLine("PASS five round trips, 325 spatial gate entries, 160 writes, 8 manual crossings and 48 ladder stops.");
         Console.WriteLine(visits+" floor samples, largest step "+largest.ToString("F4")+" m. Not a physics, speed or SDK test.");
+        ReturnTrips(model);
     }
 }
 #endif

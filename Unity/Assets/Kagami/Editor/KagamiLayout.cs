@@ -407,6 +407,11 @@ public static partial class KagamiLayout
         var weather=Weather(pts,geo,misc,log.landings);
         weather.chart=Navigation(pts,misc,log,walks);
         UdonSharpEditorUtility.CopyProxyToUdon(weather);
+#if UNITY_EDITOR
+        KagamiMeadow.Install(geo,dest,false);
+        KagamiObstacle.Install(geo,dest,false);
+        KagamiSun.Install(geo,dest,false);
+#endif
         AssetDatabase.SaveAssets();
         if (!EditorSceneManager.SaveScene(scene,dest+"/Kagami.unity")) throw new IOException("Scene save failed.");
         Selection.activeTransform=start;

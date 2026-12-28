@@ -12,7 +12,7 @@ Shader "Kagami/Sedge"
         ZWrite On
         CGPROGRAM
         #pragma target 3.0
-        #pragma surface surf Rush alphatest:_Cutoff noforwardadd
+        #pragma surface surf Rush alphatest:_Cutoff addshadow noforwardadd
         #include "Lighting.cginc"
         half4 LightingRush(SurfaceOutput s,half3 lightDir,half3 viewDir,half atten)
         {

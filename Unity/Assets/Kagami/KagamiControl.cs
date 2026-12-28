@@ -10,16 +10,17 @@ public class KagamiControl : UdonSharpBehaviour
     public int camp;
     public int mode;
     private bool labelled;
-    // Display only. Atlas._Press and Log._Travel still check the current save.
+    // Display only. Atlas checks range and input. Log checks restoration.
     // Apply before or after Start without replacing a live label at startup.
-    public void _Destination(int cp,int highest)
+    public void _Destination(int cp,int highest,bool visited)
     {
         if (mode!=9 || cp<0 || cp>32 || cp%4!=0) return;
         string place=cp==0?"鏡湖":cp==4?"裏見の滝":cp==8?"風の草原":cp==12?"白雲デッキ":
             cp==16?"氷河の書庫":cp==20?"星見峠":cp==24?"雷鳥無線局":cp==28?"測量の鞍部":"鏡岳山頂";
         string here=(cp<10?"CP0":"CP")+cp+" "+place;
         InteractionText=highest<0 ? "登山記録を読み込み中" : cp==4*camp ? here+" ／ 現在地" :
-            highest<cp ? here+" ／ 未訪問" : here+" へ移動";
+            cp<=highest ? here+" へ移動 ／ 到達済み" :
+            here+" へ移動 ／ "+(visited?"今回訪問済み":"未訪問")+"・記録対象外";
         labelled=true;
     }
     public void _Optics(int phase)

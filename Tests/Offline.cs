@@ -401,9 +401,59 @@ public class Offline
         Console.WriteLine("PASS jump initialization on desktop and VR mocks, respawn, late local, custom impulse and remote isolation.");
     }
 
+    static void Sightseeing()
+    {
+        var previous=Networking.LocalPlayer;
+        var p=Networking.LocalPlayer=new VRCPlayerApi{isLocal=true,grounded=true};
+        var cp=Enumerable.Range(0,33).Select(i=>new Transform{position=new Vector3(0,i*100,0)}).ToArray();
+        int walks=0;
+        for(int best=0;best<32;best++)
+        {
+            var log=new KagamiLog{stations=cp};
+            PlayerData.saved=best;PlayerData.writes=0;
+            log.OnPlayerRestored(p);
+            Check(log._Travel(32),"unvisited summit");
+            p.pos=cp[0].position;
+            log.Reach(0); // stale trigger before the pose has been updated
+            p.pos=cp[32].position;
+            Time.time+=.5f;
+            log.Reach(0); // stale trigger after a portal transfer
+            log.Reach(32);log.Reach(32);
+            var signal=Link();signal.log=log;signal._Assist();signal.Interact();
+            Check(signal.serializations==0 && signal.summit.text.Contains("VISIT ONLY") &&
+                signal.InteractionText.Contains("順番"),"a summit visit does not enable transmissions");
+            Check(!log.AtSummit() && log._Highest()==best && PlayerData.writes==0,"no summit by travel");
+            for(int i=31;i>best;i--)
+            {
+                p.pos=cp[i].position;p.grounded=true;
+                log.Reach(i);log.CheckFooting();
+                p.grounded=false;p.pos.y-=6.2f;
+                log.CheckFooting();
+                Check(Vector3.Distance(p.pos,cp[i].position)<.001f,"recover to an unearned gate");
+                log.Reach(i);
+                Check(log._Highest()==best && PlayerData.writes==0,"descending must not grant best+1");
+                if(i%4==0)Check((log._Visits()&(1<<(i/4)))!=0,"passing an unearned camp");
+                walks++;
+            }
+            p.pos=cp[best].position;log.Reach(best);
+            p.pos=cp[best+1].position;log.Reach(best+1);
+            Check(PlayerData.saved==best+1 && PlayerData.writes==1,"resume walking after descent");
+            var fresh=new KagamiLog{stations=cp};
+            p.pos=cp[0].position;fresh.OnPlayerRestored(p);
+            Check(fresh._Visits()==0 && fresh._Highest()==best+1,"only the earned record survives rejoin");
+            Check(fresh._Travel(32),"return to summit");
+            fresh.OnPlayerRespawn(p);p.pos=cp[0].position;fresh.Interact();
+            Check(p.pos.y==cp[best+1].position.y && PlayerData.writes==1,"resume ignores sightseeing");
+        }
+        PlayerData.saved=PlayerData.writes=PlayerData.reads=0;
+        Networking.LocalPlayer=previous;
+        Console.WriteLine("PASS 32 summit excursions, "+walks+" unearned downhill recoveries, gate re-entry, hiking, rejoin and resume.");
+    }
+
     public static void Main()
     {
         JumpChecks();
+        Sightseeing();
         var p=Networking.LocalPlayer;
         var log=new KagamiLog{stations=Enumerable.Range(0,33).Select(i=>new Transform{position=new Vector3(0,i*100,0)}).ToArray(),board=new TMP_Text(),resumeLamp=new GameObject()};
         var gate=new KagamiGate{log=log,number=1};

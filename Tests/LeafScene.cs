@@ -1,4 +1,4 @@
-// Temporary Editor test. Place in an Editor folder to run with -executeMethod KagamiM42Check.Apply.
+// Temporary Editor test. Place in an Editor folder to run with -executeMethod KagamiM43Check.Apply.
 using System;
 using System.Linq;
 using System.IO;
@@ -8,7 +8,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
 using Object=UnityEngine.Object;
 
-public static class KagamiM42Check
+public static class KagamiM43Check
 {
     static string ReadArg(string arg)
     {
@@ -27,15 +27,16 @@ public static class KagamiM42Check
             var s=AssetDatabase.LoadAssetAtPath<Shader>(AssetDatabase.GUIDToAssetPath(p));
             var m=new Material(s);
             bool ok=m.SetPass(0);
+            if(s.name=="Kagami/Meadow" || s.name=="Kagami/Leaf")ok&=m.passCount>=2 && m.SetPass(1);
             if(s.name=="Kagami/Landscape"){
                 foreach(string keyword in new[]{"KAGAMI_PATH","KAGAMI_SHORE","KAGAMI_FIRN"}){
                     m.EnableKeyword(keyword);
                     ok&=m.SetPass(0);m.DisableKeyword(keyword);
                 }
             }
-            Debug.Log("[K42] "+s.name+" supported="+s.isSupported+" pass="+ok);
+            Debug.Log("[K43] "+s.name+" supported="+s.isSupported+" pass="+ok);
             foreach(var msg in ShaderUtil.GetShaderMessages(s))
-                Debug.Log("[K42] "+msg.severity+" "+s.name+" "+msg.line+" "+msg.message);
+                Debug.Log("[K43] "+msg.severity+" "+s.name+" "+msg.line+" "+msg.message);
             if(!s.isSupported || !ok || ShaderUtil.ShaderHasError(s))errors++;
             Object.DestroyImmediate(m);
         }
@@ -61,10 +62,67 @@ public static class KagamiM42Check
             img.ReadPixels(new Rect(0,0,1920,1080),0,0);img.Apply();
             var png=img.EncodeToPNG();
             File.WriteAllBytes(System.IO.Path.Combine(ReadArg("-kOut"),name+".png"),png);
-            Debug.Log("[K42] captured "+name+" bytes "+png.Length);
+            Debug.Log("[K43] captured "+name+" bytes "+png.Length);
         }
         finally {cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);Object.DestroyImmediate(img);Object.DestroyImmediate(go);}
     }
+    static void CheckTerrain()
+    {
+        var block=All<MeshCollider>().Where(c=>c.name.StartsWith("Obstacle ")).ToArray();
+        Require(block.Length==162,"Trail collider batches");
+        int hits=0;
+        foreach(var c in block){
+            var v=c.sharedMesh.vertices;
+            var t=c.sharedMesh.triangles;
+            int count=0;
+            for(int j=0;j<t.Length && count<3;j+=3){
+                var a=v[t[j]];var b=v[t[j+1]];var d=v[t[j+2]];
+                var normal=Vector3.Cross(b-a,d-a).normalized;
+                if(Mathf.Abs(normal.y)>.65f || normal.sqrMagnitude<.99f)continue;
+                var n=c.transform.TransformDirection(normal);
+                var mid=c.transform.TransformPoint(a+((b-a)+(d-a))*(1f/3f));
+                RaycastHit hit;
+                if(c.Raycast(new Ray(mid+n*.038f,-n),out hit,.08f) && (hit.point-mid).sqrMagnitude<.0001f)count++;
+            }
+            Require(count==3,"Missing PhysX side ray "+c.name);
+            hits+=count;
+        }
+        Debug.Log("[K43] "+hits+" lateral PhysX hits on "+block.Length+" obstacle batches");
+        var meadow=All<MeshFilter>().Where(f=>f.name.StartsWith("Meadow_") && f.name.EndsWith("_Near")).ToArray();
+        Require(meadow.Length==210,"Meadow missing");
+        var deck=All<MeshCollider>().Where(d=>d.name.StartsWith("Deck_")).OrderBy(d=>d.name).ToArray();
+        Debug.Log("[K43] near meadow vertices "+meadow.Sum(f=>f.sharedMesh.vertexCount)+" shadow distance "+QualitySettings.shadowDistance+" shadow mode "+QualitySettings.shadows);
+        foreach(int cp in new[]{1,6,9,11,13}){
+            var f=meadow.Single(m=>m.name=="Meadow_"+cp.ToString("00")+"_07_Near");
+            var v=f.sharedMesh.vertices;
+            var u=f.sharedMesh.uv2;
+            var p=deck[cp].sharedMesh.vertices;
+            var b=(p[300]+p[301])*.5f;
+            var heading=((p[304]+p[305])*.5f-b).normalized;
+            foreach(int type in new[]{0,2,4}){
+                int ix=Enumerable.Range(0,v.Length).Where(j=>Mathf.Abs(u[j].x-type)<.1f)
+                    .OrderBy(j=>Vector3.Distance(b,f.transform.TransformPoint(v[j]))).DefaultIfEmpty(-1).First();
+                if(ix<0)continue;
+                var pos=f.transform.TransformPoint(v[ix]);
+                var radial=(b-pos);radial.y=0;radial.Normalize();
+                string name=(type==2?"Bloom":type==4?"Seed":"Grass")+cp;
+                Capture(name,pos+radial*.46f+Vector3.up*(type==0?.24f:.155f),pos+Vector3.up*(type==0?.104f:0),43);
+                if(type==2)Capture("Flower"+cp,pos+radial*.131f+Vector3.up*.145f,pos,42);
+            }
+            var eye=b+Vector3.up*1.59f;
+            Capture("Ramble"+cp,eye,eye+heading*7-Vector3.up*1.25f,63);
+        }
+        foreach(int cp in new[]{3,12,17,21,27,31}){
+            var v=deck[cp].sharedMesh.vertices;
+            var b=(v[300]+v[301])*.5f;
+            var f=(v[310]+v[311])*.5f-b;f.y=0;f.Normalize();
+            var side=Vector3.Cross(f,Vector3.up);
+            var eye=b+Vector3.up*1.59f;
+            Capture("Valley"+cp,eye,eye+side+.35f*f-.16f*Vector3.up,52);
+            Capture("Crest"+cp,eye,eye-side+.55f*f-.09f*Vector3.up,53);
+        }
+    }
+
     static void Review()
     {
         var near=All<MeshFilter>().Where(m=>m.name.StartsWith("Leaves_") && m.name.EndsWith("_Near")).ToArray();
@@ -102,25 +160,9 @@ public static class KagamiM42Check
                 }
             }
         }
-        Debug.Log("[K42] blades "+blades+" sampled margin "+clearance+" m, near triangles "+near.Sum(m=>m.sharedMesh.triangles.Length/3)+" mid "+mid.Sum(m=>m.sharedMesh.triangles.Length/3));
+        Debug.Log("[K43] blades "+blades+" sampled margin "+clearance+" m, near triangles "+near.Sum(m=>m.sharedMesh.triangles.Length/3)+" mid "+mid.Sum(m=>m.sharedMesh.triangles.Length/3));
         Require(clearance>.17f,"Blade too close to walk");
-        foreach(int cp in new[]{1,5,9}){
-            var f=near.Single(m=>m.name=="Leaves_"+cp.ToString("00")+"_07_Near");
-            var verts=f.sharedMesh.vertices;
-            int k=Enumerable.Range(0,verts.Length/28).OrderByDescending(j=>verts[j*28+17].y).First();
-            var center=f.transform.TransformPoint(verts[k*28+17]);
-            var dir=f.transform.TransformPoint(verts[k*28+26])-f.transform.TransformPoint(verts[k*28+11]);
-            var right=f.transform.TransformDirection((verts[k*28+18]-verts[k*28+16]).normalized);
-            var normal=Vector3.Cross(right,dir.normalized).normalized;
-            if(normal.y<0)normal=-normal;
-            Capture("Leaf"+cp,center+normal*.19f+right*.064f-dir.normalized*.08f,center,.39f*80);
-            Capture("Spray"+cp,center+new Vector3(.30f,.12f,-.36f),center-Vector3.up*.13f,47);
-            Capture("Crown"+cp,center+normal*.118f+right*.045f-dir.normalized*.073f,center,38);
-            Capture("Side"+cp,center+new Vector3(-.19f,-.06f,.143f),center-Vector3.up*.05f,44);
-            var deck=strips[cp];var b=(deck[300]+deck[301])*.5f;
-            var eye=b+Vector3.up*1.57f;
-            Capture("Walk"+cp,eye,Vector3.Lerp(center,b,.32f),61);
-        }
+        CheckTerrain();
         var bc=strips[0];var basePos=(bc[0]+bc[1])*.5f;
         Capture("Shore",basePos+new Vector3(2,1.52f,-7),basePos+new Vector3(15,-2,-30),53);
         var path=strips[1];
@@ -136,13 +178,13 @@ public static class KagamiM42Check
             await System.Threading.Tasks.Task.Delay(8500);
             VRC.SDK3.Editor.IVRCSdkWorldBuilderApi builder;
             Require(VRCSdkControlPanel.TryGetBuilder<VRC.SDK3.Editor.IVRCSdkWorldBuilderApi>(out builder),"SDK world builder could not open");
-            Debug.Log("[K42] SDK Build requested");
+            Debug.Log("[K43] SDK Build requested");
             string output=await builder.Build();
             Require(!String.IsNullOrEmpty(output) && File.Exists(output),"World bundle not produced");
-            Debug.Log("[K42] SDK build only bytes "+new FileInfo(output).Length);
+            Debug.Log("[K43] SDK build only bytes "+new FileInfo(output).Length);
             EditorApplication.Exit(0);
         } catch(Exception ex) {
-            Debug.LogError("[K42] Validation stopped "+ex.GetType().Name+" "+ex.Message);
+            Debug.LogError("[K43] Validation stopped "+ex.GetType().Name+" "+ex.Message);
             EditorApplication.Exit(2);
         }
     }
@@ -150,7 +192,7 @@ public static class KagamiM42Check
     public static void Apply()
     {
         var sc=EditorSceneManager.OpenScene(ReadArg("-kScene"),OpenSceneMode.Single);
-        Debug.Log("[K42] "+sc.path+" GPU "+SystemInfo.graphicsDeviceName);
+        Debug.Log("[K43] "+sc.path+" GPU "+SystemInfo.graphicsDeviceName);
         Shaders();
         KagamiTerrain.Upgrade();
         if(Environment.GetCommandLineArgs().Contains("-kRegrow"))KagamiLeaves.Regrow();
@@ -163,6 +205,6 @@ public static class KagamiM42Check
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(sc);
         Require(EditorSceneManager.SaveScene(sc),"Failed to save");
-        Debug.Log("[K42] SAVED "+sc.path);
+        Debug.Log("[K43] SAVED "+sc.path);
     }
 }

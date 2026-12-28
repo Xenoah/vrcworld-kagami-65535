@@ -18,7 +18,7 @@ assert (src/'Editor/Gravel.bytes').stat().st_size==512*512*2
 assert (src/'Editor/Bough.bytes').stat().st_size==256*256*4
 assert (src/'Editor/Sedge.bytes').stat().st_size==512*512*4
 assert (src/'Editor/Firn.bytes').stat().st_size==512*512*4
-assert all((src/name).is_file() for name in ['Relief.shader','Sedge.shader','Cloud.shader','Bough.shader','Landscape.shader','Leaf.shader','Signal.shader','Workshop.shader','Flurry.shader','AlpineWater.shader'])
+assert all((src/name).is_file() for name in ['Relief.shader','Sedge.shader','Cloud.shader','Bough.shader','Landscape.shader','Meadow.shader','Leaf.shader','Signal.shader','Workshop.shader','Flurry.shader','AlpineWater.shader'])
 for audio in src.glob('Sound/*.wav'):
     with wave.open(str(audio)) as w:
         assert w.getframerate()==24000 and w.getnchannels()==1 and w.getsampwidth()==2 and w.getnframes()>0
@@ -44,7 +44,7 @@ def write(z,name,payload):
     info.external_attr=0o100644<<16
     z.writestr(info,payload,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
 assert 'Assets/Kagami/Editor/KagamiProgramAssets.cs' in manifest
-assert len(manifest)==50
+assert len(manifest)==54
 with zipfile.ZipFile(bundle,'w') as z:
     for key in manifest:write(z,key,(root/'Unity'/key).read_bytes())
     write(z,'README.md',(root/'README.md').read_bytes())
@@ -56,16 +56,17 @@ print(len(names),'meshes',tris,'triangles')
 print(bundle.name,bundle.stat().st_size,'bytes',sha(bundle.read_bytes()))
 
 
-# Only generated-scene migration, generator hook, verification, shader and data.
-# Preserve existing .meta files and all behavioural programs, including M39b.
-changes=['AlpineWater.shader','Editor/KagamiTerrain.cs','Editor/KagamiLayout.cs',
+# Cumulative M39b through M42 upgrade. Keep .meta GUIDs and recompile UdonSharp.
+changes=['KagamiAtlas.cs','KagamiControl.cs','KagamiLog.cs','KagamiSignal.cs',
+         'Editor/KagamiSun.cs','Editor/KagamiObstacle.cs','Editor/KagamiMeadow.cs','Meadow.shader',
+         'AlpineWater.shader','Editor/KagamiTerrain.cs','Editor/KagamiLayout.cs',
          'Editor/KagamiAudit.cs','Editor/LakeView.bytes','Editor/LakeField.bytes',
          'Editor/KagamiLeaves.cs','Leaf.shader','Workshop.shader','Bough.shader','Cloud.shader','Sedge.shader','Flurry.shader','Landscape.shader']
-patch=out/'Kagami-M39b-to-M42.zip'
+patch=out/'Kagami-M39b-to-M43.zip'
 subset={'Assets/Kagami/'+k:manifest['Assets/Kagami/'+k] for k in changes}
 with zipfile.ZipFile(patch,'w') as z:
     for key in subset:write(z,key,(root/'Unity'/key).read_bytes())
-    write(z,'M42.md',('## M42'+(root/'README.md').read_text(encoding='utf-8').split('## M42',1)[1].split('## M41',1)[0]).encode())
+    write(z,'M43.md',('## M43'+(root/'README.md').read_text(encoding='utf-8').split('## M43',1)[1].split('## M42',1)[0]).encode())
     write(z,'SHA256.json',json.dumps(subset,indent=2).encode())
 with zipfile.ZipFile(patch) as z:
     assert z.testzip() is None and len(z.namelist())==len(changes)+2

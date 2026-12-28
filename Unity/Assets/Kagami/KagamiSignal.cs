@@ -74,8 +74,9 @@ public class KagamiSignal : UdonSharpBehaviour
         if (running) return;
         if (!log.AtSummit())
         {
-            summit.text="CROSS CP32 FIRST";
-            InteractionText="先に山頂の CP32 を通過";
+            bool visit=log._Highest()<32 && (log._Visits() & (1<<8))!=0;
+            summit.text=visit?"VISIT ONLY\nHIKE TO CP32":"CROSS CP32 FIRST";
+            InteractionText=visit?"CPを順番に通って登頂すると送信できます":"先に山頂の CP32 を通過";
             return;
         }
         if (yaw!=0 || pitch!=0) { Aim(); return; }

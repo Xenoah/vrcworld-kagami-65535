@@ -16,7 +16,11 @@ public class KagamiLog : UdonSharpBehaviour
     public GameObject resumeLamp;
     private bool ready;
     private int unlocked;
+    // current is the local fall destination. It can be above the walking
+    // record on a sightseeing trip. The nine visit bits end with the session.
     private int current;
+    private int visits;
+    private float arrivalGuard;
     private float groundedY;
     private bool hasGround;
     private bool jumpInitialized;
@@ -173,11 +177,29 @@ public class KagamiLog : UdonSharpBehaviour
 
     public void Reach(int index)
     {
-        if (index < 0 || index >= stations.Length || index > unlocked + 1) return;
+        if (index<0 || index>=stations.Length) return;
+        bool excursion=current>unlocked;
+        if (!excursion && index>unlocked+1) return;
+        if (visits!=0)
+        {
+            // A delayed trigger at the previous site cannot end an excursion.
+            // The widest gates reach 15 m sideways. Allow for the avatar.
+            // During the first few frames the local pose may still be the
+            // origin. Only the destination's own overlap is relevant then.
+            if (Time.time<arrivalGuard && index!=current) return;
+            VRCPlayerApi player=Networking.LocalPlayer;
+            if (!Utilities.IsValid(player) || !Utilities.IsValid(stations[index]) ||
+                !(Vector3.Distance(player.GetPosition(),stations[index].position)<18f)) return;
+        }
         Stow();
-        current = index;
+        current=index;
         recovery=-1;
-        if (index <= unlocked) return;
+        if (excursion && index%4==0) visits|=1<<(index/4);
+        // The landing itself fires a gate, sometimes repeatedly after falls.
+        // Even CP31 -> CP32 or a downhill crossing of best+1 is not a climb.
+        // Stepping back onto any earned CP re-arms normal walking for the
+        // NEXT gate. Respawn, resume and a return portal also set current.
+        if (excursion || index<=unlocked) return;
         unlocked = index;
         if (ready) PlayerData.SetInt(Key, unlocked);
         RefreshBoard();
@@ -190,10 +212,17 @@ public class KagamiLog : UdonSharpBehaviour
         return ready ? unlocked : -1;
     }
 
+    public int _Visits()
+    {
+        return visits;
+    }
+
     public bool _Travel(int index)
     {
-        if (!ready || index<0 || index>unlocked || index%4!=0 || index>=stations.Length) return false;
+        if (!ready || index<0 || index>32 || index%4!=0 || index>=stations.Length) return false;
         if (!Utilities.IsValid(stations[index]) || !Utilities.IsValid(Networking.LocalPlayer)) return false;
+        visits|=1<<(index/4);
+        arrivalGuard=Time.time+.35f;
         current=index;
         recovery=-1;
         ReturnToStation();

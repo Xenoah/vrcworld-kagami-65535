@@ -9,6 +9,8 @@ Shader "Kagami/Landscape"
         _Ice ("Glacier",Float)=0
         _Stone ("Scree",Float)=0
         _Alpine ("Elevation and aspect", Float)=0
+        [NoScaleOffset] _DawnDepth ("Morning skyline",2D)="black" {}
+        _DawnWeight ("Mountain shade",Range(0,1))=0
         _MicroRelief ("Particle relief", Range(0,1))=1
         _MineralSeed ("Pattern seed", Range(0,65535))=6553
         _CullMode ("Cull",Float)=2
@@ -180,6 +182,17 @@ Shader "Kagami/Landscape"
         // Procedural layer. The integer cell address is stable on both sides
         // of an origin change. Interpolate small offsets, never 6 km * 720.
         float _MicroRelief, _MineralSeed;
+        float _DawnWeight;
+        sampler2D _DawnDepth;
+        float distantSun(float3 p,float3 L)
+        {
+            // Single static fetch. Sub-texel features use the realtime
+            // directional shadow pass instead. Ignore a rotated primary light.
+            float2 uv=(p.xz-p.y*float2(1.094025,-.917996)+float2(14336.,20224.))/35840.;
+            float top=tex2Dlod(_DawnDepth,float4(uv,0.,0.)).r*(65535./6.)-8192.;
+            float morning=smoothstep(.98,.999,dot(L,float3(.62751,.57358,-.52654)));
+            return 1.-_DawnWeight*morning*smoothstep(12.,60.,top-p.y);
+        }
         uint kMix(uint v)
         {
             v^=v>>16; v*=0x7feb352du; v^=v>>15; v*=0x846ca68bu;
@@ -275,7 +288,7 @@ Shader "Kagami/Landscape"
             skin.rough=lerp(skin.rough,rough-.21*wet,a);
         }
         KSkin kDetail(float3 origin,float3 rel,float3 N,float3 V,float3 L,
-                      float footprint,float dist,float3 U,float3 B,float altitude)
+                      float footprint,float dist,float3 U,float3 B,float altitude,float verge)
         {
             KSkin s;
             float flat=smoothstep(.46,.86,N.y);
@@ -284,7 +297,16 @@ Shader "Kagami/Landscape"
             #if defined(KAGAMI_SHORE)
                 wet=1.-smoothstep(.015,.72,altitude-2447.55);
             #endif
+            // Exclude living plants from all three mineral layers. In
+            // particular the green shoulder and wild grasses were inheriting
+            // pebbles simply because they shared the Landscape shader.
             float stone=saturate(_Stone+1.-flat);
+            float turf=verge;
+            #if !defined(KAGAMI_PATH) && !defined(KAGAMI_SHORE) && !defined(KAGAMI_FIRN)
+                float foliage=(1.-step(.5,_Stone))*(1.-step(1.,_Scale))*(1.-step(.5,_Alpine));
+                float hill=_Alpine*(1.-smoothstep(3520.,4080.,altitude))*smoothstep(.29,.8,N.y);
+                turf=saturate(max(hill,foliage));
+            #endif
             s.tint=1.;s.slope=0.;s.cavity=1.;
             s.rough=lerp(.81-.42*wet,.36+.25*snow,_Ice);
             float baseRough=s.rough;
@@ -301,6 +323,20 @@ Shader "Kagami/Landscape"
                 UNITY_BRANCH if(m>.001)pores=kField(cell,p,92,seed+113u);
                 flakes=lerp(float3(.5,0.,0.),flakes,1.-smoothstep(.012,.049,footprint));
                 seams=lerp(float3(.5,0.,0.),seams,1.-smoothstep(.047,.166,footprint));
+                if(turf>.93){
+                    // Matt moss and fine directional fibres replace the
+                    // mineral BRDF around the rooted patches.
+                    float3 stalk=kField(int2(cell.x+cell.y,cell.y),
+                        float2(p.x+p.y,p.y),158,seed+901u);
+                    float blade=m*(.29*stalk.x+.19*pores.x-.24);
+                    float grass=.77+.23*seams.x+.20*flakes.x+blade;
+                    float dry=smoothstep(2980.,3550.,altitude);
+                    float3 variation=lerp(float3(.86,1.04,.78),float3(1.17,1.02,.79),dry);
+                    s.tint=lerp(1.,variation*grass,nearMix);
+                    s.slope=nearMix*(.096*flakes.yz+.17*m*float2(stalk.y,stalk.y+stalk.z));
+                    s.rough=.94;
+                    return s;
+                }
                 float edge=seams.x+.22*(flakes.x-.5)+.073*m*(pores.x-.5);
                 float cleavage=stone*(1.-smoothstep(.002,.026+footprint*4.,abs(edge-.48)));
                 float3 ridge=seams+.63*flakes+.41*m*pores;
@@ -337,7 +373,7 @@ Shader "Kagami/Landscape"
                     s.tint*=1.+micro*.76*powder;
                     s.slope+=micro*dust*.42;
                 }
-                float strength=1.-.37*stone-.16*_Ice;
+                float strength=(1.-.37*stone-.16*_Ice)*(1.-turf);
                 UNITY_BRANCH if(micro>.001)
                 {
                     kMinerals(s,cell,p+grit*.55+dust*.000095,720,seed+4321u,eye,sun,micro*strength,.997,frost,wet,footprint);
@@ -346,7 +382,7 @@ Shader "Kagami/Landscape"
                     kMinerals(s,cell,p+grit*.9+dust*.000089,164,seed+7523u,eye,sun,coarse*strength,
                         (.085+.36*seams.x)*(1.-.68*frost),frost,wet,footprint);
                 UNITY_BRANCH if(pebble>.001)
-                    kMinerals(s,cell,p+pores.yz*.0011*m+grit,39,seed+7919u,eye,sun,pebble*(1.-.65*_Ice),
+                    kMinerals(s,cell,p+pores.yz*.0011*m+grit,39,seed+7919u,eye,sun,pebble*(1.-.65*_Ice)*(1.-turf),
                         (.033+.23*smoothstep(.32,.87,seams.x))*(1.-.67*frost),frost,wet,footprint);
                 // Microfractures cut across the larger stones. Fade a frequency
                 // band before it falls below two pixels.
@@ -433,7 +469,12 @@ Shader "Kagami/Landscape"
             float3 U=q.x>max(q.y,q.z)?float3(0,0,1):float3(1,0,0);
             float3 B=q.y>=max(q.x,q.z)?float3(0,0,1):float3(0,1,0);
             float footprint=max(length(ddx(i.rel)),length(ddy(i.rel)));
-            KSkin skin=kDetail(origin,i.rel,n,V,L,footprint,dist,U,B,x.worldPos.y+5649.);
+            float verge=0.;
+            #if defined(KAGAMI_PATH)
+                verge=smoothstep(.66,.88,abs(x.uv_Field.x))*smoothstep(.91,1.04,o.Albedo.g/max(.001,o.Albedo.r))*
+                    (1.-smoothstep(3400.,3910.,x.worldPos.y+5649.));
+            #endif
+            KSkin skin=kDetail(origin,i.rel,n,V,L,footprint,dist,U,B,x.worldPos.y+5649.,verge);
             float3 bump=U*skin.slope.x+B*skin.slope.y;
             float3 N=normalize(n+bump-n*dot(bump,n));
             float3 ambient=max(0.,ShadeSH9(float4(N,1)));
@@ -445,7 +486,10 @@ Shader "Kagami/Landscape"
                 ambient=GammaToLinearSpace(ambient);
                 direct=GammaToLinearSpace(direct);
             #endif
-            float3 rgb=kLight(albedo,skin,N,V,L,ambient,direct*SHADOW_ATTENUATION(i)*smoothstep(-.08,.14,dot(n,L)),emission);
+            float ambientSun=distantSun(x.worldPos,L);
+            float shade=min(ambientSun,SHADOW_ATTENUATION(i));
+            float3 rgb=kLight(albedo,skin,N,V,L,ambient*(.82+.18*ambientSun),
+                direct*shade*smoothstep(-.08,.14,dot(n,L)),emission);
             #ifdef UNITY_COLORSPACE_GAMMA
                 rgb=LinearToGammaSpace(rgb);
             #endif

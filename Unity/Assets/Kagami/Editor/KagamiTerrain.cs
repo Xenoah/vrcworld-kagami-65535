@@ -183,7 +183,7 @@ public static class KagamiTerrain
     }
 
     // No scene recreation, no CP or pipeline edits, no asset deletion and no automatic save.
-    [MenuItem("Tools/Kagami/Apply M42 to current scene")]
+    [MenuItem("Tools/Kagami/Apply M43 to current scene")]
     public static void Upgrade()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)
@@ -199,16 +199,20 @@ public static class KagamiTerrain
             throw new InvalidOperationException("Open only the saved KAGAMI scene.");
         Undo.IncrementCurrentGroup();
         int group=Undo.GetCurrentGroup();
-        Undo.SetCurrentGroupName("Kagami M42");
+        Undo.SetCurrentGroupName("Kagami M43");
         try
         {
             int count=Install(root,true);
             int finishes=Refinish(scene);
 #if UNITY_EDITOR
-            KagamiLeaves.Install(root,scene.path.Substring(0,scene.path.LastIndexOf('/')),true);
+            var directory=scene.path.Substring(0,scene.path.LastIndexOf('/'));
+            KagamiLeaves.Install(root,directory,true);
+            KagamiMeadow.Install(root,directory,true);
+            KagamiObstacle.Install(root,directory,true);
+            KagamiSun.Install(root,directory,true);
 #endif
             Check(root);
-            Debug.Log("Kagami M42: added "+count+" terrain colliders and "+finishes+" shared finishes. Run Verify generated trail before saving.");
+            Debug.Log("Kagami M43: added "+count+" terrain colliders and "+finishes+" shared finishes. Run Verify generated trail before saving.");
             Undo.CollapseUndoOperations(group);
         }
         catch

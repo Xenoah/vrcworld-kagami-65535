@@ -30,6 +30,8 @@ public class KagamiAtlas : UdonSharpBehaviour
     public int[] sideCP;
     private int[] selected = new int[9];
     private int seen = -2;
+    private int visits = -1;
+    private float nextWarp;
     private float previousGrip = -1f;
     private Vector3 atOpen;
     private int atRung;
@@ -51,11 +53,13 @@ public class KagamiAtlas : UdonSharpBehaviour
     {
         int cp=selected[i]*4;
         Vector3 point=log.stations[cp].position;
-        bool canTravel=highest>=cp && cp!=i*4;
-        string state=highest<0 ? "LOADING" : cp==i*4 ? "HERE" : canTravel ? "OPEN" : "LOCKED";
+        bool canTravel=highest>=0 && cp!=i*4;
+        bool visited=(visits & (1<<selected[i]))!=0;
+        string state=highest<0 ? "LOADING" : cp==i*4 ? "HERE" :
+            cp<=highest ? "DONE" : visited ? "VISIT" : "NEW";
         destination[i].text=Code(i*4)+"  >  "+Code(cp)+"   "+Altitude(point.y+5648.88f)+" m   /   "+state;
         if (warpKeys!=null && i<warpKeys.Length && Utilities.IsValid(warpKeys[i]))
-            warpKeys[i]._Destination(cp,highest);
+            warpKeys[i]._Destination(cp,highest,visited);
         available[i].SetActive(canTravel);
         targetPins[i].localPosition=Pin(point,2.68f,-.043f);
         targetPins[i].gameObject.SetActive(cp!=i*4);
@@ -69,18 +73,34 @@ public class KagamiAtlas : UdonSharpBehaviour
     {
         VRCPlayerApi player=Networking.LocalPlayer;
         if (!Utilities.IsValid(player) || camp<0 || camp>8 || mode<7 || mode>10) return;
-        if (Vector3.Distance(at,player.GetPosition())>3.45f) return;
+        if (!(Vector3.Distance(at,player.GetPosition())<=3.45f)) return;
         if (mode==10) { _Toggle(); return; }
         if (mode==7 || mode==8) selected[camp]=(selected[camp]+(mode==7?8:1))%9;
-        if (mode==9 && selected[camp]!=camp && log._Travel(4*selected[camp])) CloseChart();
-        Sign(camp,log._Highest());
+        if (mode==9)
+        {
+            int target=selected[camp];
+            // Never queue a loading-screen input. Only the lit WARP key
+            // moves the player. Absorb a repeated press during relocation.
+            if (target==camp || Time.time<nextWarp || !available[camp].activeSelf ||
+                !log._Travel(4*target)) return;
+            nextWarp=Time.time+.35f;
+            CloseChart();
+            // Set up a return trip without taking it automatically.
+            selected[target]=camp;
+            visits=log._Visits();
+            for(int i=0;i<9;i++) Sign(i,seen);
+            return;
+        }
+        Sign(camp,seen);
     }
     public void _Pulse()
     {
         int highest=log._Highest();
-        if (seen!=highest)
+        int stops=log._Visits();
+        if (seen!=highest || visits!=stops)
         {
             seen=highest;
+            visits=stops;
             for (int i=0;i<9;i++) Sign(i,highest);
         }
         if (pocket.activeSelf)

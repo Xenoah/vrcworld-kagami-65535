@@ -56,9 +56,9 @@ for mode in ('base','path','shore','firn'):
                 """+body,stage,stage)
             if stage=='frag':
                 dump=sp.check_output(['spirv-dis',binary],text=True)
-                assert dump.count('OpImageSample')==(4 if mode=='path' else 3)
+                assert dump.count('OpImageSample')==(5 if mode=='path' else 4)
                 assert 'OpDPdx' in dump and 'OpDPdy' in dump and 'OpLoopMerge' in dump
-print('PASS 16 Landscape stage/variant combinations. 3 or 4 texture reads. Unity includes stubbed.')
+print('PASS 16 Landscape stage/variant combinations. 4 or 5 texture reads including static mountain shade. Unity includes stubbed.')
 if '--draw' not in sys.argv:sys.exit(0)
 import numpy as np,moderngl as gl
 from PIL import Image
@@ -84,6 +84,7 @@ void main() {
 """
 def shader_for(mode):
     test=body.replace('floor(_WorldSpaceCameraPos)','(floor(_WorldSpaceCameraPos)-float3(_testAnchor,0,0))')
+    test=test.replace('float _DawnWeight;', 'static const float _DawnWeight=0.;')
     test=test.replace('fixed4 _Color;', 'static const float4 _Color=float4(.21,.32,.37,1.);')
     test=test.replace('float _Scale;', 'static const float _Scale=.073;')
     test=test.replace('half _Ice, _Alpine, _Stone;',

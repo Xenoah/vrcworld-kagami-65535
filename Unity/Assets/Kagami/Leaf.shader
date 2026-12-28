@@ -11,6 +11,28 @@ Shader "Kagami/Leaf"
         Tags { "Queue"="AlphaTest" "RenderType"="TransparentCutout" "DisableBatching"="True" }
         Cull Off
         ZWrite On
+        CGINCLUDE
+        #include "UnityCG.cginc"
+            float _Wind,_Seed,_Translucence;
+            struct Vertex
+            {
+                float4 vertex:POSITION;
+                float3 normal:NORMAL;
+                float2 leaf:TEXCOORD0;
+                float2 phase:TEXCOORD1;
+                float4 pigment:COLOR;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            float3 Sway(inout Vertex v,float3 world)
+            {
+                float wave=dot(world.xz,float2(.53,.37))+.48*v.phase.y;
+                float gust=.58*sin(wave+_Time.y*1.7)+.24*sin(wave*2.47+_Time.y*3.13);
+                float ripple=sin(_Time.y*5.13+v.phase.y*23.+wave);
+                float3 offset=float3(gust,.11*ripple,.34*gust+.21*ripple)*(.019*_Wind*v.pigment.a);
+                v.vertex.xyz+=mul((float3x3)unity_WorldToObject,offset);
+                return offset;
+            }
+        ENDCG
         Pass
         {
             Tags { "LightMode"="ForwardBase" }
@@ -25,16 +47,6 @@ Shader "Kagami/Leaf"
             #include "Lighting.cginc"
             #include "AutoLight.cginc"
 
-            float _Wind,_Seed,_Translucence;
-            struct Vertex
-            {
-                float4 vertex:POSITION;
-                float3 normal:NORMAL;
-                float2 leaf:TEXCOORD0;
-                float2 phase:TEXCOORD1;
-                float4 pigment:COLOR;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
-            };
             struct Vary
             {
                 float4 pos:SV_POSITION;
@@ -53,11 +65,7 @@ Shader "Kagami/Leaf"
                 UNITY_INITIALIZE_OUTPUT(Vary,o);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 float3 world=mul(unity_ObjectToWorld,v.vertex).xyz;
-                float wave=dot(world.xz,float2(.53,.37))+.48*v.phase.y;
-                float gust=.58*sin(wave+_Time.y*1.7)+.24*sin(wave*2.47+_Time.y*3.13);
-                float ripple=sin(_Time.y*5.13+v.phase.y*23.+wave);
-                float3 offset=float3(gust,.11*ripple,.34*gust+.21*ripple)*(.019*_Wind*v.pigment.a);
-                v.vertex.xyz+=mul((float3x3)unity_WorldToObject,offset);
+                float3 offset=Sway(v,world);
                 o.pos=UnityObjectToClipPos(v.vertex);
                 o.view=_WorldSpaceCameraPos-world-offset;
                 o.uv=float4(v.leaf,v.phase);
@@ -139,6 +147,39 @@ Shader "Kagami/Leaf"
                 half4 result=half4(c,1);
                 UNITY_APPLY_FOG(i.fogCoord,result);
                 return result;
+            }
+            ENDCG
+        }
+        // The low LOD is excluded by the renderer. Use the bent blade
+        // silhouette at short range without tracing sub-pixel serrations.
+        Pass
+        {
+            Tags { "LightMode"="ShadowCaster" }
+            CGPROGRAM
+            #pragma target 3.5
+            #pragma vertex cast
+            #pragma fragment shadow
+            #pragma multi_compile_shadowcaster
+            #pragma multi_compile_instancing
+            struct Depth
+            {
+                V2F_SHADOW_CASTER;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+            Depth cast(Vertex v)
+            {
+                Depth o;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_INITIALIZE_OUTPUT(Depth,o);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                float3 world=mul(unity_ObjectToWorld,v.vertex).xyz;
+                Sway(v,world);
+                TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
+                return o;
+            }
+            float4 shadow(Depth i):SV_Target
+            {
+                SHADOW_CASTER_FRAGMENT(i)
             }
             ENDCG
         }
