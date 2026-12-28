@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory(prefix='Kagami-Import-') as temp:
             p.write_bytes(data)
         assert z.read('README.md')==(root/'README.md').read_bytes()
     scripts=sorted(stage.glob('Assets/Kagami/**/*.cs'))
-    assert len(scripts)==19
+    assert len(scripts)==20
     assert (stage/'Assets/Kagami/Editor/KagamiProgramAssets.cs') in scripts
     print('PASS',len(files),'verified import files and',len(scripts),'C# sources in a fresh Assets folder.',flush=True)
     exe=stage/'Layout.exe'

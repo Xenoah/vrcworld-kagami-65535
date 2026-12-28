@@ -25,6 +25,7 @@ public static class KagamiAudit
     }
     public static void CheckBindings()
     {
+        KagamiTerrain.Check(SceneManager.GetActiveScene().GetRootGameObjects().Single(o=>o.name=="01   Relief + walkway").transform);
         var desc=All<VRCSceneDescriptor>().Single();
         Require(desc.spawns.Length==1 && desc.spawns[0].name=="CP00" && desc.spawnRadius==0 &&
                 Mathf.Abs(desc.RespawnHeightY+3300)<.01f,"entry point");
@@ -310,6 +311,7 @@ public static class KagamiAudit
         var labs=All<KagamiInstrument>();
         var floors=All<MeshCollider>().Where(x=>x.name.StartsWith("Deck_")).OrderBy(x=>x.name).ToArray();
         Physics.SyncTransforms();
+        int terrainProbes=KagamiTerrain.Probe();
         int arrivals=ArrivalProbes(log);
         Vector3 left=Vector3.zero,right=Vector3.zero;
         int hits=0,clearance=0;
@@ -420,7 +422,7 @@ public static class KagamiAudit
                 }
             }
         }
-        Debug.Log("Kagami geometry pass: "+arrivals+" arrival probes, "+clearance+" clearance checks, "+controlRays+" interaction rays, "+paths+" side path checks, "+spurHits+" lookout rays, "+hits+" PhysX rays, 31 seams, 33 gates, 9 exhibits. Test the player and networking in Build & Test.");
+        Debug.Log("Kagami geometry pass: "+terrainProbes+" terrain rays, "+arrivals+" arrival probes, "+clearance+" clearance checks, "+controlRays+" interaction rays, "+paths+" side path checks, "+spurHits+" lookout rays, "+hits+" PhysX rays, 31 seams, 33 gates, 9 exhibits. Test the player and networking in Build & Test.");
     }
 
     public static void GenerateAndVerify()

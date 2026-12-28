@@ -1633,7 +1633,26 @@ public class SceneTest
         using(var file=new StreamWriter(args[0]+"/arrivals.tsv"))
             foreach(var t in log.stations.Concat(log.landings))
                 file.WriteLine(t.name+"\t"+t.position+"\t"+t.forward);
-        var floors=All<MeshCollider>();
+        var surfaces=All<MeshCollider>();
+        var banks=surfaces.Where(m=>KagamiTerrain.Solid(m.name)).ToArray();
+        Assert(surfaces.Length==115 && banks.Length==76 &&
+            banks.All(c=>c.enabled && !c.isTrigger && !c.convex && c.gameObject.activeInHierarchy &&
+                c.sharedMesh==c.GetComponent<MeshFilter>().sharedMesh),"near terrain colliders");
+        Assert(banks.Sum(m=>m.sharedMesh.triangles.Length/3)==895016,"near terrain triangle count");
+        // Exercise migration of a generated M39 scene, refusing incompatible
+        // user colliders and then checking reapplication makes no duplicates.
+        foreach(var c in banks) UnityEngine.Object.DestroyImmediate(c);
+        var conflict=banks.Last().gameObject.AddComponent<BoxCollider>();
+        bool refused=false;
+        try { KagamiTerrain.Upgrade(); } catch(InvalidOperationException) { refused=true; }
+        Assert(refused && All<MeshCollider>().Length==39,"preflight foreign collider");
+        UnityEngine.Object.DestroyImmediate(conflict);
+        KagamiTerrain.Upgrade();
+        KagamiTerrain.Upgrade();
+        KagamiAudit.CheckBindings();
+        Assert(All<MeshCollider>().Length==115,"migration idempotent");
+        Console.WriteLine("PASS 76 near terrain colliders, existing scene upgrade twice, incompatible collider retained.");
+        var floors=All<MeshCollider>().Where(m=>!KagamiTerrain.Solid(m.name)).ToArray();
         Assert(floors.Count(m=>m.sharedMesh.name.StartsWith("Deck_"))==32,"solid decks");
         Assert(floors.Length==39 && new[]{"11","14","25"}.All(k=>floors.Count(m=>m.sharedMesh.name.StartsWith("Byway"+k+"_"))==1),"solid forks");
         Assert(floors.Count(m=>m.sharedMesh.name.StartsWith("Pass"))==4,"ladder approaches");

@@ -40,7 +40,7 @@ def write(z,name,payload):
     info.external_attr=0o100644<<16
     z.writestr(info,payload,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
 assert 'Assets/Kagami/Editor/KagamiProgramAssets.cs' in manifest
-assert len(manifest)==44
+assert len(manifest)==45
 with zipfile.ZipFile(bundle,'w') as z:
     for key in manifest:write(z,key,(root/'Unity'/key).read_bytes())
     write(z,'README.md',(root/'README.md').read_bytes())

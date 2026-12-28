@@ -346,6 +346,7 @@ public static partial class KagamiLayout
         IceBands(geo,"CP16 Seracs",towers,339f);
         IceBands(geo,"CP16 Fragments",chips,177f);
         ObjectBands(geo);
+        KagamiTerrain.Install(geo,false);
         var rows=File.ReadAllLines(Source+"Stations.csv");
         if (rows.Length!=34) throw new InvalidDataException();
         var pts=new Transform[33];
