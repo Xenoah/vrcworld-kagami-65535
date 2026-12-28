@@ -1,5 +1,5 @@
 """Regenerate the 6553.5 m trail (progress revision 3) and validate the exported Unity input."""
-import hashlib
+import hashlib,os
 import subprocess
 import shutil
 import sys
@@ -46,3 +46,5 @@ subprocess.run([sys.executable, str(ROOT/'Tools/gravel.py')],check=True)
 subprocess.run([sys.executable, str(ROOT/'Tools/bough.py')],check=True)
 subprocess.run([sys.executable, str(ROOT/'Tools/sedge.py')],check=True)
 subprocess.run([sys.executable, str(ROOT/'Tools/firn.py')],check=True)
+subprocess.run([os.environ.get('BLENDER','blender'),'-b','--factory-startup','--disable-autoexec',
+                '--python-exit-code','1','-P',str(ROOT/'Tools/lake.py')],check=True)

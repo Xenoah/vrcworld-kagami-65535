@@ -37,19 +37,78 @@ public static class KagamiTerrain
         return parts;
     }
 
+    static Renderer Lake(Transform root)
+    {
+        var renderer=root.GetComponentsInChildren<MeshRenderer>(true).Single(x=>x.name=="Lake");
+        var m=renderer.sharedMaterial;
+        if(!m || !m.shader || m.shader.name!="Kagami/AlpineWater" || m.GetFloat("_Falls")!=0 ||
+           !m.HasProperty("_LakeReady"))
+            throw new InvalidOperationException("Expected the CP00 AlpineWater material and M40 shader.");
+        return renderer;
+    }
+
+    static void CheckWater(Material m)
+    {
+        var view=m.GetTexture("_LakeView") as Texture2D;
+        var field=m.GetTexture("_LakeField") as Texture2D;
+        if(m.GetFloat("_LakeReady")!=1 || !view || !field || view.width!=2048 ||
+           view.height!=512 || field.width!=512 || field.height!=512 ||
+           view.wrapMode!=TextureWrapMode.Repeat || field.wrapMode!=TextureWrapMode.Repeat)
+            throw new InvalidOperationException("Check the M40 lake textures.");
+    }
+
+    static Texture2D Data(string name,int width)
+    {
+        byte[] pixels=System.IO.File.ReadAllBytes("Assets/Kagami/Editor/"+name+".bytes");
+        if(pixels.Length!=width*512*4)throw new InvalidOperationException("Bad "+name+" data.");
+        var texture=new Texture2D(width,512,TextureFormat.RGBA32,true,true);
+        texture.name=name;
+        texture.filterMode=FilterMode.Trilinear;
+        texture.wrapMode=TextureWrapMode.Repeat;
+        texture.anisoLevel=2;
+        texture.SetPixelData<byte>(pixels,0);
+        texture.Apply(true,false);
+        return texture;
+    }
+
+    static void InstallWater(Transform root,bool undo)
+    {
+        var lake=Lake(root);
+        var old=lake.sharedMaterial;
+        if(old.GetFloat("_LakeReady")==1) { CheckWater(old);return; }
+        // The old material may also be used by another scene. Leave it intact.
+        var path=AssetDatabase.GetAssetPath(old);
+        if(!path.StartsWith("Assets/") || !path.EndsWith(".mat"))
+            throw new InvalidOperationException("Expected a saved lake material in Assets.");
+        path=AssetDatabase.GenerateUniqueAssetPath(path.Substring(0,path.LastIndexOf('/')+1)+"LakeM40.mat");
+        var view=Data("LakeView",2048);
+        var field=Data("LakeField",512);
+        var mat=new Material(old);
+        mat.SetTexture("_LakeView",view);
+        mat.SetTexture("_LakeField",field);
+        mat.SetFloat("_LakeReady",1);
+        mat.SetFloat("_Breeze",1);
+        CheckWater(mat);
+        string dir=path.Substring(0,path.LastIndexOf('/')+1);
+        AssetDatabase.CreateAsset(view,AssetDatabase.GenerateUniqueAssetPath(dir+"LakeView.asset"));
+        AssetDatabase.CreateAsset(field,AssetDatabase.GenerateUniqueAssetPath(dir+"LakeField.asset"));
+        AssetDatabase.CreateAsset(mat,path);
+        if(undo)Undo.RecordObject(lake,"Use CP00 lake capture");
+        lake.sharedMaterial=mat;
+    }
+
     internal static int Install(Transform root,bool undo)
     {
         var parts=FindGround(root);
+        InstallWater(root,undo);
         int added=0;
         foreach(var f in parts)
         {
             if(f.GetComponent<MeshCollider>())continue;
             MeshCollider c;
-#if UNITY_EDITOR
             if(undo)c=Undo.AddComponent<MeshCollider>(f.gameObject);
             else
-#endif
-            c=f.gameObject.AddComponent<MeshCollider>();
+                c=f.gameObject.AddComponent<MeshCollider>();
             c.sharedMesh=f.sharedMesh;
             added++;
         }
@@ -58,6 +117,7 @@ public static class KagamiTerrain
 
     internal static void Check(Transform root)
     {
+        CheckWater(Lake(root).sharedMaterial);
         foreach(var f in FindGround(root))
             if(!f.GetComponent<MeshCollider>())
                 throw new InvalidOperationException("Missing ground: "+f.name);
@@ -81,7 +141,6 @@ public static class KagamiTerrain
             Vector3.Distance(log.stations[0].position,new Vector3(-73.06925f,-3199.88f,-6214.9914f))>.01f ||
             Mathf.Abs(log.stations[32].position.y-904.62f)>.01f)
             throw new InvalidOperationException("Select the existing KAGAMI 65535 route 3 scene.");
-#if UNITY_EDITOR
         if(SceneManager.sceneCount!=1 || string.IsNullOrEmpty(scene.path))
             throw new InvalidOperationException("Open only the saved KAGAMI scene.");
         Undo.IncrementCurrentGroup();
@@ -89,11 +148,9 @@ public static class KagamiTerrain
         Undo.SetCurrentGroupName("Kagami M40");
         try
         {
-#endif
             int count=Install(root,true);
             Check(root);
             Debug.Log("Kagami M40: added "+count+" terrain colliders. Run Verify generated trail before saving.");
-#if UNITY_EDITOR
             Undo.CollapseUndoOperations(group);
         }
         catch
@@ -101,7 +158,6 @@ public static class KagamiTerrain
             Undo.RevertAllDownToGroup(group);
             throw;
         }
-#endif
     }
 
     // Sample triangle interiors along both sides. Raycast the named collider so

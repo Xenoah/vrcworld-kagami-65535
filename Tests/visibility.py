@@ -38,5 +38,5 @@ for family in ['Ridge','Skirt','Flora']:
         amounts.append(sum(k for name,(_,k) in source.items() if name.startswith(tier+family)))
     assert amounts[0]>amounts[1]>amounts[2]
     print(family,amounts)
-print('32 road edges x 2 sides x 3 levels match. No secondary collision geometry.')
+print('32 road edges x 2 sides x 3 levels match. Level-of-detail mesh edges checked independently of collision.')
 

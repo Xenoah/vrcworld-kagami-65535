@@ -55,10 +55,13 @@ def main():
     run('needles',python,'Tests/needles.py')
     run('massif',python,'Tests/massif.py')
     run('alignment',python,'Tests/alignment.py')
+    if args.shader:run('lake',python,'Tests/lake_shader.py')
     if args.shader:run('shader',python,'Tests/terrain_shader.py')
     if args.shader:run('relief-shader',python,'Tests/relief_shader.py')
     if args.sdk:run('sdk',python,'Tests/sdk_surface.py',*[p.resolve() for p in args.sdk])
     if args.study:
+        run('terrain-support',os.environ.get('BLENDER','blender'),'-b','--factory-startup','--disable-autoexec',
+            '--python-exit-code','1','-P',root/'Tests/terrain_support.py')
         run('waymarks',os.environ.get('BLENDER','blender'),'-b','--factory-startup','--disable-autoexec','-t','2',
             '--python-exit-code','1','-P',root/'Tests/waymarks.py')
         run('mouths',os.environ.get('BLENDER','blender'),'-b','--factory-startup','--disable-autoexec','-t','2',

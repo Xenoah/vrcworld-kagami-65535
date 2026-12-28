@@ -1,4 +1,17 @@
 # 鏡岳自然技術公園　KAGAMI 65535　山頂 6,553.5 m
+## M40　登山道の路肩と鏡湖
+
+**既存の M39b を更新する場合**　再生を止め、現在のシーンを保存してプロジェクトのバックアップを取ります。差分 ZIP の `Assets` を Worlds プロジェクトに重ねます。Unity が作成済みの `.meta` は残します。前回使った `Kagami.unity` だけを開き、コンパイル終了後に **Tools > Kagami > Apply M40 to current scene** を実行します。続けて **Verify generated trail** を実行し、結果を確認してシーンを保存します。ワールド ID、CP、ポータル、進捗キー、ジャンプ設定はそのままです。シーン再生成や公開は行いません。M39 初版の場合は先に M39b のジャンプ修正も適用してください。
+
+**新規導入**　M40 の Worlds 一式を展開し、従来の Prepare Udon Programs、UdonSharp コンパイル、Create new trail study、Verify generated trail の順で進めます。この場合、路肩と湖は作成時に組み込み済みです。
+
+- 本線の法面 32 枚、分岐の土手 3 枚、梯子への道の法面 2 枚、山腹 39 枚に、近景と同じメッシュを使う静的な当たり判定を追加します。合計 76 枚、895,016 三角形です。中景・遠景を二重に判定しません。急な崖やクレバスには見えない床を設けていません。急斜面では滑落し得るため、落下時の復帰機能も維持しています。
+- 鏡湖の反射は桟橋の水面から既存の山や島、樹木に向けて計算したパノラマを使います。風による波、フレネル反射、朝日のきらめき、水深による色の吸収、屈折して見える砂利と集光模様を重ねます。動く人や動的な物体の鏡像は含まず、遠くの視点では視差が近似になります。湖底は岩から計算した深さと人工の浅瀬を組み合わせた表現です。湖に水上歩行用の床は追加しません。
+- 更新は鏡湖の元のマテリアルを残し、専用のテクスチャ 2 枚とマテリアルを作ります。テクスチャはミップ込み約 6.67 MiB です。Undo でシーンの割り当てを戻しても新規アセットは残ります。差分適用済みのシーンで再実行しても判定とマテリアルは増えません。CP04 の滝は専用の流れを維持します。
+- ソースからの生成には Blender 4.3 と Python 環境を使います。`python Tools/build.py` の最後に `Tools/lake.py` を実行します。既存データから湖だけを作る場合は `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P Tools/lake.py` です。配布用 ZIP は `python Tools/package.py` で作成します。
+- `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P Tests/terrain_support.py` は静的な三角形の検査です。`python Tests/lake_shader.py` は glslangValidator と SPIR-V Tools で水面の計算部分を検査します。任意の `--draw` は spirv-cross、ModernGL、EGL、Pillow を使い、水面の同じ計算部分と簡易的な背景描画で画像を出します。Unity のレンダーとは異なります。さらに `--clip` を付けると FFmpeg で 5 秒の無音プレビューを作ります。
+- **要実機確認**　Unity 2022.3.22f1 の Verify generated trail と Windows 版 SDK Build & Test で、路肩が入山口から山頂まで両側で地面と一致するか、CP11・14・25 の分岐の出入り、CP17 の橋の隙間と CP19 の梯子の着地、復帰とジャンプを確認します。桟橋と左右の岸を両眼で見てちらつきや破綻を調べ、PhysX の調理時間、ビルドサイズ、メモリ、フレーム時間の差を測定します。クラウドの模擬試験だけでは実機の負荷や動作は確定できません。
+
 ## M39b　ジャンプ修正
 
 鏡岳ではシーン記述子を直接作成します。[VRChat公式の移動設定](https://creators.vrchat.com/worlds/udon/players/player-forces/)に従い、入場時とリスポーン時に本人のジャンプ力が 0 以下なら標準プレハブと同じ 3 に設定します。既存の正の値を保ち、移動速度や重力は変更しません。

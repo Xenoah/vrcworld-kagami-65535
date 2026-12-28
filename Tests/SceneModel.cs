@@ -235,12 +235,12 @@ namespace UnityEngine
     public enum FilterMode {Trilinear}
     public class Texture2D:Object
     {
-        public string name;public int anisoLevel;
+        public string name;public int anisoLevel,width,height;
         public TextureWrapMode wrapMode;
         public FilterMode filterMode;
         public byte[] uploaded;
         readonly int length;
-        public Texture2D(int w,int h,TextureFormat type,bool mipmap,bool linear){length=w*h*4;}
+        public Texture2D(int w,int h,TextureFormat type,bool mipmap,bool linear){length=w*h*4;width=w;height=h;}
         bool supplied;
         public static int generated;
         public void SetPixelData<T>(T[] data,int level) where T:struct
@@ -260,13 +260,21 @@ namespace UnityEngine
         public int renderQueue;public Color color;public Shader shader;
         HashSet<string> keywords=new HashSet<string>();
         public Material(Shader s){shader=s;}
+        public Material(Material other)
+        {
+            shader=other.shader;color=other.color;
+            foreach(var kv in other.values)values[kv.Key]=kv.Value;
+            foreach(var kv in other.maps)maps[kv.Key]=kv.Value;
+        }
+        public bool HasProperty(string key){return key=="_LakeReady" && shader.name=="Kagami/AlpineWater";}
+        public Texture2D GetTexture(string key){return maps.ContainsKey(key)?maps[key]:null;}
         public void EnableKeyword(string name){keywords.Add(name);}
         public bool IsKeywordEnabled(string name){return keywords.Contains(name);}
         public Dictionary<string,Texture2D> maps=new Dictionary<string,Texture2D>();
         public void SetTexture(string key,Texture2D data){if(!data)throw new Exception(key);maps[key]=data;}
         readonly Dictionary<string,float> values=new Dictionary<string,float>();
         public void SetFloat(string x,float f){values[x]=f;}
-        public float GetFloat(string x){return values[x];}
+        public float GetFloat(string x){return x=="_LakeReady" && !values.ContainsKey(x)?0f:values[x];}
         public void SetVector(string x,Vector4 v){}
         public void SetColor(string x,Color c){}
     }
@@ -292,7 +300,7 @@ namespace UnityEngine
     }
     public enum TextAlignment {Center}
     public enum TextAnchor {MiddleCenter}
-    public class Font {public Material material=new Material(null);}
+    public class Font {public Material material=new Material((Shader)null);}
     public static class Resources
     {
         public static T Load<T>(string n) where T:class,new(){return n=="TMP Settings"?new T():null;}
@@ -330,9 +338,10 @@ namespace UnityEngine.SceneManagement
 {
     public class Scene
     {
+        public string path="Assets/KagamiStudy/Kagami.unity";
         public GameObject[] GetRootGameObjects(){return GameObject.objects.Where(go=>!go.transform.parent).ToArray();}
     }
-    public static class SceneManager { public static Scene GetActiveScene(){return new Scene();} }
+    public static class SceneManager { public static int sceneCount=1; public static Scene GetActiveScene(){return new Scene();} }
 }
 namespace VRC.SDK3.Components
 {
@@ -354,6 +363,16 @@ namespace UnityEditor
     }
     public class MenuItem:Attribute {public MenuItem(string n){}}
     public static class EditorApplication {public static bool isPlayingOrWillChangePlaymode,isCompiling;}
+    public static class Undo
+    {
+        public static void RecordObject(object o,string what){}
+        public static T AddComponent<T>(GameObject o) where T:Component,new(){return o.AddComponent<T>();}
+        public static int GetCurrentGroup(){return 0;}
+        public static void IncrementCurrentGroup(){}
+        public static void SetCurrentGroupName(string name){}
+        public static void CollapseUndoOperations(int g){}
+        public static void RevertAllDownToGroup(int g){}
+    }
     public static class EditorUtility {public static void SetDirty(object asset){}}
     public static class AssetDatabase
     {
@@ -365,7 +384,15 @@ namespace UnityEditor
         public static bool IsValidFolder(string path){return folders.Contains(path);}
         public static string GenerateUniqueAssetPath(string path)
         {
-            if(paths.Contains(path))throw new Exception("duplicate asset "+path);
+            if(paths.Contains(path))
+            {
+                string ext=Path.GetExtension(path);
+                for(int n=1;n<20;n++) {
+                    string alt=path.Substring(0,path.Length-ext.Length)+" "+n+ext;
+                    if(!paths.Contains(alt))return alt;
+                }
+                throw new Exception("duplicate asset "+path);
+            }
             return path;
         }
         public static void Refresh(){}
@@ -386,10 +413,14 @@ namespace UnityEditor
             return File.Exists(path)?new T():null;
         }
         public static HashSet<string> paths=new HashSet<string>();
+        public static string GetAssetPath(object o)
+        {
+            return registry.Single(kv=>kv.Value==o).Key;
+        }
         public static void CreateAsset(object o,string path)
         {
             if(o==null||!paths.Add(path))throw new Exception(path);
-            if(o is UdonSharpProgramAsset)registry.Add(path,o);
+            if(o is UdonSharpProgramAsset || o is Material)registry.Add(path,o);
         }
         public static void SaveAssets(){}
     }
@@ -1497,7 +1528,16 @@ public class SceneTest
         KagamiLayout.Create();
         KagamiAudit.CheckBindings();
         CheckImportGuards();CheckMeshWidths();
-        Assert(Texture2D.generated==6,"shared terrain data");
+        Assert(Texture2D.generated==8,"shared terrain and lake data");
+        var lake=All<MeshRenderer>().Single(x=>x.name=="Lake");
+        var freshLake=lake.sharedMaterial;
+        Assert(freshLake.GetTexture("_LakeView").uploaded.SequenceEqual(File.ReadAllBytes("Assets/Kagami/Editor/LakeView.bytes")) &&
+            freshLake.GetTexture("_LakeField").uploaded.SequenceEqual(File.ReadAllBytes("Assets/Kagami/Editor/LakeField.bytes")) &&
+            freshLake.GetFloat("_LakeReady")==1 && freshLake.GetFloat("_Breeze")==1 && freshLake.GetFloat("_Falls")==0,
+            "CP00 radiance and bed");
+        Assert(All<MeshRenderer>().Where(x=>x.name.StartsWith("Falls_") && x.sharedMaterial.shader.name=="Kagami/AlpineWater")
+            .Count(x=>x.sharedMaterial.GetFloat("_Falls")==1 && x.sharedMaterial.GetTexture("_LakeView")==null)==4,
+            "Keep CP04 cascade materials separate");
         var heath=All<MeshRenderer>().Where(r=>r.name.EndsWith("_BFA153")).ToArray();
         Assert(heath.Length==5 && heath.Select(r=>r.sharedMaterial).Distinct().Count()==1,"sedge grouping");
         int clumps=0;
@@ -1642,13 +1682,23 @@ public class SceneTest
         // Exercise migration of a generated M39 scene, refusing incompatible
         // user colliders and then checking reapplication makes no duplicates.
         foreach(var c in banks) UnityEngine.Object.DestroyImmediate(c);
+        var priorLake=new Material(freshLake.shader);
+        priorLake.SetFloat("_Falls",0);
+        UnityEditor.AssetDatabase.CreateAsset(priorLake,"Assets/KagamiStudy/PreviousWater.mat");
+        lake.sharedMaterial=priorLake;
         var conflict=banks.Last().gameObject.AddComponent<BoxCollider>();
         bool refused=false;
         try { KagamiTerrain.Upgrade(); } catch(InvalidOperationException) { refused=true; }
         Assert(refused && All<MeshCollider>().Length==39,"preflight foreign collider");
         UnityEngine.Object.DestroyImmediate(conflict);
+        Assert(lake.sharedMaterial==priorLake,"conflict left existing material intact");
         KagamiTerrain.Upgrade();
+        var replacement=lake.sharedMaterial;
         KagamiTerrain.Upgrade();
+        Assert(lake.sharedMaterial==replacement && replacement!=priorLake && priorLake.GetTexture("_LakeView")==null &&
+               replacement.GetTexture("_LakeField").uploaded.SequenceEqual(freshLake.GetTexture("_LakeField").uploaded) &&
+               replacement.GetTexture("_LakeView").uploaded.SequenceEqual(freshLake.GetTexture("_LakeView").uploaded) &&
+               Texture2D.generated==10,"lake upgrade exactly once");
         KagamiAudit.CheckBindings();
         Assert(All<MeshCollider>().Length==115,"migration idempotent");
         Console.WriteLine("PASS 76 near terrain colliders, existing scene upgrade twice, incompatible collider retained.");

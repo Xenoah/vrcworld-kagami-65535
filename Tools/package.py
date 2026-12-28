@@ -7,6 +7,10 @@ out.mkdir(exist_ok=True)
 src=root/'Unity/Assets/Kagami'
 bundle=out/'Kagami-Worlds-Import.zip'
 paths=[*src.glob('*.cs'),*src.glob('*.shader'),*src.glob('Editor/*.cs'),src/'Editor/Park.bytes',src/'Editor/Views.bytes',src/'Editor/Strata.bytes',src/'Editor/Gravel.bytes',src/'Editor/Bough.bytes',src/'Editor/Sedge.bytes',src/'Editor/Firn.bytes',src/'Editor/Atlas.bytes',src/'Editor/Stations.csv',*src.glob('Sound/*.wav')]
+for name,width in [('LakeView',2048),('LakeField',512)]:
+    p=src/'Editor'/(name+'.bytes')
+    assert p.stat().st_size==width*512*4
+    paths.append(p)
 assert len(list(src.glob('Sound/*.wav')))==8
 assert (src/'Editor/Atlas.bytes').stat().st_size==2048*1024*4
 assert (src/'Editor/Strata.bytes').stat().st_size==512*512*4
@@ -40,7 +44,7 @@ def write(z,name,payload):
     info.external_attr=0o100644<<16
     z.writestr(info,payload,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
 assert 'Assets/Kagami/Editor/KagamiProgramAssets.cs' in manifest
-assert len(manifest)==45
+assert len(manifest)==47
 with zipfile.ZipFile(bundle,'w') as z:
     for key in manifest:write(z,key,(root/'Unity'/key).read_bytes())
     write(z,'README.md',(root/'README.md').read_bytes())
@@ -50,3 +54,19 @@ with zipfile.ZipFile(bundle) as z:
     for key,digest in manifest.items():assert sha(z.read(key))==digest
 print(len(names),'meshes',tris,'triangles')
 print(bundle.name,bundle.stat().st_size,'bytes',sha(bundle.read_bytes()))
+
+
+# Only generated-scene migration, generator hook, verification, shader and data.
+# Preserve existing .meta files and all behavioural programs, including M39b.
+changes=['AlpineWater.shader','Editor/KagamiTerrain.cs','Editor/KagamiLayout.cs',
+         'Editor/KagamiAudit.cs','Editor/LakeView.bytes','Editor/LakeField.bytes']
+patch=out/'Kagami-M39b-to-M40.zip'
+subset={'Assets/Kagami/'+k:manifest['Assets/Kagami/'+k] for k in changes}
+with zipfile.ZipFile(patch,'w') as z:
+    for key in subset:write(z,key,(root/'Unity'/key).read_bytes())
+    write(z,'M40.md',('## M40'+(root/'README.md').read_text().split('## M40',1)[1].split('## M39b',1)[0]).encode())
+    write(z,'SHA256.json',json.dumps(subset,indent=2).encode())
+with zipfile.ZipFile(patch) as z:
+    assert z.testzip() is None and len(z.namelist())==8
+    for key,digest in subset.items():assert sha(z.read(key))==digest
+print(patch.name,patch.stat().st_size,'bytes',sha(patch.read_bytes()))
