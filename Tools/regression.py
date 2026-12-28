@@ -57,6 +57,9 @@ def main():
     run('alignment',python,'Tests/alignment.py')
     if args.shader:run('lake',python,'Tests/lake_shader.py')
     if args.shader:run('shader',python,'Tests/terrain_shader.py')
+    if args.shader:run('grains',python,'Tests/grains.py')
+    if args.shader:run('workshop',python,'Tests/workshop_shader.py')
+    if args.shader:run('foliage',python,'Tests/foliage_shader.py')
     if args.shader:run('relief-shader',python,'Tests/relief_shader.py')
     if args.sdk:run('sdk',python,'Tests/sdk_surface.py',*[p.resolve() for p in args.sdk])
     if args.study:

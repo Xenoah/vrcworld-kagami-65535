@@ -7,6 +7,60 @@ using UnityEngine.SceneManagement;
 
 public static class KagamiTerrain
 {
+    // Keep one shared material per generated paint swatch. Existing scenes
+    // may share their original Standard materials, so never edit them in place.
+    internal static Material Finish(string hex,Color color)
+    {
+        var shader=Shader.Find("Kagami/Workshop");
+        if(!shader)throw new InvalidOperationException("Missing Kagami/Workshop shader.");
+        var m=new Material(shader);
+        m.color=color;
+        int finish=0;
+        switch(hex)
+        {
+            case "9B6245": case "AC7953": case "A26B48": case "B27D55": case "955B3D":
+            case "884932": case "9B6847": case "54422B": case "9D7047":
+                finish=1;break;
+            case "384853": case "CA873D": case "FFCC7B": case "A5F1FA": case "CFDEE4":
+            case "4A5555": case "FFD276":
+                finish=2;break;
+            case "ECD6A7": case "FA7E25": case "FF691D":
+                finish=3;break;
+            case "283A43":
+                finish=4;break;
+        }
+        m.SetFloat("_Finish",finish);
+        m.SetFloat("_Metallic",finish==2 ? .80f : 0f);
+        m.SetFloat("_Glossiness",finish==1 ? .31f:finish==2 ? .62f:finish==3 ? .18f:finish==4 ? .26f:.35f);
+        return m;
+    }
+
+    static int Refinish(Scene scene)
+    {
+        var folder=scene.path.Substring(0,scene.path.LastIndexOf('/')+1);
+        var prefix=folder+"Stone";
+        var paints=new System.Collections.Generic.Dictionary<Material,Material>();
+        foreach(var r in scene.GetRootGameObjects().SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>(true)))
+        {
+            var old=r.sharedMaterial;
+            if(!old || !old.shader || old.shader.name!="Standard")continue;
+            var path=AssetDatabase.GetAssetPath(old);
+            if(!path.StartsWith(prefix,StringComparison.Ordinal) || !path.EndsWith(".mat") ||
+               path.Length!=prefix.Length+10)continue;
+            string hex=path.Substring(prefix.Length,6);
+            if(hex.Any(c=>"0123456789ABCDEF".IndexOf(c)<0))continue;
+            if(!paints.TryGetValue(old,out var fresh))
+            {
+                fresh=Finish(hex,old.color);
+                AssetDatabase.CreateAsset(fresh,AssetDatabase.GenerateUniqueAssetPath(folder+"Finish"+hex+".mat"));
+                paints.Add(old,fresh);
+            }
+            Undo.RecordObject(r,"Kagami materials");
+            r.sharedMaterial=fresh;
+        }
+        return paints.Count;
+    }
+
     internal static bool Solid(string id)
     {
         return id.StartsWith("Skirt",StringComparison.Ordinal) ||
@@ -129,7 +183,7 @@ public static class KagamiTerrain
     }
 
     // No scene recreation, no CP or pipeline edits, no asset deletion and no automatic save.
-    [MenuItem("Tools/Kagami/Apply M40 to current scene")]
+    [MenuItem("Tools/Kagami/Apply M41 to current scene")]
     public static void Upgrade()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)
@@ -145,12 +199,13 @@ public static class KagamiTerrain
             throw new InvalidOperationException("Open only the saved KAGAMI scene.");
         Undo.IncrementCurrentGroup();
         int group=Undo.GetCurrentGroup();
-        Undo.SetCurrentGroupName("Kagami M40");
+        Undo.SetCurrentGroupName("Kagami M41");
         try
         {
             int count=Install(root,true);
+            int finishes=Refinish(scene);
             Check(root);
-            Debug.Log("Kagami M40: added "+count+" terrain colliders. Run Verify generated trail before saving.");
+            Debug.Log("Kagami M41: added "+count+" terrain colliders and "+finishes+" shared finishes. Run Verify generated trail before saving.");
             Undo.CollapseUndoOperations(group);
         }
         catch

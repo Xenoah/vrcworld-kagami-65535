@@ -60,6 +60,95 @@ Shader "Kagami/AlpineWater"
                 uv.y=clamp(uv.y,pad,1-pad);
                 return tex2Dgrad(_LakeView,uv,dx,dy);
             }
+            // World-locked cells. Mix the integer coordinates, never tile the
+            // seed over a UV rectangle. Use only 24 bits for float conversion.
+            uint waterSeed(int2 cell)
+            {
+                uint n=(uint)cell.x*0x8da6b343u ^ (uint)cell.y*0xd8163841u;
+                n=(n^(n>>16))*0x7feb352du;
+                n=(n^(n>>15))*0x846ca68bu;
+                return n^(n>>16);
+            }
+            float streamNoise(float2 p)
+            {
+                int2 c=(int2)floor(p);
+                float2 a=frac(p);
+                a*=a*(3-2*a);
+                float2 v0=float2(waterSeed(c)>>8,waterSeed(c+int2(1,0))>>8);
+                float2 v1=float2(waterSeed(c+int2(0,1))>>8,waterSeed(c+int2(1,1))>>8);
+                float2 v=lerp(v0,v1,a.y);
+                return lerp(v.x,v.y,a.x)*(1.0/16777216);
+            }
+            // Intersect the eye ray with low rounded caps. Four candidates,
+            // bounded jitter and radius, including the projected silhouette
+            // at the critical angle. No dependent texture fetch or marching.
+            float4 sediment(float2 uv,float2 ray,float width,float3 base,float sand)
+            {
+                int2 cell=(int2)floor(uv);
+                float2 p=frac(uv);
+                float top=-1,shade=1,mask=0;
+                float3 rock=base;
+                [unroll] for(int i=0;i<4;i++)
+                {
+                    int2 offset=int2(i&1,i>>1);
+                    uint h=waterSeed(cell+offset);
+                    float4 param=float4(h&255u,(h>>8)&255u,(h>>16)&255u,h>>24)/255.0;
+                    float2 d=p-offset-(param.xy-.5)*.64;
+                    float radius=lerp(.156,.49,param.z)+sand*.035;
+                    float2 axis=radius*float2(.75+.25*param.w,1.0-.24*param.x);
+                    float height=radius*(.30+.24*param.y);
+                    // In units of height: |(d+ray*z)/axis|^2 + z^2 = 1.
+                    float2 o=d/axis, k=ray*height/axis;
+                    float a=1+dot(k,k), b=dot(o,k), c=dot(o,o)-1;
+                    float det=b*b-a*c;
+                    float z=(sqrt(max(0,det))-b)/a;
+                    float2 edge=(d+float2(.40,-.32)*height)/axis;
+                    float contact=saturate(1.47-.89*dot(edge,edge));
+                    shade=min(shade,1-.55*contact);
+                    if(det>0 && z>0 && z*height>top)
+                    {
+                        top=z*height;
+                        float3 n=normalize(float3((o+k*z)*(height/axis),z));
+                        float diffuse=saturate(dot(n,float3(.469,-.394,.791)));
+                        float3 halfRay=normalize(float3(ray,1)+float3(.593,-.498,1));
+                        float gloss=pow(saturate(dot(n,halfRay)),24);
+                        float occlusion=.45+.55*smoothstep(0,.66,z);
+                        float3 tint=lerp(float3(.57,.52,.48),float3(1.40,1.36,1.18),param.w);
+                        tint*=lerp(float3(.84,.97,1.13),float3(1.14,1,.78),param.x);
+                        rock=(base*tint*(.30+diffuse*.96)+(.023+.037*sand)*gloss)*occlusion;
+                        mask=smoothstep(0,width+.023,det);
+                        rock=lerp(base*.62,rock,mask);
+                    }
+                }
+                return float4(top<0?base*shade:rock,mask);
+            }
+            float3 fallsColour(float3 local,float3 normal,float3 tint,float tim)
+            {
+                // CP04 tangent, in metres along the actual outlet. Time of
+                // flight increases with sqrt(drop): streaks stretch downhill.
+                float across=dot(local.xz,float2(.831374,.555713));
+                float drop=max(0,34.4-local.y);
+                float elapsed=sqrt(.19+.204*drop);
+                float u=across+.105*streamNoise(float2(across*.83,elapsed*3.87-tim*2));
+                float2 flow=float2(u,(elapsed-tim)*4.17);
+                float plume=streamNoise(flow*float2(1.54,1.22));
+                float sheet=streamNoise(flow*float2(6.45,2.7)+plume*.70);
+                float2 detail=flow*float2(31.3,16.54)+float2(.9*sheet,plume);
+                float lod=1-smoothstep(.18,.88,max(fwidth(detail.x),fwidth(detail.y)));
+                float streak=.5, spray=.5;
+                UNITY_BRANCH if(lod>0)
+                {
+                    streak=lerp(.5,streamNoise(detail),lod);
+                    spray=lerp(.5,streamNoise(detail*float2(2.7,5.4)),lod*lod);
+                }
+                float pool=smoothstep(29,38,drop);
+                float foam=smoothstep(.43,.82,.32*plume+.45*sheet+.23*streak+.19*pool);
+                float3 wet=tint*(.33+.56*sheet+.27*streak+.12*abs(normal.z));
+                float cloud=streamNoise(float2(across*4.34,drop*3.33-tim*4.1)+plume*3.14);
+                foam=saturate(foam+.29*(cloud-.5));
+                float3 white=float3(.82,.94,.99)*(.48+.37*streak+.21*spray+.18*cloud);
+                return lerp(wet,white,foam);
+            }
             float3 lakeColour(float3 pointLocal,float3 toEye,float t)
             {
                 float2 p=pointLocal.xz;
@@ -79,6 +168,15 @@ Shader "Kagami/AlpineWater"
                 slope+=float2(.009,.005)*gust;
                 slope*=.93+.23*sin(dot(p,float2(-.15,.28))+.43*t);
                 slope*=_Breeze*(1-.82*smoothstep(32,370,dist));
+                // Irregular capillary ripples ride the spectral field. Limit
+                // their normal contribution before it becomes subpixel.
+                float waterPixel=max(length(ddx(p)),length(ddy(p)));
+                float ripple=(1-smoothstep(.002,.019,waterPixel))*(1-smoothstep(9,29,dist));
+                UNITY_BRANCH if(ripple>0)
+                {
+                    float2 w=float2(dot(p,float2(76.2,-36.4)),dot(p,float2(81.57,105.8)));
+                    slope+=_Breeze*ripple*.005*sin(w+float2(-5.3,7.7)*t+5.2*c+4*b);
+                }
                 float3 N=normalize(float3(slope.x,1,slope.y));
                 float3 R=reflect(-V,N);
                 // Project the reflected ray back into the lake's baked range
@@ -100,18 +198,67 @@ Shader "Kagami/AlpineWater"
                 float2 field=p/128+.5;
                 float shelf=1-smoothstep(.405,.493,max(abs(field.x-.5),abs(field.y-.5)));
                 float depth=tex2D(_LakeField,field).a;
+                // Some GPUs filter R8 in fixed point. At 10 cm depth even
+                // one level of sqrt(depth/12) moves the bed several grains.
+                // Reconstruct in float only within the shoreline macro view.
+                float macro=(1-smoothstep(.55,1.45,dist))*(1-smoothstep(.25,.39,depth))*shelf;
+                UNITY_BRANCH if(macro>0)
+                {
+                    float2 cell=field*512-.5;
+                    float2 corner=(floor(cell)+.5)/512;
+                    float2 w=frac(cell);
+                    float d00=tex2Dlod(_LakeField,float4(corner,0,0)).a;
+                    float d10=tex2Dlod(_LakeField,float4(corner+float2(1,0)/512,0,0)).a;
+                    float d01=tex2Dlod(_LakeField,float4(corner+float2(0,1)/512,0,0)).a;
+                    float d11=tex2Dlod(_LakeField,float4(corner+float2(1,1)/512,0,0)).a;
+                    depth=lerp(depth,lerp(lerp(d00,d10,w.x),lerp(d01,d11,w.x),w.y),macro);
+                }
                 depth=lerp(12,12*depth*depth,shelf*_LakeReady);
-                float2 refracted=p-(V.xz*.748+slope*.42)*(min(depth,4)*rsqrt(.44+.56*V.y*V.y));
-                float gravel=tex2D(_LakeField,refracted/3.37).b;
-                float fine=tex2D(_LakeField,refracted.yx*.86+.19).b;
+                float2 ray=(V.xz*.748+slope*lerp(.42,.31,macro))*rsqrt(.44+.56*V.y*V.y);
+                // The bed is a single-valued depth field, not a watertight
+                // volume. Taper the offset near the contact line at glancing
+                // angles so the ray does not pull the shore across the lake.
+                float shoreRay=lerp(.23,1,smoothstep(0,.62,depth));
+                shoreRay=lerp(shoreRay,1,smoothstep(.26,.85,V.y));
+                float2 refracted=p-ray*(min(depth,4)*shoreRay);
+                float footprint=max(waterPixel,max(length(ddx(refracted)),length(ddy(refracted))));
+                // Gently shear the two stored tone fields in different bases.
+                float2 bed=refracted+.058*sin(refracted.yx*float2(2.48,3.21)+refracted*.83);
+                float gravel=tex2D(_LakeField,bed/3.37).b;
+                float fine=tex2D(_LakeField,bed.yx*.86+.19).b;
                 // Short bright filaments on the bed and moving patches of shade.
                 float2 caustic=a+.49*b.yx+.16*c;
                 float focus=pow(saturate(1-abs(dot(caustic,float2(1,.62)))*6.7),2.4);
                 float fleck=pow(saturate(1-abs(dot(caustic,float2(-.61,1)))*5.6),2.2);
                 float light=.57+smoothstep(-.33,.76,.38*gust+.61*a.x)*.55;
                 float3 bottom=lerp(float3(.074,.063,.05),float3(.66,.58,.40),gravel)*(.56+fine);
-                bottom*=light*(.78+.68*focus+.46*fleck);
-                bottom*=lerp(.47,1.0,smoothstep(.02,.78,depth));
+                // Coarse gravel and individual sand grains. Filter by the
+                // *refracted* footprint so wave distortions cannot turn a
+                // subpixel grain into a blinking highlight in one eye.
+                float relief=(1-smoothstep(1.8,4.8,depth))*(1-smoothstep(7,19,dist));
+                float pebbles=relief*(1-smoothstep(.003,.013,footprint));
+                float grains=(1-smoothstep(.21,.99,depth))*(1-smoothstep(.00021,.00083,footprint));
+                float exposed=1;
+                UNITY_BRANCH if(pebbles>0)
+                {
+                    float2 uv=refracted*28.7+.17*sin(refracted.yx*float2(35.7,43.9));
+                    uv+=grains*.026*sin(uv.yx*float2(6.4,7.6)+uv*4.7);
+                    float4 pebble=sediment(uv,ray,footprint*62,bottom,0);
+                    exposed-=pebble.a*pebbles;
+                    bottom=lerp(bottom,pebble.rgb,pebbles);
+                }
+                UNITY_BRANCH if(grains>0)
+                {
+                    // Sediment in the gaps, flecks in the stone itself.
+                    float2 uv=refracted*546.7+.15*sin(refracted.yx*float2(1012.3,852.1));
+                    float3 grain=sediment(uv,ray,footprint*1181,bottom,1).rgb;
+                    float mica=streamNoise(uv*1.69);
+                    float seam=streamNoise(uv*float2(.22,.82)+uv.yx*float2(.1,.61));
+                    float3 mineral=bottom*(.54+.65*mica+.34*seam)+.057*smoothstep(.67,.98,mica);
+                    bottom=lerp(bottom,lerp(mineral,grain,exposed),grains);
+                }
+                bottom*=light*(.80+.23*macro+smoothstep(.025,.68,depth)*(.68*focus+.46*fleck));
+                bottom*=lerp(.78,1.0,smoothstep(.02,.78,depth));
                 float3 trans=exp(-float3(.67,.26,.20)*(depth/max(.27,nv)));
                 float3 scatter=float3(.005,.071,.087)+.021*_Color.rgb;
                 scatter*=.92+.22*light;
@@ -138,15 +285,8 @@ Shader "Kagami/AlpineWater"
                 half4 col;
                 UNITY_BRANCH if(_Falls>.5)
                 {
-                    float3 local=i.localPos+pier-float3(-300.69,-2720,-3863.235);
-                    float across=dot(local.xz,float2(-.962098,.272703));
-                    float lane=across+sin(across*3.8+local.y*.23+tim)*.064;
-                    float streak=sin(lane*31.0+sin(lane*6.1)*3.4+(local.y+tim*4.7)*1.14);
-                    float sheet=sin(lane*6.3+(local.y+tim*6.1)*1.47);
-                    float breaks=smoothstep(.34,.97,streak*.5+sheet*.5);
-                    half3 falls=lerp(_Color.rgb*(.68+.102*sheet+.083*streak+.14*abs(i.normal.z)),
-                                     half3(.83,.97,1.),.59*breaks+.18*saturate(-local.y*.31));
-                    col=half4(falls,1);
+                    float3 local=i.localPos+pier-float3(-941.360626,-2892,-4139.940134);
+                    col=half4(fallsColour(local,i.normal,_Color.rgb,tim),1);
                 }
                 else
                 {

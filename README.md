@@ -1,4 +1,16 @@
 # 鏡岳自然技術公園　KAGAMI 65535　山頂 6,553.5 m
+## M41　砂粒の視差と素材別の陰影
+
+**M39b または M40 の生成済みシーン**　再生を止めてバックアップを取り、累積差分 ZIP の Assets を重ねます。既存の .meta は保持します。プロジェクト内で元の Kagami.unity だけを開き、コンパイル後に **Tools > Kagami > Apply M41 to current scene**、**Verify generated trail** の順に実行します。エラーがないことと近景を確認して保存します。シーン再生成やワールドのアップロードは不要です。標準の配置では同じフォルダーにある Stone とカラーコード 6 桁で命名した Standard マテリアルが更新対象です。元のファイルは変更せず、シーン内で共有する新しいマテリアルを作成します。Undo でもアセットは残ります。M39b からの更新は M40 の路肩判定と湖のデータも含みます。
+
+**新規導入**　Windows PC 用の Worlds プロジェクトに M41 一式の Assets を展開し、Tools > Kagami > Prepare Udon Programs、Compile All UdonSharp Programs、Tools > Kagami > Create new trail study、Verify generated trail の順に進めます。M41 は生成時に組み込まれます。
+
+- 地形は 1 m あたり 720、164、39 セルの 3 段階で種と座標から粒を作ります。最小層の間隔は約 1.39 mm。近傍の粒と視線の交点、欠け、鉱物の明暗、隣の粒による遮光、粗さ、反射を画素ごとに計算します。1 m 単位で基準を移しながら整数のセル番号を維持します。距離と画面上の大きさに応じて減衰し、砂粒は 1.45 m、小石は 5 m、大きな砂利は 16 m まで、36 m 以遠では細部の計算を省きます。Landscape マテリアルの Particle relief は 0 でこの細部を停止します。Pattern seed は 0～65535 の整数を使い、継ぎ目をまたぐ素材間は同じ値を使います。有限精度の疑似乱数で、粒のポリゴンや個別の判定は作成しません。
+- 湖底でも屈折した視線を使って砂利と砂の陰影を合成します。通常のテクスチャ参照は 8 回、浅瀬の接写だけ 4 回追加します。CP04 は現行の滝の位置に合わせて流れと泡を更新しました。映り込みは M40 の固定パノラマです。
+- 木材、研磨金属、布、ゴム、塗装面にはそれぞれ異なる手続き的な模様と反射を適用しました。葉と穂先には透過光、雲には異なる風速の層、雪片には結晶状の反射を追加しました。表示の明瞭さを優先する地図・文字・発光サインは保持します。新しい大判テクスチャは追加していません。
+- `python Tools/regression.py --shader` は配布 ZIP からの生成・更新の模擬試験と、Unity 固有処理を代替したシェーダー検査です。追加の描画試験は `python Tests/grains.py --draw --clip`、`python Tests/lake_shader.py --draw --clip`、`python Tests/workshop_shader.py --draw`、`python Tests/foliage_shader.py --draw` です。glslangValidator、SPIR-V Tools、spirv-cross、ModernGL、EGL、NumPy、Pillow と動画用 ffmpeg が必要です。地形は固定光源の平面と実際の登山道メッシュ（CP01・08・27）、植生と工芸素材は検査用の配置、水は簡易背景でのシェーダー試写です。
+- **実機の確認項目**　Unity 2022.3.22f1 で全シェーダーのインポートと Console、PC 版の SDK Build & Test で CP00 の路肩、桟橋、水中の砂、CP04 の滝と水門、CP08 の草原、CP16 と CP17 の氷、CP32 の積雪を比較します。直立、しゃがみ、真横への移動、逆光、通常霧、両眼の視差、近景のちらつきと距離による変化、GPU フレーム時間を調べます。ジャンプ、分岐、梯子、地図、再入場の動作も確認します。Unity、SDK ビルド、VRChat での見え方と性能は未検証です。
+
 ## M40　登山道の路肩と鏡湖
 
 **既存の M39b を更新する場合**　再生を止め、現在のシーンを保存してプロジェクトのバックアップを取ります。差分 ZIP の `Assets` を Worlds プロジェクトに重ねます。Unity が作成済みの `.meta` は残します。前回使った `Kagami.unity` だけを開き、コンパイル終了後に **Tools > Kagami > Apply M40 to current scene** を実行します。続けて **Verify generated trail** を実行し、結果を確認してシーンを保存します。ワールド ID、CP、ポータル、進捗キー、ジャンプ設定はそのままです。シーン再生成や公開は行いません。M39 初版の場合は先に M39b のジャンプ修正も適用してください。

@@ -46,7 +46,12 @@ Shader "Kagami/Cloud"
                 // carry texture as well as the top of the sea of clouds.
                 float3 w=mul(unity_ObjectToWorld,v.vertex).xyz;
                 float2 p=w.xz+w.y*float2(.25,-.31);
-                o.scales=float4(p*.00052,p*.00163);
+                // Two wind speeds skew the billows. Time and coordinates stay
+                // in float. Rotate only the secondary octave to break tiling.
+                float2 drift=float2(.89,-.456)*_Time.y;
+                float2 puff=p-drift*1.23;
+                float2 curl=float2(.842*puff.x-.539*puff.y,.539*puff.x+.842*puff.y);
+                o.scales=float4((p-drift*.61)*.00052,curl*.00163);
                 UNITY_TRANSFER_FOG(o,o.pos);
                 return o;
             }
@@ -54,13 +59,25 @@ Shader "Kagami/Cloud"
             sampler2D _Field;
             half4 cloudLayer(float2 uv,float4 scales)
             {
-                half broad=tex2D(_Field,scales.xy).r;
-                half wisp=tex2D(_Field,scales.zw).r;
+                // Strata.r contains the long scales and .a the tuft-scale
+                // detail. Bend the second read with the first at no extra fetch.
+                half4 low=tex2D(_Field,scales.xy);
+                float2 eddy=(low.ra-.5)*float2(.072,-.034);
+                half4 high=tex2D(_Field,scales.zw+eddy);
+                half broad=low.r;
+                half wisp=high.r;
                 float2 rim=min(uv,1.0-uv);
                 float inset=min(rim.x,rim.y)+(wisp-.5)*.045;
                 half cover=smoothstep(.028,.18,inset);
                 half mass=smoothstep(.065,.88,.66*broad+.34*wisp);
-                half3 light=lerp(half3(.38,.50,.64),half3(.92,.97,1.0),mass);
+                // A cool occluded trough, then a warmer scattering rim on
+                // tall puffs exposed to the dawn above the lower cloud deck.
+                half loft=low.a*.41+high.a*.59;
+                half shoulder=4.*mass*(1.-mass);
+                half rimLight=shoulder*smoothstep(.02,.5,wisp-broad+.28*(loft-.5));
+                half shade=saturate(mass+.32*(loft-.5)*shoulder+.16*(wisp-broad));
+                half3 light=lerp(half3(.305,.427,.602),half3(.966,.966,.949),shade);
+                light=lerp(light,half3(1.,.922,.802),rimLight*.48);
                 #if defined(UNITY_COLORSPACE_GAMMA)
                     light=LinearToGammaSpace(light);
                 #endif

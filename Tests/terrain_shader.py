@@ -11,7 +11,7 @@ assert '#pragma shader_feature_local _ KAGAMI_PATH KAGAMI_SHORE KAGAMI_FIRN' in 
 assert src.count('CGPROGRAM')==src.count('ENDCG')==1
 assert 'half4 chips=tex2D(_Gravel,field*.219);' in src
 assert 'abs(i.uv_Field.x-drift)' in src and 'max(.14,patina)' in src
-body=src[src.index('sampler2D _Field;'):src.index('ENDCG')]
+body=src[src.index('sampler2D _Field;'):src.index('// Procedural layer')]
 header="""
 #define fixed4 float4
 float3 _WorldSpaceCameraPos;

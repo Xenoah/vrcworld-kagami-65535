@@ -415,7 +415,7 @@ namespace UnityEditor
         public static HashSet<string> paths=new HashSet<string>();
         public static string GetAssetPath(object o)
         {
-            return registry.Single(kv=>kv.Value==o).Key;
+            return registry.FirstOrDefault(kv=>kv.Value==o).Key ?? "";
         }
         public static void CreateAsset(object o,string path)
         {
@@ -1686,6 +1686,14 @@ public class SceneTest
         priorLake.SetFloat("_Falls",0);
         UnityEditor.AssetDatabase.CreateAsset(priorLake,"Assets/KagamiStudy/PreviousWater.mat");
         lake.sharedMaterial=priorLake;
+        var finishers=All<MeshRenderer>().Where(r=>r.sharedMaterial && r.sharedMaterial.shader.name=="Kagami/Workshop").ToArray();
+        var freshPaints=finishers.Select(r=>r.sharedMaterial).Distinct().ToArray();
+        var kinds=freshPaints.Select(m=>(int)m.GetFloat("_Finish")).Distinct().OrderBy(n=>n).ToArray();
+        Assert(kinds.SequenceEqual(new[]{0,1,2,3,4}),"five Workshop finishes "+String.Join(",",kinds));
+        var wood=finishers.Where(r=>r.sharedMaterial.GetFloat("_Finish")==1).Take(2).ToArray();
+        var originalWood=new Material(Shader.Find("Standard"));
+        UnityEditor.AssetDatabase.CreateAsset(originalWood,"Assets/KagamiStudy/Stone000001.mat");
+        foreach(var r in wood)r.sharedMaterial=originalWood;
         var conflict=banks.Last().gameObject.AddComponent<BoxCollider>();
         bool refused=false;
         try { KagamiTerrain.Upgrade(); } catch(InvalidOperationException) { refused=true; }
@@ -1693,8 +1701,14 @@ public class SceneTest
         UnityEngine.Object.DestroyImmediate(conflict);
         Assert(lake.sharedMaterial==priorLake,"conflict left existing material intact");
         KagamiTerrain.Upgrade();
+        var fitted=wood[0].sharedMaterial;
+        Assert(fitted!=originalWood && wood.Length==2 && wood[1].sharedMaterial==fitted &&
+            fitted.shader.name=="Kagami/Workshop" && fitted.GetFloat("_Finish")==0 &&
+            originalWood.shader.name=="Standard","shared paint upgrade");
         var replacement=lake.sharedMaterial;
         KagamiTerrain.Upgrade();
+        Assert(wood[0].sharedMaterial==fitted && wood[1].sharedMaterial==fitted,"no duplicate finishes");
+        Console.WriteLine("PASS "+finishers.Length+" Workshop renderers, "+freshPaints.Length+" shared materials, 5 finishes, repeat upgrade.");
         Assert(lake.sharedMaterial==replacement && replacement!=priorLake && priorLake.GetTexture("_LakeView")==null &&
                replacement.GetTexture("_LakeField").uploaded.SequenceEqual(freshLake.GetTexture("_LakeField").uploaded) &&
                replacement.GetTexture("_LakeView").uploaded.SequenceEqual(freshLake.GetTexture("_LakeView").uploaded) &&

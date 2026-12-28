@@ -23,14 +23,8 @@ public static partial class KagamiLayout
         if (!palette.TryGetValue(key, out var m))
         {
             ColorUtility.TryParseHtmlString("#"+hex, out Color c);
-            m = new Material(Shader.Find(glow ? "Unlit/Color" : "Standard"));
+            m = glow ? new Material(Shader.Find("Unlit/Color")) : KagamiTerrain.Finish(hex,c);
             m.color = c;
-            if (!glow)
-            {
-                bool brass=hex=="CFDEE4"||hex=="CA873D"||hex=="FFCC7B"||hex=="A5F1FA";
-                m.SetFloat("_Glossiness",brass ? .78f:hex=="2A8089" ? .89f:.15f);
-                m.SetFloat("_Metallic",brass ? .76f:.02f);
-            }
             AssetDatabase.CreateAsset(m, dest + "/" + key + ".mat");
             palette[key] = m;
         }

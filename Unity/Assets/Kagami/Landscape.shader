@@ -9,15 +9,27 @@ Shader "Kagami/Landscape"
         _Ice ("Glacier",Float)=0
         _Stone ("Scree",Float)=0
         _Alpine ("Elevation and aspect", Float)=0
+        _MicroRelief ("Particle relief", Range(0,1))=1
+        _MineralSeed ("Pattern seed", Range(0,65535))=6553
         _CullMode ("Cull",Float)=2
     }
     SubShader
     {
         Tags { "RenderType"="Opaque" "Queue"="Geometry" }
         Cull [_CullMode]
+        Pass
+        {
+        Tags { "LightMode"="ForwardBase" }
         CGPROGRAM
-        #pragma target 3.0
-        #pragma surface surf Lambert noforwardadd
+        #pragma target 4.0
+        #pragma vertex vert
+        #pragma fragment frag
+        #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
+        #pragma multi_compile_fog
+        #pragma multi_compile_instancing
+        #include "UnityCG.cginc"
+        #include "Lighting.cginc"
+        #include "AutoLight.cginc"
         #pragma shader_feature_local _ KAGAMI_PATH KAGAMI_SHORE KAGAMI_FIRN
         sampler2D _Field;
         #if defined(KAGAMI_PATH)
@@ -164,7 +176,285 @@ Shader "Kagami/Landscape"
             o.Emission=.065*_Ice*o.Albedo;
             o.Alpha=1;
         }
+        // Procedural layer. The integer cell address is stable on both sides
+        // of an origin change. Interpolate small offsets, never 6 km * 720.
+        float _MicroRelief, _MineralSeed;
+        uint kMix(uint v)
+        {
+            v^=v>>16; v*=0x7feb352du; v^=v>>15; v*=0x846ca68bu;
+            return v^(v>>16);
+        }
+        uint kCell(int2 c,uint salt)
+        {
+            return kMix((uint)c.x*0x8da6b343u ^ (uint)c.y*0xd8163841u ^ salt);
+        }
+        float kUnit(uint h) { return float(h&65535u)*(1.0/65536.0); }
+        // Random value and analytic derivatives. Derivatives remain well
+        // defined inside divergent branches and at a grid crossing.
+        float3 kField(int2 origin,float2 uv,int rate,uint seed)
+        {
+            float2 xy=uv*float(rate);
+            int2 id=origin*rate+int2(floor(xy));
+            float2 f=frac(xy);
+            float2 t=f*f*(3.-2.*f);
+            float2 df=6.*f*(1.-f);
+            float a=kUnit(kCell(id,seed)),b=kUnit(kCell(id+int2(1,0),seed));
+            float c=kUnit(kCell(id+int2(0,1),seed)),d=kUnit(kCell(id+int2(1,1),seed));
+            float2 slope=float2(lerp(b-a,d-c,t.y),lerp(c-a,d-b,t.x))*df;
+            return float3(lerp(lerp(a,b,t.x),lerp(c,d,t.x),t.y),slope);
+        }
+        struct KSkin { float3 tint; float2 slope; float rough; float cavity; };
+        // Intersect a slanted eye ray with the upper halves of nine nearby
+        // sheared ellipsoids. Choose the front surface, even across a cell
+        // edge. A second oblique projection estimates neighbour occlusion.
+        void kMinerals(inout KSkin skin,int2 origin,float2 uv,int rate,uint seed,
+                       float2 viewSlope,float2 lightSlope,float weight,float density,
+                       float snow,float wet,float footprint)
+        {
+            float2 f=uv*float(rate);
+            int2 center=origin*rate+int2(floor(f));
+            f=frac(f)-.5;
+            float best=0.,shade=0.,cover=0.,fleck=.5;
+            float2 normal=0.;
+            float rough=.7;
+            float aa=clamp(footprint*rate,.017,.28);
+            [loop] for(int i=-1;i<=1;i++)
+            [unroll] for(int j=-1;j<=1;j++)
+            {
+                int2 delta=int2(j,i);
+                uint bits=kCell(center+delta,seed);
+                uint more=kMix(bits+0x75319u);
+                float active=step(float(more>>24)*(1./256.),density);
+                float2 jitter=float2(bits&255u,(bits>>8)&255u)*(.79/255.)-.395;
+                float2 d=f-(float2(delta)+jitter);
+                float r=.30+.423*float((bits>>16)&255u)*(1./255.);
+                float shear=float((bits>>24)&255u)*(.94/255.)-.47;
+                float st=.70+.70*float((more>>8)&255u)*(1./255.);
+                float flat=.22+.46*float(more&255u)*(1./255.);
+                float2 q=float2(d.x+shear*d.y,st*d.y);
+                float2 w=float2(viewSlope.x+shear*viewSlope.y,st*viewSlope.y)*flat;
+                float2 l=float2(lightSlope.x+shear*lightSlope.y,st*lightSlope.y)*flat;
+                float a=1.+dot(w,w), b=dot(w,q);
+                float c=dot(q,q)-r*r;
+                float det=b*b-a*c;
+                float h=(sqrt(max(det,0.))-b)/a;
+                float z=h*flat;
+                float block=dot(q,l);
+                float invL=rcp(1.+dot(l,l));
+                float closest=max(0.,-block*invL);
+                float shadowDist=dot(q+l*closest,q+l*closest)+closest*closest;
+                float penumbra=1.-smoothstep(.74,1.36+aa*1.4,shadowDist/(r*r));
+                float contact=1.-smoothstep(.74,1.78,dot(q,q)/(r*r));
+                shade=max(shade,active*max(penumbra,.6*contact));
+                if(z>best && det>0. && active>.5)
+                {
+                    best=z;
+                    float2 n=q+w*h;
+                    // Flat broken crown and irregular facet orientation.
+                    float cap=smoothstep(.61,.93,h/r);
+                    float2 g=float2(n.x,shear*n.x+st*n.y)*flat/max(.14,h);
+                    normal=lerp(g,float2(shear,st-1.)*.55,.56*cap);
+                    float2 planes=round((normal+float2(st,shear))*2.8)/2.8-float2(st,shear);
+                    normal=lerp(normal,planes,.76);
+                    cover=smoothstep(0.,aa*r*1.5,det)*smoothstep(0.,aa*.7,h);
+                    fleck=float((more>>16)&255u)*(1./255.);
+                    rough=.83-.22*flat-.23*step(.88,fleck);
+                }
+            }
+            float a=weight*cover;
+            float exposure=lerp(.63,1.04,smoothstep(0.,.31,best));
+            float3 mineral=lerp(float3(.13,.22,.35),float3(1.86,2.52,3.86),fleck);
+            mineral+=smoothstep(.81,.995,fleck)*float3(.87,1.02,1.62);
+            float mica=saturate(1.-abs(fleck-.53)*6.);
+            mineral*=lerp(float3(1.,1.,1.),float3(1.14,.66,.32),mica);
+            mineral=lerp(mineral,float3(.77,.86,.95)+.29*fleck,snow);
+            skin.tint=lerp(skin.tint,mineral*exposure,a);
+            skin.slope=lerp(skin.slope,normal+.065*skin.slope,a);
+            skin.cavity*=1.-weight*(.61-.33*snow)*shade*(1.-smoothstep(.012,.19,best));
+            skin.rough=lerp(skin.rough,rough-.21*wet,a);
+        }
+        KSkin kDetail(float3 origin,float3 rel,float3 N,float3 V,float3 L,
+                      float footprint,float dist,float3 U,float3 B,float altitude)
+        {
+            KSkin s;
+            float flat=smoothstep(.46,.86,N.y);
+            float snow=smoothstep(3900.,4660.,altitude)*flat;
+            float wet=0.;
+            #if defined(KAGAMI_SHORE)
+                wet=1.-smoothstep(.015,.72,altitude-2447.55);
+            #endif
+            float stone=saturate(_Stone+1.-flat);
+            s.tint=1.;s.slope=0.;s.cavity=1.;
+            s.rough=lerp(.81-.42*wet,.36+.25*snow,_Ice);
+            float baseRough=s.rough;
+            float nearMix=_MicroRelief*(1.-smoothstep(18.,36.,dist));
+            UNITY_BRANCH if(nearMix>.001)
+            {
+                int2 cell=int2(dot(origin,U),dot(origin,B));
+                float2 p=float2(dot(rel,U),dot(rel,B));
+                uint seed=kMix((uint)_MineralSeed);
+                float3 seams=kField(cell,p,4,seed+31u);
+                float3 flakes=kField(cell,p,21,seed+57u);
+                float m=1.-smoothstep(.004,.014,footprint);
+                float3 pores=0.;
+                UNITY_BRANCH if(m>.001)pores=kField(cell,p,92,seed+113u);
+                flakes=lerp(float3(.5,0.,0.),flakes,1.-smoothstep(.012,.049,footprint));
+                seams=lerp(float3(.5,0.,0.),seams,1.-smoothstep(.047,.166,footprint));
+                float edge=seams.x+.22*(flakes.x-.5)+.073*m*(pores.x-.5);
+                float cleavage=stone*(1.-smoothstep(.002,.026+footprint*4.,abs(edge-.48)));
+                float3 ridge=seams+.63*flakes+.41*m*pores;
+                float gain=.35*(seams.x-.5)+.38*(flakes.x-.5)+m*.41*(pores.x-.5);
+                s.tint=1.+gain*float3(.89,1.,1.1)*(1.-.53*snow)-.46*cleavage;
+                s.slope=(ridge.yz*.16+flakes.yz*.11+pores.yz*m*.18)*(1.-.29*snow);
+                s.slope-=ridge.yz*sign(edge-.48)*cleavage*.52;
+                s.rough+=gain*.16;
+                float2 eye=float2(dot(V,U),dot(V,B))/max(.49,dot(V,N));
+                float2 sun=float2(dot(L,U),dot(L,B))/max(.44,dot(L,N));
+                float frost=saturate(snow+.76*_Ice);
+                float micro=(1.-smoothstep(.00016,.00062,footprint))*(1.-smoothstep(.68,1.45,dist));
+                float coarse=(1.-smoothstep(.00055,.0027,footprint))*(1.-smoothstep(2.25,5.,dist));
+                float pebble=(1.-smoothstep(.0025,.009,footprint))*(1.-smoothstep(8.,16.,dist));
+                // Warp silhouettes and fracture the mineral faces at successively
+                // finer scales. Use integer transforms for seamless phase changes.
+                float2 grit=0., dust=0.;
+                float powder=0.;
+                UNITY_BRANCH if(coarse+micro>.001)
+                {
+                    float3 stones=kField(cell,p,331,seed+2103u);
+                    grit=stones.yz*.00025;
+                    s.slope+=stones.yz*coarse*.25;
+                    s.tint*=1.+(stones.x-.5)*coarse*.63;
+                }
+                UNITY_BRANCH if(micro>.001)
+                {
+                    float3 chips=kField(cell,p,1371,seed+353u);
+                    float3 shards=kField(int2(cell.x+cell.y,cell.x-cell.y),
+                        float2(p.x+p.y,p.x-p.y),2191,seed+979u);
+                    float ice=1.-smoothstep(.000052,.000214,footprint);
+                    powder=(chips.x-.5)+ice*(shards.x-.5);
+                    dust=chips.yz+.84*ice*shards.yz;
+                    s.tint*=1.+micro*.76*powder;
+                    s.slope+=micro*dust*.42;
+                }
+                float strength=1.-.37*stone-.16*_Ice;
+                UNITY_BRANCH if(micro>.001)
+                {
+                    kMinerals(s,cell,p+grit*.55+dust*.000095,720,seed+4321u,eye,sun,micro*strength,.997,frost,wet,footprint);
+                }
+                UNITY_BRANCH if(coarse>.001)
+                    kMinerals(s,cell,p+grit*.9+dust*.000089,164,seed+7523u,eye,sun,coarse*strength,
+                        (.085+.36*seams.x)*(1.-.68*frost),frost,wet,footprint);
+                UNITY_BRANCH if(pebble>.001)
+                    kMinerals(s,cell,p+pores.yz*.0011*m+grit,39,seed+7919u,eye,sun,pebble*(1.-.65*_Ice),
+                        (.033+.23*smoothstep(.32,.87,seams.x))*(1.-.67*frost),frost,wet,footprint);
+                // Microfractures cut across the larger stones. Fade a frequency
+                // band before it falls below two pixels.
+                s.slope+=(pores.yz*.14*m+grit*coarse*890.+dust*micro*.31)*(1.-.52*frost);
+                s.tint*=max(.26,1.+powder*micro*.93+dot(grit,float2(620.,320.))*coarse);
+                s.slope*=nearMix;
+                s.cavity=lerp(1.,s.cavity,nearMix);
+                s.tint=lerp(1.,s.tint,nearMix);
+                s.rough=lerp(baseRough,s.rough,nearMix);
+            }
+            s.rough=clamp(s.rough,.21,.94);
+            return s;
+        }
+        float3 kLight(float3 baseColor,KSkin skin,float3 N,float3 V,float3 L,
+                      float3 irradiance,float3 direct,float3 emission)
+        {
+            float3 H=V+L;
+            H*=rsqrt(max(1e-7,dot(H,H)));
+            float nl=saturate(dot(N,L)),nv=max(.06,dot(N,V));
+            float nh=saturate(dot(N,H));
+            float a=skin.rough*skin.rough;
+            float a2=a*a;
+            float denom=1.+(a2-1.)*nh*nh;
+            float D=a2/(denom*denom);
+            float F=.038+.962*pow(1.-saturate(dot(V,H)),5.);
+            float vis=.5/max(.0001,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
+            float3 diffuse=saturate(baseColor*skin.tint)*(1.-F);
+            return ((diffuse+D*F*vis)*nl*direct+diffuse*irradiance+emission)*skin.cavity;
+        }
+        struct KVertex
+        {
+            float4 vertex:POSITION;
+            float3 normal:NORMAL;
+            float2 uv:TEXCOORD0;
+            float2 boot:TEXCOORD1;
+            UNITY_VERTEX_INPUT_INSTANCE_ID
+        };
+        struct KFrag
+        {
+            float4 pos:SV_POSITION;
+            float3 rel:TEXCOORD0;
+            float3 normal:TEXCOORD1;
+            float4 coords:TEXCOORD2;
+            UNITY_FOG_COORDS(3)
+            SHADOW_COORDS(4)
+            UNITY_VERTEX_OUTPUT_STEREO
+        };
+        KFrag vert(KVertex v)
+        {
+            KFrag o;
+            UNITY_SETUP_INSTANCE_ID(v);
+            UNITY_INITIALIZE_OUTPUT(KFrag,o);
+            UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+            o.pos=UnityObjectToClipPos(v.vertex);
+            o.normal=UnityObjectToWorldNormal(v.normal);
+            o.coords=float4(v.uv,v.boot);
+            o.rel=mul(unity_ObjectToWorld,v.vertex).xyz-floor(_WorldSpaceCameraPos);
+            UNITY_TRANSFER_FOG(o,o.pos);
+            TRANSFER_SHADOW(o);
+            return o;
+        }
+        half4 frag(KFrag i) : SV_Target
+        {
+            UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+            float3 origin=floor(_WorldSpaceCameraPos);
+            float3 dir=(_WorldSpaceCameraPos-origin)-i.rel;
+            float dist=max(.0001,length(dir));
+            float3 V=dir/dist;
+            float3 n=i.normal;
+            n=dot(n,n)<1e-7 ? float3(0,1,0):normalize(n);
+            if(dot(n,V)<0.)n=-n;
+            Input x;
+            x.worldNormal=n;
+            x.worldPos=origin+i.rel;
+            #if defined(KAGAMI_PATH)
+                x.uv_Field=i.coords.xy;
+                x.uv2_Gravel=i.coords.zw;
+            #endif
+            SurfaceOutput o;
+            surf(x,o);
+            float3 L=UnityWorldSpaceLightDir(x.worldPos);
+            L*=rsqrt(max(1e-7,dot(L,L)));
+            float3 q=abs(n);
+            float3 U=q.x>max(q.y,q.z)?float3(0,0,1):float3(1,0,0);
+            float3 B=q.y>=max(q.x,q.z)?float3(0,0,1):float3(0,1,0);
+            float footprint=max(length(ddx(i.rel)),length(ddy(i.rel)));
+            KSkin skin=kDetail(origin,i.rel,n,V,L,footprint,dist,U,B,x.worldPos.y+5649.);
+            float3 bump=U*skin.slope.x+B*skin.slope.y;
+            float3 N=normalize(n+bump-n*dot(bump,n));
+            float3 ambient=max(0.,ShadeSH9(float4(N,1)));
+            float3 direct=_LightColor0.rgb;
+            float3 albedo=o.Albedo,emission=o.Emission;
+            #ifdef UNITY_COLORSPACE_GAMMA
+                albedo=GammaToLinearSpace(albedo);
+                emission=GammaToLinearSpace(emission);
+                ambient=GammaToLinearSpace(ambient);
+                direct=GammaToLinearSpace(direct);
+            #endif
+            float3 rgb=kLight(albedo,skin,N,V,L,ambient,direct*SHADOW_ATTENUATION(i)*smoothstep(-.08,.14,dot(n,L)),emission);
+            #ifdef UNITY_COLORSPACE_GAMMA
+                rgb=LinearToGammaSpace(rgb);
+            #endif
+            half4 col=half4(rgb,1);
+            UNITY_APPLY_FOG(i.fogCoord,col);
+            return col;
+        }
         ENDCG
+        }
+        UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
     }
     FallBack "Diffuse"
 }
