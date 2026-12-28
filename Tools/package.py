@@ -57,7 +57,7 @@ print(bundle.name,bundle.stat().st_size,'bytes',sha(bundle.read_bytes()))
 
 
 # Cumulative M39b through M42 upgrade. Keep .meta GUIDs and recompile UdonSharp.
-changes=['KagamiAtlas.cs','KagamiControl.cs','KagamiLog.cs','KagamiSignal.cs',
+changes=['Editor/Park.bytes','Editor/Atlas.bytes','KagamiAtlas.cs','KagamiControl.cs','KagamiLog.cs','KagamiSignal.cs',
          'Editor/KagamiSun.cs','Editor/KagamiObstacle.cs','Editor/KagamiMeadow.cs','Meadow.shader',
          'AlpineWater.shader','Editor/KagamiTerrain.cs','Editor/KagamiLayout.cs',
          'Editor/KagamiAudit.cs','Editor/LakeView.bytes','Editor/LakeField.bytes',

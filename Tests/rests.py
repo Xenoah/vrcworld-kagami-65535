@@ -10,6 +10,7 @@ sys.path.insert(0,str(work.parent/'Generator'))
 from lettering import direction,spur,NAMES,register
 
 def check():
+    assert NAMES[-1]=="鏡影岳"
     models=[(n,v,t,v.min(0),v.max(0)) for n,v,t in scene('Park.bytes')]
     # Both rails follow the original post centres. Confirm the continuous
     # tubular mesh spans all eight posts with only two end rings per cable.
@@ -29,7 +30,7 @@ def check():
     panel=camp['Mount00_193643']
     panel=panel[(panel[:,0]>1)&(panel[:,2]<5)]
     ink=np.concatenate([v[v[:,0]>1] for n,v in camp.items() if n.startswith('Board00_')])
-    assert panel.shape==(8,3) and ink.shape==(738,3)
+    assert panel.shape==(8,3) and ink.shape==(866,3)
     a,b=panel.min(0),panel.max(0)
     assert np.all((a[2]-ink[:,2]>.008)&(a[2]-ink[:,2]<.012))
     reserve=[]
@@ -38,7 +39,7 @@ def check():
         q=e+(ink-e)*(a[2]-e[2])/(ink[:,2:3]-e[2])
         reserve.append(np.minimum(q[:,:2]-a[:2],b[:2]-q[:,:2]).min())
     assert min(reserve)>.055
-    print('PASS 738 inscription vertices, 32 views, minimum panel margin %.4f m'%min(reserve))
+    print('PASS 866 inscription vertices, 32 views, minimum panel margin %.4f m'%min(reserve))
     states={k:list(objects(work/(k+'.tsv'))) for k in ('layout','active')}
     rays=visits=0
     for i in range(33):

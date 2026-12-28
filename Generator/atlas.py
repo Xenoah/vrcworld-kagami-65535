@@ -54,7 +54,7 @@ def render(route,xs,zs,h,output):
         plot[(v[:,None]+dy[keep]).clip(0,H-1),(u[:,None]+dx[keep]).clip(0,W-1),:3]=rgb(c)
     def disc(x,y,r,c):stroke(x,y,x,y,r,c)
     def label(text,x,y,height,c=LIGHT,anchor='center'):
-        pitch=height*.774
+        pitch=height*(.774 if text.isascii() else 1.125)
         if anchor=='center':x-=len(text)*pitch*.5
         for ch in text:
             if ch!=' ':
@@ -63,7 +63,7 @@ def render(route,xs,zs,h,output):
                     parts=[[(int(s[i],16)/15,1-int(s[i+1],16)/15) for i in range(0,len(s),2)] for s in LETTERS[ch].split()]
                 for pen in parts:
                     for (a,b),(u,v) in zip(pen,pen[1:]):
-                        stroke(x+pitch*a,y+height*b,x+pitch*u,y+height*v,max(1,round(height*.043)),c)
+                        stroke(x+pitch*a,y+height*b,x+pitch*u,y+height*v,max(1,round(height*(.043 if ch.isascii() else .024))),c)
             x+=pitch
 
     # North is to the right. The header and altitude profile leave a
@@ -127,7 +127,8 @@ def render(route,xs,zs,h,output):
         else:
             rect(x-23,y-17,46,34,BADGE)
             label('%02d'%cp,x,y-13,26)
-    label('KAGAMI  /  R3',295,933,42,anchor='center')
+    label('鏡影岳',132,927,56,anchor='center')
+    label('KYOEIDAKE   /   R3',446,939,30,anchor='center')
     label('CP  CAMP PORTAL',896,935,28,GOLD)
     label('A B C  SIDE TRAILS',1472,935,28,GOLD)
     label('N',1861,928,36,FROST)

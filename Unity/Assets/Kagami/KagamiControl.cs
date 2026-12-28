@@ -16,7 +16,7 @@ public class KagamiControl : UdonSharpBehaviour
     {
         if (mode!=9 || cp<0 || cp>32 || cp%4!=0) return;
         string place=cp==0?"鏡湖":cp==4?"裏見の滝":cp==8?"風の草原":cp==12?"白雲デッキ":
-            cp==16?"氷河の書庫":cp==20?"星見峠":cp==24?"雷鳥無線局":cp==28?"測量の鞍部":"鏡岳山頂";
+            cp==16?"氷河の書庫":cp==20?"星見峠":cp==24?"雷鳥無線局":cp==28?"測量の鞍部":"鏡影岳山頂";
         string here=(cp<10?"CP0":"CP")+cp+" "+place;
         InteractionText=highest<0 ? "登山記録を読み込み中" : cp==4*camp ? here+" ／ 現在地" :
             cp<=highest ? here+" へ移動 ／ 到達済み" :

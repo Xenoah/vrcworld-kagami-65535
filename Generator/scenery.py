@@ -683,7 +683,7 @@ def furniture():
     frame_box(3.04,4.47,1.84,1.43,1.86)
     frame(0,'Board00')
     stroke,write=lettering.painter(3.04,4.525,1,geom)
-    write('鏡岳',-.765,2.060,.226)
+    write('鏡影岳',-.763,2.086,.167)
     write('6553.5 m',-.161,2.081,.169,'F38F3A')
     # An inlaid chevron echoes the trail registers without another material.
     for z in (1.914,1.972):

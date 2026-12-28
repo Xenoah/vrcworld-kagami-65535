@@ -1,5 +1,7 @@
-# 鏡岳自然技術公園　KAGAMI 65535　山頂 6,553.5 m
+# 鏡影岳自然技術公園　KAGAMI 65535　山頂 6,553.5 m
 ## M43　山腹の影、草原と自由なキャンプ移動
+
+架空の山「鏡影岳」（きょうえいだけ、KYOEIDAKE）の山名を、登山口、山頂、地図、ワープ先に表示します。KAGAMI 65535 は作品識別名です。ルートと既存の歩行記録を維持します。
 
 **既存シーンの更新**　対象は M39b、M40、M41、M42 です。プロジェクトをバックアップしてから、再生を止めて Kagami-M39b-to-M43.zip の Assets を重ねます。既存の .meta を残します。元の Kagami.unity だけを開き、スクリプトのインポート後に **Compile All UdonSharp Programs**、**Tools > Kagami > Apply M43 to current scene**、**Verify generated trail** を順に実行し、確認後に保存してください。ワープ操作のプログラムも更新するため再コンパイルが必要です。
 

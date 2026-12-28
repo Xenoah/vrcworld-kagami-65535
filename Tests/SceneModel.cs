@@ -516,7 +516,7 @@ public class SceneTest
         var player=Networking.LocalPlayer;
         var p=session.stations;
         int tried=0,accepted=0,firstVisits=0,repeatVisits=0,earned=0;
-        string[] titles={"鏡湖","裏見の滝","風の草原","白雲デッキ","氷河の書庫","星見峠","雷鳥無線局","測量の鞍部","鏡岳山頂"};
+        string[] titles={"鏡湖","裏見の滝","風の草原","白雲デッキ","氷河の書庫","星見峠","雷鳥無線局","測量の鞍部","鏡影岳山頂"};
         int labels=0;
         var grip=new VRC.Udon.Common.UdonInputEventArgs{handType=VRC.Udon.Common.HandType.LEFT};
         var right=new VRC.Udon.Common.UdonInputEventArgs{handType=VRC.Udon.Common.HandType.RIGHT};

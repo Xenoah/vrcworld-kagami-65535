@@ -8,7 +8,7 @@ out=root/'work'/os.getenv('SHOOT','study38')
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
-s.name='鏡岳  /  Summit 6553.5 m'
+s.name='鏡影岳  /  Summit 6553.5 m'
 s.unit_settings.system='METRIC'
 s.render.engine='CYCLES'
 s.cycles.samples=int(os.getenv('SAMPLES','8'))

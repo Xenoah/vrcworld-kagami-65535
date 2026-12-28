@@ -164,6 +164,9 @@ public static class KagamiM43Check
         Require(clearance>.17f,"Blade too close to walk");
         CheckTerrain();
         var bc=strips[0];var basePos=(bc[0]+bc[1])*.5f;
+        Capture("Title",basePos+new Vector3(3.04f,1.68f,2.64f),basePos+new Vector3(3.04f,1.90f,4.42f),36);
+        var summit=All<KagamiLog>().Single().stations[32];
+        Capture("Summit",summit.TransformPoint(3.14f,1.48f,-2.24f),summit.TransformPoint(3.14f,1.40f,.08f),38);
         Capture("Shore",basePos+new Vector3(2,1.52f,-7),basePos+new Vector3(15,-2,-30),53);
         var path=strips[1];
         Capture("Ground",.5f*(path[300]+path[301])+Vector3.up*.155f,.5f*(path[300]+path[301])+Vector3.forward*.16f,35);
@@ -194,6 +197,9 @@ public static class KagamiM43Check
         var sc=EditorSceneManager.OpenScene(ReadArg("-kScene"),OpenSceneMode.Single);
         Debug.Log("[K43] "+sc.path+" GPU "+SystemInfo.graphicsDeviceName);
         Shaders();
+        UdonSharp.Compiler.UdonSharpCompilerV1.CompileSync();
+        Require(!UdonSharp.UdonSharpProgramAsset.AnyUdonSharpScriptHasError(),"UdonSharp compile failed");
+        Debug.Log("[K43] UdonSharp recompiled");
         KagamiTerrain.Upgrade();
         if(Environment.GetCommandLineArgs().Contains("-kRegrow"))KagamiLeaves.Regrow();
         var assets=All<MeshFilter>().Length;

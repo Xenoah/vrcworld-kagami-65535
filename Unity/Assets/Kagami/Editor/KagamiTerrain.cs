@@ -182,6 +182,103 @@ public static class KagamiTerrain
                 throw new InvalidOperationException("Unexpected duplicate or water collision: "+f.name);
     }
 
+#if UNITY_EDITOR
+    // The two ivory inscriptions are part of Park, not TMP objects. Only
+    // read their vertex/index arrays. Keep the other meshes and the old
+    // shared assets intact so that undo and other scenes remain independent.
+    internal static void InstallName(Scene scene,Transform root,string directory)
+    {
+        const string source="Assets/Kagami/Editor/";
+        var ids=new[]{"Board00_FAECD0","Board32_FAECD0"};
+        var all=root.GetComponentsInChildren<MeshFilter>(true);
+        var boards=ids.Select(id=>all.Single(f=>f.name==id)).ToArray();
+        var verts=new Vector3[2][];
+        var tris=new int[2][];
+        using(var r=new System.IO.BinaryReader(System.IO.File.OpenRead(source+"Park.bytes")))
+        {
+            if(System.Text.Encoding.ASCII.GetString(r.ReadBytes(4))!="KAG1")
+                throw new System.IO.InvalidDataException("Unexpected park header.");
+            while(r.BaseStream.Position<r.BaseStream.Length)
+            {
+                string name=System.Text.Encoding.ASCII.GetString(r.ReadBytes(40)).TrimEnd('\0');
+                string color=System.Text.Encoding.ASCII.GetString(r.ReadBytes(6));
+                int n=r.ReadInt32(),nt=r.ReadInt32();
+                long size=12L*(n+(long)nt);
+                if(n<1 || n>200000 || nt<1 || nt>400000 || size>r.BaseStream.Length-r.BaseStream.Position)
+                    throw new System.IO.InvalidDataException("Invalid park block: "+name);
+                int k=Array.IndexOf(ids,name);
+                if(k<0) { r.BaseStream.Position+=size;continue; }
+                if(verts[k]!=null || color!="FAECD0" || n>=65535)
+                    throw new System.IO.InvalidDataException("Invalid inscription: "+name);
+                verts[k]=new Vector3[n];
+                for(int j=0;j<n;j++)
+                {
+                    var v=new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+                    if(!(v.sqrMagnitude<1e9f))throw new System.IO.InvalidDataException("Invalid inscription position.");
+                    verts[k][j]=v;
+                }
+                tris[k]=new int[nt*3];
+                for(int j=0;j<tris[k].Length;j++)
+                {
+                    int v=r.ReadInt32();
+                    if(v<0 || v>=n)throw new System.IO.InvalidDataException("Invalid inscription index.");
+                    tris[k][j]=v;
+                }
+            }
+        }
+        for(int k=0;k<2;k++)
+            if(verts[k]==null || !boards[k].sharedMesh || !boards[k].sharedMesh.isReadable ||
+               !boards[k].sharedMesh.name.StartsWith(ids[k],StringComparison.Ordinal) ||
+               boards[k].GetComponent<MeshCollider>())
+                throw new InvalidOperationException("Check the generated inscription: "+ids[k]);
+
+        var atlas=scene.GetRootGameObjects().SelectMany(o=>o.GetComponentsInChildren<KagamiAtlas>(true)).Single();
+        var charts=scene.GetRootGameObjects().SelectMany(o=>o.GetComponentsInChildren<MeshRenderer>(true))
+            .Where(r=>r.name=="Camp chart" || r==atlas.sheet).ToArray();
+        var old=atlas.sheet.sharedMaterial;
+        if(charts.Length!=10 || !old || !old.shader || old.shader.name!="Unlit/Texture" ||
+           charts.Any(r=>r.sharedMaterial!=old))
+            throw new InvalidOperationException("Expected the shared material on all nine camp maps and the portable map.");
+        var prior=old.GetTexture("_MainTex") as Texture2D;
+        var pixels=System.IO.File.ReadAllBytes(source+"Atlas.bytes");
+        if(pixels.Length!=2048*1024*4 || !prior || prior.width!=2048 || prior.height!=1024 ||
+           !prior.isReadable || prior.format!=TextureFormat.RGBA32)
+            throw new InvalidOperationException("Check the generated RGBA32 route atlas.");
+        // The raw array also contains mip levels. Compare level zero only.
+        bool updateMap=!prior.GetRawTextureData().Take(pixels.Length).SequenceEqual(pixels);
+        for(int k=0;k<2;k++)
+        {
+            var previous=boards[k].sharedMesh;
+            if(previous.vertices.SequenceEqual(verts[k]) && previous.triangles.SequenceEqual(tris[k]))continue;
+            var mesh=new Mesh {name=ids[k]};
+            mesh.vertices=verts[k];
+            mesh.triangles=tris[k];
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh,AssetDatabase.GenerateUniqueAssetPath(directory+"/"+ids[k]+"_Name.asset"));
+            Undo.RecordObject(boards[k],"Update 鏡影岳 inscription");
+            boards[k].sharedMesh=mesh;
+        }
+        if(!updateMap)return;
+        var image=new Texture2D(2048,1024,TextureFormat.RGBA32,true,false);
+        image.name="Route atlas";
+        image.wrapMode=TextureWrapMode.Clamp;
+        image.filterMode=FilterMode.Trilinear;
+        image.anisoLevel=4;
+        image.SetPixelData<byte>(pixels,0);
+        image.Apply(true,false);
+        AssetDatabase.CreateAsset(image,AssetDatabase.GenerateUniqueAssetPath(directory+"/Atlas_Name.asset"));
+        var ink=new Material(old);
+        ink.SetTexture("_MainTex",image);
+        AssetDatabase.CreateAsset(ink,AssetDatabase.GenerateUniqueAssetPath(directory+"/Atlas_Name.mat"));
+        foreach(var chart in charts)
+        {
+            Undo.RecordObject(chart,"Update 鏡影岳 map");
+            chart.sharedMaterial=ink;
+        }
+    }
+#endif
+
     // No scene recreation, no CP or pipeline edits, no asset deletion and no automatic save.
     [MenuItem("Tools/Kagami/Apply M43 to current scene")]
     public static void Upgrade()
@@ -210,6 +307,7 @@ public static class KagamiTerrain
             KagamiMeadow.Install(root,directory,true);
             KagamiObstacle.Install(root,directory,true);
             KagamiSun.Install(root,directory,true);
+            InstallName(scene,root,directory);
 #endif
             Check(root);
             Debug.Log("Kagami M43: added "+count+" terrain colliders and "+finishes+" shared finishes. Run Verify generated trail before saving.");

@@ -3,7 +3,7 @@ Pairs of hexadecimal digits give x/y on a 16 by 16 grid, from the upper left.
 A space lifts the pen. The line strokes become geometry, no font dependency.
 """
 
-NAMES=('鏡湖','裏見の滝','風の草原','白雲','氷河','星見峠','無線局','測量','鏡岳')
+NAMES=('鏡湖','裏見の滝','風の草原','白雲','氷河','星見峠','無線局','測量','鏡影岳')
 GLYPHS={
     '山':'262ddd d6de 717d 2d2e',
     '頂':'1262 323d2e1d 71f1 b1a4 747bebe474 77e7 79e9 9c6e ccfe',
@@ -44,6 +44,7 @@ GLYPHS={
     '局':'32d2d53532 353a2e1f 37e7eecf 69b9bc6c69',
     '測':'1123 0526 0e39 42929b4b42 4595 4898 5c3e 8cae b3bb e1eece',
     '量':'31c1c53531 33c3 06f6 38c8cc3c38 3aca 777e 2ddd 0fff',
+    '影':'1191951511 1393 5657 07a7 29999b2b29 5b5f4f 3d1e 7d9e f1b5 f6b9 fbaf',
     '岳':'c17233 3339 35d5 a5a9 19e9 2b2eee ebee 797e',
     'C':'c342242b4dcc',
     'P':'1d1231b1d3d7b919',
